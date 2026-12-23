@@ -1,0 +1,86 @@
+# Risk Entities — Structure Template (CLIENT-AGNOSTIC)
+# Source: Olfa SFD sheet "3.2 RiskEntities" (+ "3.3 BusinessRules" for forcing).
+# Target: risk_entity table.
+#
+# This file describes the SHAPE and the scoring model. It is NOT client data —
+# read the actual factors, labels, weights and formats from the SFD.
+#
+# DB columns (verified against live schema):
+#   name          varchar   canonical entity key  (MUST equal the bound form field key)
+#   label         text      display label
+#   coef          double    weighting coefficient (default 1.0; NOT a percentage)
+#   format        varchar   'enumerated' | 'interval'
+#   min_interval  double    interval lower bound (interval format only)
+#   max_interval  double    interval upper bound (interval format only)
+#   is_enabled    boolean   false = retired/excluded from the risk model
+#
+# KEY INVARIANTS
+#   - name == bound form field key. The forms-agent binds a form field to its
+#     risk entity by matching this string, and the engine scores by that binding.
+#     If a field is scored, field.key and risk_entity.name are the SAME string
+#     (e.g. country_of_residence, employment_status, residence_state, branch).
+#   - coef default 1.0 -> plain average. Weighted average uses the SFD's coefs.
+#     Do NOT normalize coefs to sum to 100 — they are raw coefficients.
+#   - Country factors: emit exactly what the SFD lists. A client may keep ONE
+#     country entity, or SPLIT into several (nationality, country_of_residence,
+#     country_of_birth, country_of_registration, country_of_tax_domicile). Each
+#     split entity is independent with its own value list.
+#   - Retire = is_enabled:false. Never delete an entity that still has risk_value
+#     rows or referenced customer scores (blanks live customer cards). Sequence:
+#     disable -> recalculate -> purge values -> remove matrix rows.
+
+project: "{{PROJECT_NAME}}"
+version: "{{SFD_VERSION}}"
+
+# Fill one entry per factor from the SFD RiskEntities sheet.
+risk_entities:
+  - name: "{{entity_key}}"        # == bound form field key
+    label: "{{label}}"
+    coef: "{{coef}}"                # default 1.0
+    format: "{{enumerated|interval}}"
+    min_interval: "{{min_or_null}}" # interval format only
+    max_interval: "{{max_or_null}}" # interval format only
+    is_enabled: true              # false to retire/exclude from the model
+  # ... repeat for every factor in the SFD ...
+
+# Scoring model (as configured in REIS):
+risk_calculation:
+  method: weighted_average
+  formula: "SUM(coef_i * value_score_i) / SUM(coef_i)"
+  notes: |
+    value_score_i = the resolved value's level risk_level_value (enumerated), or
+    its risk_score (interval). The global score maps back to a level by band.
+    Read the actual method from the SFD ("Modèle de score" / risk model section).
+
+# Forcing / override rules come from the SFD "BusinessRules" sheet — CLIENT
+# SPECIFIC. Do NOT hardcode PEP / sanction / relation / channel rules here.
+# Emit exactly the rules the SFD defines (condition -> forced level / action).
+risk_forcing_rules: []   # populate from SFD 3.3 BusinessRules
+
+# -----------------------------------------------------------------------------
+# EXAMPLE ONLY (a real delivered tenant — do NOT copy; read your SFD instead).
+# All coef 1.0; country split into 5 entities; two factors retired.
+# -----------------------------------------------------------------------------
+# risk_entities:
+#   - { name: nationality,             label: Nationality,              coef: 1.0, format: enumerated, is_enabled: true }
+#   - { name: country_of_residence,    label: Country of Residence,     coef: 1.0, format: enumerated, is_enabled: true }
+#   - { name: country_of_birth,        label: Country of Birth,         coef: 1.0, format: enumerated, is_enabled: true }
+#   - { name: country_of_registration, label: Country of registration,  coef: 1.0, format: enumerated, is_enabled: true }
+#   - { name: country_of_tax_domicile, label: Country of tax domicile,  coef: 1.0, format: enumerated, is_enabled: true }
+#   - { name: employment_status,       label: Employment status,        coef: 1.0, format: enumerated, is_enabled: true }
+#   - { name: residence_state,         label: State of Residence,       coef: 1.0, format: enumerated, is_enabled: true }
+#   - { name: residence_status,        label: Residence status,         coef: 1.0, format: enumerated, is_enabled: true }
+#   - { name: branch,                  label: Branch,                   coef: 1.0, format: enumerated, is_enabled: true }
+#   - { name: account_type,            label: Type of Account,          coef: 1.0, format: enumerated, is_enabled: false }  # retired
+#   - { name: business_activity,       label: Business activity,        coef: 1.0, format: enumerated, is_enabled: false }  # retired
+
+db_mapping:
+  table: risk_entity
+  columns:
+    name: name
+    label: label
+    coef: coef
+    format: format
+    min_interval: min_interval
+    max_interval: max_interval
+    is_enabled: is_enabled

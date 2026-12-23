@@ -1,0 +1,42 @@
+metadata:
+  code: Grd_CM_CD
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Cumul mensuel des opérations créditrices ou débitrices supérieur à un seuil fixe
+  description_fr: Client dont le cumul mensuel des opérations créditrices et/ou débitrices dépasse un seuil fixé
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: MaxTotalAmount_Grd_CM_CD
+  default_value: 2000000
+  type: AMOUNT
+indicators:
+- name: Sum_Control_Grd_CM_CD
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('MONTH', 1)
+    )
+rule:
+  condition: |-
+    (#MaxTotalAmount_Grd_CM_CD != null) and (#MaxTotalAmount_Grd_CM_CD > 0)
+        and (#Sum_Control_Grd_CM_CD != null) and (#Sum_Control_Grd_CM_CD > 0)
+        and (#Sum_Control_Grd_CM_CD >= #MaxTotalAmount_Grd_CM_CD)
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+            .backTo('MONTH',1)
+            .where(
+          (greater('transaction.amountNationalCurrency', #MaxTotalAmount_Grd_CM_CD)))
+alert:
+  severity: MEDIUM
+  message_template: Client dont le cumul mensuel des opérations créditrices et/ou débitrices ${Sum_Control_Grd_CM_CD} dépasse ${MaxTotalAmount_Grd_CM_CD}
+testing:
+  test_customer_ids:
+  - 1022
+  - 1023

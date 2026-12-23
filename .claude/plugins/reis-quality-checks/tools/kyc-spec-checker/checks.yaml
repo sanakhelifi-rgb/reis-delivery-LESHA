@@ -1,0 +1,197 @@
+# checks.yaml — expected values and criticality for `kyc-spec-checker` (V1.1)
+# Per-project overrides live in `projects/<client>/expected-values.yaml`.
+#
+# Two suites in one tool:
+#   - C1–C12   : template conformity, applied *per entity* (32 entities:
+#                17 historical + 15 V1.1 additions, QA Lot B).
+#                Verdict ids in the JSON are `C<n>:<Entity>`.
+#   - LOV:*    : LOV / risk-entity cohesion (ex kyc-lov-risk-checker).
+#                Verdict ids are `LOV:A0` … `LOV:D3` (suffix `#k` when a
+#                check yields several findings). The prefix removes the
+#                C2/C3 id collision between the two historic suites.
+phase: DEF
+
+checks:
+  # ── Suite 1 — conformité au template (C1–C12, par entité) ────────────────
+  - id:          C1
+    label:       Présence de la feuille entité dans le SFD
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C2
+    label:       Structure des colonnes (toutes attendues présentes)
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Compare les colonnes de chaque feuille au template. Colonne manquante =
+      bloquant ; supplémentaire ou casse différente = signalé.
+
+  - id:          C3
+    label:       Cardinalité minimale (≥ 1 ligne de données)
+    criticality: majeur
+    expected:    OK
+    description: >
+      La feuille existe mais ne doit pas être vide pour les entités
+      mandatory (FicheProjet, NiveauRisque, etc.).
+
+  - id:          C4
+    label:       Unicité des clés primaires
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C5
+    label:       Champs obligatoires inconditionnels renseignés
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C6
+    label:       Champs obligatoires conditionnels renseignés
+    criticality: majeur
+    expected:    OK
+    description: >
+      Champs requis selon le contexte (ex. si `format=enumerated`, alors
+      `Référence Valeurs` est requis).
+
+  - id:          C7
+    label:       Types de données (integer, boolean)
+    criticality: majeur
+    expected:    OK
+
+  - id:          C8
+    label:       Formats (YYYY-MM-DD, HH:MM)
+    criticality: mineur
+    expected:    OK
+
+  - id:          C9
+    label:       Valeurs dans les LOV (énumérations)
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C10
+    label:       Plages numériques + couverture intervalles NiveauRisque
+    criticality: majeur
+    expected:    OK
+
+  - id:          C11
+    label:       Cohérence inter-entités (clés étrangères)
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Règles FK dérivées des références `LIST:<feuille>` du template
+      (résolution feuille → entité cible, clé = colonne Unique du template
+      ou clé legacy), complétées par les overrides codés (littéral `None`
+      toléré, `Code Fiche KYC → KYCFormField`). Toute valeur référencée
+      doit exister dans la colonne clé de l'entité cible.
+
+  - id:          C12
+    label:       Cohérence périmètre (modules FicheProjet vs données)
+    criticality: majeur
+    expected:    OK
+    description: >
+      Si FicheProjet déclare le module AML, il doit y avoir des données
+      AML correspondantes ; idem KYC, TFS.
+
+  # ── Suite 2 / Step 1 — cohésion LOV catalogue + feuilles R<n>-<Label> ────
+  - id:          LOV:A0
+    label:       Catalogue LOV + R<n>-<Label> non vide
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Le SFD doit déclarer au moins une LOV (`LQT_Lists` / `3.4 LOVs`) ou
+      exposer au moins une feuille `R<n>-<Label>` — sinon la suite n'a rien
+      à vérifier sur ce périmètre.
+
+  - id:          LOV:A1
+    label:       Toute LOV/entité requise est présente
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Chaque LOV déclarée a des lignes ; chaque feuille `R<n>-<Label>`
+      rencontrée est tracée dans le registre synthétisé.
+
+  - id:          LOV:A2
+    label:       Structure des colonnes conforme au type
+    criticality: bloquant
+    expected:    OK
+    description: >
+      LOVs : colonnes Code + Label. R<n>-<Label> : Code + Label FR +
+      Risk level.
+
+  - id:          LOV:A3
+    label:       Chaque LOV/R-feuille déclarée a ≥ 1 ligne de données
+    criticality: majeur
+    expected:    OK
+
+  - id:          LOV:A4
+    label:       Codes uniques par LOV / par R-feuille
+    criticality: bloquant
+    expected:    OK
+
+  - id:          LOV:A5
+    label:       Code et Label non null ; Risk level non null pour R<n>-…
+    criticality: bloquant
+    expected:    OK
+
+  - id:          LOV:A6
+    label:       Risk level est une chaîne non vide
+    criticality: mineur
+    expected:    OK
+
+  - id:          LOV:A7
+    label:       Cohérence registre ↔ feuilles présentes
+    criticality: majeur
+    expected:    OK
+    description: >
+      Inverse d'A1 : pas de feuille `R<n>-…` orpheline non capturée dans le
+      registre synthétisé.
+
+  # ── Suite 2 / Step 2 — cross-check avec le reste du SFD ──────────────────
+  - id:          LOV:B1
+    label:       Tout `Risk level` des feuilles R<n>-… existe dans `3.1 RiskLevels.Code`
+    criticality: bloquant
+    expected:    OK
+
+  - id:          LOV:C1a
+    label:       Toute ligne `3.2 RiskEntities` a une référence valeurs renseignée
+    criticality: bloquant
+    expected:    OK
+
+  - id:          LOV:C1b
+    label:       Toute ligne `3.2 RiskEntities` résout vers une feuille R<n>-…
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Matching par la colonne `Risk Entity` / `Entité de Risque` (= label de
+      la feuille `R<n>-<Label>`). La colonne `Référence Valeurs` (libellé FR)
+      est documentaire, pas la clé du cross-check.
+
+  - id:          LOV:C2
+    label:       Toute LOV référencée par un FormField existe dans le catalogue (ou comme entité)
+    criticality: majeur
+    expected:    OK
+    description: >
+      Harvest de la colonne `Reference LOV` des FormFields (KYC et WF) ainsi
+      que les références héritées `LIST:foo` / `LIST:LQT[Liste=X]`.
+
+  - id:          LOV:C3
+    label:       L'entité liée d'une R<n>-<Label> est déclarée dans `3.2 RiskEntities`
+    criticality: mineur
+    expected:    OK
+
+  - id:          LOV:D1
+    label:       Codes `Risk level` distincts absents de `3.1 RiskLevels.Code`
+    criticality: bloquant
+    expected:    OK
+
+  - id:          LOV:D2
+    label:       Ligne `3.2 RiskEntities` sans R<n>-<Label> correspondante
+    criticality: majeur
+    expected:    OK
+
+  - id:          LOV:D3
+    label:       LOV déclarées non référencées par aucun FormField (orphelines)
+    criticality: mineur
+    expected:    OK
+    description: >
+      LOV présentes dans le catalogue mais auxquelles aucun FormField ne fait
+      référence — candidates au nettoyage (souvent légitimes : module futur).

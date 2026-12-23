@@ -1,0 +1,42 @@
+metadata:
+  code: Grd_CH_CD
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Cumul hebdomadaire des opérations créditrices ou débitrices supérieur à un seuil fixe
+  description_fr: Client dont le cumul hebdomadaire des opérations créditrices et/ou débitrices dépasse un seuil fixé
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: MaxTotalAmount_Grd_CH_CD
+  default_value: 2000000
+  type: AMOUNT
+indicators:
+- name: Sum_Control_Grd_CH_CD
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('WEEK', 1)
+    )
+rule:
+  condition: |-
+    (#MaxTotalAmount_Grd_CH_CD != null) and (#MaxTotalAmount_Grd_CH_CD > 0)
+        and (#Sum_Control_Grd_CH_CD != null) and (#Sum_Control_Grd_CH_CD > 0)
+        and (#Sum_Control_Grd_CH_CD >= #MaxTotalAmount_Grd_CH_CD)
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+        .backTo('WEEK', 1)
+        .where(
+          (greater('transaction.amountNationalCurrency', #MaxTotalAmount_Grd_CM_CD)))
+alert:
+  severity: MEDIUM
+  message_template: Client dont le cumul hebdomadaire des opérations créditrices et/ou débitrices ${Sum_Control_Grd_CH_CD} dépasse le seuil ${MaxTotalAmount_Grd_CH_CD}
+testing:
+  test_customer_ids:
+  - 1020
+  - 1021

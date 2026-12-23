@@ -1,0 +1,6 @@
+mapping:
+  name: "broken-mapping"
+  source:
+    system: "core-banking"
+  target:
+    entity: "customer"

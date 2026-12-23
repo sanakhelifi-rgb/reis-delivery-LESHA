@@ -1,0 +1,672 @@
+metadata:
+  name: Investment Banking AML Indicators
+  version: 1.0.0
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx - Indicateurs Banques daffaire
+  generated_date: '2025-12-19'
+  description: Configuration des indicateurs AML pour les produits de banque d'investissement et finance islamique
+products:
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: SUKUK
+  product_type: INVESTMENT_ACCOUNT
+  risk_level: Élevé
+  comment: Sukuk largement utilisés dans le financement corporate et projets internationaux
+  suggested_indicator: Souscriptions > 2M USD / 30 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: MURABAHA
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Élevé
+  comment: 'Contrats de financement d''actifs : risque de sur-facturation'
+  suggested_indicator: Cumul > 1M USD / 14 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: IJARA
+  product_type: LEASING_ISLAMIC_ACCOUNT
+  risk_level: Élevé
+  comment: Actifs immobiliers / équipements, risque de valeurs gonflées
+  suggested_indicator: Paiements > 1M USD / mois
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: MUDARABA
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Fonds gérés pour compte de tiers, risque d’opacité UBO
+  suggested_indicator: Investissements > 1M USD / 30 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: MUSHARAKA
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Partenariats équitables dans real estate / infrastructure
+  suggested_indicator: Apports > 5M QAR / deal
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: WAKALA
+  product_type: INVESTMENT_ACCOUNT
+  risk_level: Élevé
+  comment: Mandats d’investissement utilisés dans wealth mgmt
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: REAL_ESTATE_INVESTMENT (Shari’a-compliant)
+  product_type: REAL_ESTATE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Représente une part importante de l’activité de Lesha Bank
+  suggested_indicator: '> 10M QAR / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: INFRASTRUCTURE_INVESTMENT (Shari’a-compliant)
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Activité confirmée par la banque (energy platforms)
+  suggested_indicator: '> 20M QAR / opération'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: MURABAHA
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Layering via réaffectation interne de contrats
+  suggested_indicator: '> 500k USD / 7 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: MUDARABA
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Réinvestissements internes dans fonds Mudaraba
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: MUSHARAKA
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Mouvement de capitaux entre entités Musharaka
+  suggested_indicator: '> 5M QAR / 30 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: WAKALA
+  product_type: INVESTMENT_ACCOUNT
+  risk_level: Très Élevé
+  comment: Réallouer des mandats d’investissement sans transparence
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: STRUCTURED_SUKUK (Sukuk hybrides)
+  product_type: INVESTMENT_ACCOUNT
+  risk_level: Très Élevé
+  comment: Combinaison sukuk + dérivés, haut risque de structuration opaque
+  suggested_indicator: '> 2M USD / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: COMMODITY_MURABAHA (Tawarruq)
+  product_type: INVESTMENT_ACCOUNT
+  risk_level: Très Élevé
+  comment: Outil potentiel de contournement (cash-out dissimulé)
+  suggested_indicator: '> 1M USD / 14 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: WAKALA_DEPOSIT
+  product_type: INVESTMENT_ACCOUNT
+  risk_level: Élevé
+  comment: Dépôts d’investissement mandatés, difficile à tracer
+  suggested_indicator: '> 500k USD / 7 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: FX_FORWARD
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Élevé
+  comment: Activité de trésorerie et opérations cross-border
+  suggested_indicator: '> 500k USD cumulés / 7 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: INTEREST_RATE_SWAP (IRS)
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Instruments de marché complexes, utilisés en corporate deals
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: CROSS_CURRENCY_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Opérations internationales fréquentes
+  suggested_indicator: '> 500k USD/jour sur 5 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: CREDIT_DEFAULT_SWAP (CDS)
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Instruments complexes pouvant masquer exposition réelle
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: TOTAL_RETURN_SWAP (TRS)
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Transactions servant au transfert d’actifs (private equity, fonds)
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: STRUCTURED_PRODUCT
+  product_type: STRUCTURED_PRODUCT_ACCOUNT
+  risk_level: Élevé
+  comment: Produits structurés prisés en private banking
+  suggested_indicator: '> 500k USD/jour ou >2M USD/7 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: FUND_UNITS
+  product_type: INVESTMENT_ACCOUNT
+  risk_level: Élevé
+  comment: Achat/vente parts de fonds (AUM, wealth mgmt)
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: PRIVATE_EQUITY_UNIT
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Activité centrale (fonds privés, deals internationaux)
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: LETTER_OF_CREDIT
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Élevé
+  comment: Trade finance dans le corporate banking
+  suggested_indicator: '> 1M USD / 30 jours vers pays risque'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: BANK_GUARANTEE
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Élevé
+  comment: Utilisé en financement corporate
+  suggested_indicator: '> 500k USD / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: REPO
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Élevé
+  comment: Gestion de liquidité institutionnelle
+  suggested_indicator: '> 500k USD/jour pendant 14 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: SECURITIES_LENDING
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Très Élevé
+  comment: Déplacement de titres liés à gestion de portefeuille
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: FX_FORWARD
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Layering interne possible dans opérations de marché
+  suggested_indicator: '> 1M USD / 14 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: IRS
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Arbitrage interne sur deals corporate
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: CROSS_CURRENCY_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Déplacement interne multi-devises
+  suggested_indicator: '> 500k USD/jour sur 5 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: CDS
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Mauvaise visibilité UBO dans structures d’investissement
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: TRS
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: TRS internes liés à private equity deals
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: REPO
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Très Élevé
+  comment: Opérations de liquidité intra-groupe
+  suggested_indicator: '> 500k USD/jour'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: SECURITIES_LENDING
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Très Élevé
+  comment: Mouvement inter-comptes dans gestion d’actifs
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: STRUCTURED_PRODUCT
+  product_type: STRUCTURED_PRODUCT_ACCOUNT
+  risk_level: Très Élevé
+  comment: Transfert interne de produits structurés complexes
+  suggested_indicator: '> 500k USD/jour ou >2M USD/7 jours'
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: PRIVATE_EQUITY_UNIT
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Reallocation interne de véhicules PE
+  suggested_indicator: '> 1M USD / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: REAL_ESTATE_INVESTMENT
+  product_type: REAL_ESTATE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Activité centrale (investissements corporate/immobilier)
+  suggested_indicator: '> 5M QAR / opération ou > 10M QAR / 30 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: INFRASTRUCTURE_INVESTMENT
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: 'Ex : investissement énergie QAR 540M'
+  suggested_indicator: '> 10M QAR / opération ou >20M QAR / 30 jours'
+- instrument_type: Instrument Type
+  channel: Channel
+  financial_instrument: Financial Instrument
+  product_type: Product Type
+  risk_level: Risque AML
+  comment: Commentaire
+  suggested_indicator: Indicateur AML
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: FX_FORWARD
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Élevé
+  comment: Risque layering cross-border
+  suggested_indicator: Détecter transferts FX forward > 500k USD sur 7 jours par client
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: IRS
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Instruments complexes → masquage propriété
+  suggested_indicator: Somme des IRS > 1M USD sur 30 jours, multiples contreparties suspectes
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: CROSS_CURRENCY_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Arbitrage interne / layering
+  suggested_indicator: Transactions > 500k USD/jour sur 5 jours consécutifs, même bénéficiaire
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: CREDIT_DEFAULT_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Exposition masquée, layering possible
+  suggested_indicator: Montant total CDS > 1M USD/mois par client ou contrepartie multiple
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: TOTAL_RETURN_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Masquage interne de fonds et risques
+  suggested_indicator: Cumul TRS > 1M USD sur 30 jours, contreparties internes et externes
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: REPO
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Élevé
+  comment: Circularité possible, layering interne
+  suggested_indicator: Repo > 500k USD/jour sur comptes liés / période 14 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: SECURITIES_LENDING
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Très Élevé
+  comment: Détournement titres pour blanchiment
+  suggested_indicator: Lending > 1M USD/mois sur titres sensibles ou multiples comptes liés
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: STRUCTURED_PRODUCT
+  product_type: STRUCTURED_PRODUCT_ACCOUNT
+  risk_level: Élevé
+  comment: Placement complexe, layering via produit structuré
+  suggested_indicator: Souscriptions > 500k USD/jour ou cumul > 2M USD sur 7 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: FUND_UNITS
+  product_type: ETF_ACCOUNT
+  risk_level: Élevé
+  comment: Placement fonds cross-border
+  suggested_indicator: Achat/vendu cumulatif > 1M USD/30 jours, client retail suspect
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: LETTER_OF_CREDIT
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Élevé
+  comment: TBML, surfacturation
+  suggested_indicator: LC > 1M USD sur 30 jours ou pays à risque, multiple transactions similaires
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: BANK_GUARANTEE
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Élevé
+  comment: Transfert valeur déguisé
+  suggested_indicator: BG > 500k USD/mois sur multiples comptes liés
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: PRIVATE_EQUITY_UNIT
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Fonds complexe → risque layering
+  suggested_indicator: Souscription PE > 1M USD sur 30 jours, contreparties multiples
+- instrument_type: WIRE
+  channel: AGENT
+  financial_instrument: LETTER_OF_CREDIT
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Faible traçabilité, TBML élevé
+  suggested_indicator: LC via agent > 1M USD sur 30 jours, alerte sur pays à risque
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: FX_FORWARD
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Layering interne / masking ownership
+  suggested_indicator: Internal transfer FX > 1M USD sur 14 jours entre comptes liés
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: IRS
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Circulation interne pour masquer exposition
+  suggested_indicator: Somme IRS > 1M USD sur 30 jours, même client ou contreparties liées
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: CROSS_CURRENCY_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Arbitrage interne / layering
+  suggested_indicator: Cumuls > 500k USD/jour sur 5 jours, comptes liés multiples
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: CREDIT_DEFAULT_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Dissimule la propriété économique
+  suggested_indicator: CDS cumulés > 1M USD sur 30 jours, comptes internes liés
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: TOTAL_RETURN_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Masquage interne de fonds et risques
+  suggested_indicator: TRS > 1M USD/mois, multiple internal transfers
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: REPO
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Très Élevé
+  comment: Circularité interne, layering de liquidité
+  suggested_indicator: Repo > 500k USD/jour, comptes liés sur 14 jours
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: SECURITIES_LENDING
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Très Élevé
+  comment: Détournement titres pour blanchiment
+  suggested_indicator: Lending cumul > 1M USD/mois, comptes liés multiples
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: STRUCTURED_PRODUCT
+  product_type: STRUCTURED_PRODUCT_ACCOUNT
+  risk_level: Très Élevé
+  comment: Layering interne via structured notes
+  suggested_indicator: Souscriptions > 500k USD/jour, cumul 2M USD/7 jours, comptes liés
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: PRIVATE_EQUITY_UNIT
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Layering interne / transfert complexe
+  suggested_indicator: Souscription PE > 1M USD/30 jours, transfert inter-comptes
+- instrument_type: WALLET
+  channel: MOBILE_WALLET
+  financial_instrument: STRUCTURED_PRODUCT
+  product_type: STRUCTURED_PRODUCT_ACCOUNT
+  risk_level: Élevé
+  comment: Mobile wallet + produit complexe → layering
+  suggested_indicator: Souscriptions > 200k USD/jour, cumul > 500k USD/7 jours
+- instrument_type: WALLET
+  channel: MOBILE_WALLET
+  financial_instrument: FUND_UNITS
+  product_type: ETF_ACCOUNT
+  risk_level: Élevé
+  comment: Placement rapide via wallet
+  suggested_indicator: Achats cumulés > 500k USD/7 jours, clients multiples
+- instrument_type: CRYPTO
+  channel: ONLINE
+  financial_instrument: CRYPTO_ACCOUNT
+  product_type: CRYPTO_ACCOUNT
+  risk_level: Très Élevé
+  comment: Anonymat + volatilité → blanchiment / layering
+  suggested_indicator: Transactions > 100k USD/jour ou cumul 500k USD/7 jours, wallets multiples
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: LETTER_OF_CREDIT
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Élevé
+  comment: TBML, surfacturation, contournement sanctions
+  suggested_indicator: LC cumul > 1M USD/30 jours, pays à risque, multiples transactions
+- instrument_type: WIRE
+  channel: AGENT
+  financial_instrument: BANK_GUARANTEE
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Faible traçabilité, transfert valeur occulte
+  suggested_indicator: BG cumul > 500k USD/30 jours via agent, comptes multiples, pays à risque
+- instrument_type: Version avec monitoring mono-client
+  channel: ''
+  financial_instrument: ''
+  product_type: ''
+  risk_level: ''
+  comment: ''
+  suggested_indicator: ''
+- instrument_type: Instrument Type
+  channel: Channel
+  financial_instrument: Financial Instrument
+  product_type: Product Type
+  risk_level: Risque AML
+  comment: Commentaire
+  suggested_indicator: Indicateur AML
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: FX_FORWARD
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Élevé
+  comment: Risque layering cross-border
+  suggested_indicator: Transferts FX Forward > 500k USD cumulés sur 7 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: IRS
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Produit complexe → dissimulation de propriété
+  suggested_indicator: Somme IRS > 1M USD sur 30 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: CROSS_CURRENCY_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Arbitrage interne simulé
+  suggested_indicator: Montants > 500k USD/jour pendant 5 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: CREDIT_DEFAULT_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Masquage exposition via CDS
+  suggested_indicator: Volume CDS > 1M USD/mois
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: TOTAL_RETURN_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Opérations permettant de dissimuler le propriétaire économique
+  suggested_indicator: TRS cumulés > 1M USD/30 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: REPO
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Élevé
+  comment: Transactions circulaires possibles
+  suggested_indicator: Repo > 500k USD/jour pendant 14 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: SECURITIES_LENDING
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Très Élevé
+  comment: Détournement titres / collatéral
+  suggested_indicator: Securities lending > 1M USD/mois
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: STRUCTURED_PRODUCT
+  product_type: STRUCTURED_PRODUCT_ACCOUNT
+  risk_level: Élevé
+  comment: Instruments opaques, layering structuré
+  suggested_indicator: Souscriptions > 500k USD/jour ou > 2M USD sur 7 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: FUND_UNITS
+  product_type: ETF_ACCOUNT
+  risk_level: Élevé
+  comment: Placements rapides cross-border
+  suggested_indicator: Achat/Vente cumul > 1M USD sur 30 jours
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: LETTER_OF_CREDIT
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Élevé
+  comment: Risque TBML élevé
+  suggested_indicator: LC cumul > 1M USD/30 jours + pays risque
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: BANK_GUARANTEE
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Élevé
+  comment: Transfert de valeur déguisé
+  suggested_indicator: BG cumul > 500k USD/mois
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: PRIVATE_EQUITY_UNIT
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Fonds peu transparents → layering
+  suggested_indicator: Souscriptions PE > 1M USD/30 jours
+- instrument_type: WIRE
+  channel: AGENT
+  financial_instrument: LETTER_OF_CREDIT
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Traçabilité faible, TBML + agents
+  suggested_indicator: LC via agent > 1M USD/30 jours
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: FX_FORWARD
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Layering interne
+  suggested_indicator: Internal FX > 1M USD/14 jours
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: IRS
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Mouvement interne anormal
+  suggested_indicator: IRS cumul > 1M USD/30 jours
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: CROSS_CURRENCY_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Arbitrage interne en série
+  suggested_indicator: Montants > 500k USD/jour sur 5 jours
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: CREDIT_DEFAULT_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Dissimule la propriété économique
+  suggested_indicator: CDS cumul > 1M USD/30 jours
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: TOTAL_RETURN_SWAP
+  product_type: DERIVATIVE_ACCOUNT
+  risk_level: Très Élevé
+  comment: masquage via TRS internes
+  suggested_indicator: TRS cumul > 1M USD/mois
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: REPO
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Très Élevé
+  comment: Circularité intra-banques
+  suggested_indicator: Repo > 500k USD/jour sur comptes liés
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: SECURITIES_LENDING
+  product_type: SECURITIES_ACCOUNT
+  risk_level: Très Élevé
+  comment: Déplacement de titres à risque
+  suggested_indicator: Lending > 1M USD/mois
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: STRUCTURED_PRODUCT
+  product_type: STRUCTURED_PRODUCT_ACCOUNT
+  risk_level: Très Élevé
+  comment: Notes structurées transférées en interne
+  suggested_indicator: Souscriptions > 500k USD/jour ou >2M USD/7 jours
+- instrument_type: INTERNAL_TRANSFER
+  channel: INTERNAL
+  financial_instrument: PRIVATE_EQUITY_UNIT
+  product_type: PRIVATE_EQUITY_ACCOUNT
+  risk_level: Très Élevé
+  comment: Fonds complexes internes
+  suggested_indicator: PE > 1M USD/30 jours
+- instrument_type: WALLET
+  channel: MOBILE_WALLET
+  financial_instrument: STRUCTURED_PRODUCT
+  product_type: STRUCTURED_PRODUCT_ACCOUNT
+  risk_level: Élevé
+  comment: Wallet utilisé pour financer produits complexes
+  suggested_indicator: Souscriptions > 200k USD/jour, > 500k USD/7 jours
+- instrument_type: WALLET
+  channel: MOBILE_WALLET
+  financial_instrument: FUND_UNITS
+  product_type: ETF_ACCOUNT
+  risk_level: Élevé
+  comment: Achat rapide via wallet
+  suggested_indicator: '> 500k USD/7 jours'
+- instrument_type: CRYPTO
+  channel: ONLINE
+  financial_instrument: CRYPTO_ACCOUNT
+  product_type: CRYPTO_ACCOUNT
+  risk_level: Très Élevé
+  comment: Anonymat + volatilité
+  suggested_indicator: '> 100k USD/jour ou > 500k USD/7 jours'
+- instrument_type: WIRE
+  channel: ONLINE
+  financial_instrument: LETTER_OF_CREDIT
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Élevé
+  comment: TBML, contournement sanctions
+  suggested_indicator: '> 1M USD/30 jours vers pays risque'
+- instrument_type: WIRE
+  channel: AGENT
+  financial_instrument: BANK_GUARANTEE
+  product_type: TRADE_FINANCE_ACCOUNT
+  risk_level: Très Élevé
+  comment: Garantie opaque via agent
+  suggested_indicator: BG > 500k USD/30 jours

@@ -1,0 +1,12 @@
+# REF_CHANNEL.csv
+# Version: 1.0.0
+# Generated: 2025-12-19
+code,label,description,is_active
+BRANCH,BRANCH,Transaction effectuée en personne au guichet d'une succursale.,true
+ATM,ATM,Retrait/dépôt via guichet automatique.,true
+ONLINE,ONLINE,Transaction via plateforme web/application bancaire.,true
+MOBILE_WALLET,MOBILE_WALLET,Paiement via application mobile (M-Pesa; Orange Money; etc.).,true
+POS,POINT_OF_SALE,Paiement par carte chez commerçant.,true
+AGENT,AGENT,Transaction via intermédiaire agréé (commerce; bureau de change).,true
+USSD,USSD,Transaction via menu téléphonique (*123#). Canal simple sans smartphone requis; utilisé en Afrique/Asie.,true
+INTERNAL,INTERNAL,,true

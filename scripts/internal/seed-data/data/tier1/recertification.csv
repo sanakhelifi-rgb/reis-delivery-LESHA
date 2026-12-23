@@ -1,0 +1,4 @@
+name,description,first_recertification,periodic_recertification,reconciliation_time
+Low Risk,Recertification every 36 months for low-risk customers,36,36,3
+Medium Risk,Recertification every 12 months for medium-risk customers,12,12,1
+High Risk,Recertification every 6 months for high-risk customers,6,6,1

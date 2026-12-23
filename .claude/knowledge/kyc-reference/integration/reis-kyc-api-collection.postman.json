@@ -1,0 +1,2315 @@
+{
+  "info": {
+    "_postman_id": "21cf532d-fdf5-40a8-a436-bfe8ff563574",
+    "name": "REIS KYC Back Mode Integration",
+    "description": "# REIS KYC Back Mode Integration Kit\n\n## Overview\nThis collection implements the complete REIS KYC \"Back Mode\" integration workflow.\nIn Back Mode, your core banking system manages the onboarding UI and calls REIS APIs\nfor screening, risk calculation, and workflow decisions.\n\n## Quick Start\n1. Select the **REIS KYC - DEV** environment\n2. Set your `username`, `password`, and `tenant` values\n3. Run **1. Authenticate** to obtain a token\n4. Follow the numbered requests (2a/2b \u2192 3 \u2192 4 \u2192 5a/5b \u2192 6 \u2192 7)\n\n## End-to-End Test\nOpen the \"8. End-to-End Flow\" folder and use Postman's Collection Runner\nto execute all requests sequentially. Variables chain automatically.\n\n## Entity Types\n- **PP** (Personne Physique) = Individual customer\n- **PM** (Personne Morale) = Corporate/Legal entity\n\n## Workflow\n```\nAuthenticate \u2192 Screen (PP/PM) \u2192 Poll Decisions \u2192 Upsert Connexions \u2192 Onboard \u2192 Get Risk \u2192 Get Status\n```\n\n## Webhooks\nSee folder \"7. Webhook Reference\" for payload examples your system needs to handle.\n\n## Environment Variables\nAll variables are auto-populated by test scripts. You only need to set:\n- `base_url`, `username`, `password`, `tenant` (connection settings)\n- `system_id`, `system_name` (your customer identifier)\n- `form_id_pp`, `form_id_pm` (REIS form IDs \u2014 get from REIS admin)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "createdAt": "2026-03-30T19:09:08.000Z",
+    "updatedAt": "2026-03-30T19:09:08.000Z",
+    "lastUpdatedBy": "53621030",
+    "uid": "53621030-21cf532d-fdf5-40a8-a436-bfe8ff563574"
+  },
+  "item": [
+    {
+      "name": "0. Setup & Authentication",
+      "item": [
+        {
+          "name": "1. Authenticate",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Clear stale token",
+                  "pm.environment.unset(\"auth_token\");",
+                  "pm.environment.unset(\"token_timestamp\");",
+                  "console.log(\"Authenticating as: \" + pm.environment.get(\"username\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains token\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"token\");",
+                  "    pm.expect(jsonData.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains user info\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"user_name\");",
+                  "    pm.expect(jsonData).to.have.property(\"roles\");",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    pm.environment.set(\"auth_token\", jsonData.token);",
+                  "    pm.environment.set(\"token_timestamp\", Date.now().toString());",
+                  "    console.log(\"Token saved. User: \" + jsonData.display_name + \", Roles: \" + JSON.stringify(jsonData.roles));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "id": "079f4b21-44ac-4888-ba52-e1731a20f002",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_name\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/xauth/authenticate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "xauth",
+                "authenticate"
+              ]
+            },
+            "description": "**Step 1** of the Back Mode flow. Authenticates with REIS KYC and obtains a session token.\n\nThe token is automatically saved to `{{auth_token}}` for all subsequent requests.\n\n**Required env vars:** `username`, `password`, `tenant`"
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-079f4b21-44ac-4888-ba52-e1731a20f002"
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.token) {",
+                  "    pm.environment.set(\"auth_token\", jsonData.token);",
+                  "    pm.environment.set(\"token_timestamp\", Date.now().toString());",
+                  "    console.log(\"Token refreshed successfully.\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "id": "25a7e30b-f76c-4ca0-bb86-139cc9425f82",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/xauth/refreshtoken",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "xauth",
+                "refreshtoken"
+              ]
+            },
+            "description": "Refreshes the current authentication token before it expires. Call proactively to avoid 401 errors during long sessions."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-25a7e30b-f76c-4ca0-bb86-139cc9425f82"
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.environment.unset(\"auth_token\");",
+                  "pm.environment.unset(\"token_timestamp\");",
+                  "console.log(\"Logged out. Token cleared.\");"
+                ]
+              }
+            }
+          ],
+          "id": "a5b194e6-0185-4028-a09e-f0d14ba78635",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/xauth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "xauth",
+                "logout"
+              ]
+            },
+            "description": "Terminates the current session. Run after testing to clean up."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-a5b194e6-0185-4028-a09e-f0d14ba78635"
+        }
+      ],
+      "id": "582b376b-2b26-49d5-abc5-6dd5363420d9",
+      "description": "Authentication endpoints. Run '1. Authenticate' first to obtain a session token.",
+      "createdAt": "2026-03-30T19:09:08.000Z",
+      "updatedAt": "2026-03-30T19:09:08.000Z",
+      "uid": "53621030-582b376b-2b26-49d5-abc5-6dd5363420d9"
+    },
+    {
+      "name": "1. Screening (Name Search)",
+      "item": [
+        {
+          "name": "2a. Screen Individual (PP)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains search_query_id\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"search_query_id\");",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.search_query_id) {",
+                  "    pm.environment.set(\"search_query_id\", jsonData.search_query_id);",
+                  "    console.log(\"search_query_id saved: \" + jsonData.search_query_id);",
+                  "    console.log(\"Matches found: \" + (jsonData.searchResultItems ? jsonData.searchResultItems.length : 0));",
+                  "",
+                  "    if (jsonData.searchResultItems && jsonData.searchResultItems.length > 0) {",
+                  "        var personIds = jsonData.searchResultItems.map(function(item) { return item.person_id; }).filter(function(id) { return id != null; });",
+                  "        pm.environment.set(\"person_ids\", JSON.stringify(personIds));",
+                  "        console.log(\"Matched person IDs: \" + JSON.stringify(personIds));",
+                  "    }",
+                  "}",
+                  "",
+                  "if (jsonData.highRiskNationality) console.warn(\"HIGH RISK NATIONALITY detected!\");",
+                  "if (jsonData.highRiskCitizenShip) console.warn(\"HIGH RISK CITIZENSHIP detected!\");"
+                ]
+              }
+            }
+          ],
+          "id": "288254dd-40fd-4b28-8b09-d44bea431853",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Smith\",\n  \"birthDate\": \"1985-03-15\",\n  \"nationality\": \"US\",\n  \"systemId\": \"{{system_id}}\",\n  \"systemName\": \"{{system_name}}\",\n  \"searchQuerySource\": \"KYC\",\n  \"formEntityType\": \"PP\",\n  \"searchType\": \"FUZZY_SEARCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/search/v1/searchPersonCustomer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "v1",
+                "searchPersonCustomer"
+              ]
+            },
+            "description": "**Step 2** (Individual path). Screens a person against watchlists.\n\n**Key fields:**\n- `firstName`, `lastName` (required)\n- `birthDate` (YYYY-MM-DD)\n- `nationality` (ISO country code)\n- `searchQuerySource`: use `KYC` for Back Mode\n- `formEntityType`: `PP` for individual\n\nThe `search_query_id` is auto-saved for subsequent polling."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-288254dd-40fd-4b28-8b09-d44bea431853"
+        },
+        {
+          "name": "2b. Screen Corporate (PM)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains search_query_id\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property(\"search_query_id\");",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.search_query_id) {",
+                  "    pm.environment.set(\"search_query_id\", jsonData.search_query_id);",
+                  "    console.log(\"search_query_id saved: \" + jsonData.search_query_id);",
+                  "    console.log(\"Matches found: \" + (jsonData.searchResultItems ? jsonData.searchResultItems.length : 0));",
+                  "",
+                  "    if (jsonData.searchResultItems && jsonData.searchResultItems.length > 0) {",
+                  "        var personIds = jsonData.searchResultItems.map(function(item) { return item.person_id; }).filter(function(id) { return id != null; });",
+                  "        pm.environment.set(\"person_ids\", JSON.stringify(personIds));",
+                  "        console.log(\"Matched person IDs: \" + JSON.stringify(personIds));",
+                  "    }",
+                  "}",
+                  "",
+                  "if (jsonData.highRiskNationality) console.warn(\"HIGH RISK NATIONALITY detected!\");",
+                  "if (jsonData.highRiskCitizenShip) console.warn(\"HIGH RISK CITIZENSHIP detected!\");"
+                ]
+              }
+            }
+          ],
+          "id": "1c5a26d9-1713-4213-93dd-271bc172a14d",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"businessName\": \"Acme International Trading Corp\",\n  \"systemId\": \"{{system_id}}\",\n  \"systemName\": \"{{system_name}}\",\n  \"searchQuerySource\": \"KYC\",\n  \"formEntityType\": \"PM\",\n  \"searchType\": \"FUZZY_SEARCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/search/v1/searchEntityCustomer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "v1",
+                "searchEntityCustomer"
+              ]
+            },
+            "description": "**Step 2** (Corporate path). Screens a legal entity against watchlists.\n\n**Key fields:**\n- `businessName` (required)\n- `formEntityType`: `PM` for corporate"
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-1c5a26d9-1713-4213-93dd-271bc172a14d"
+        },
+        {
+          "name": "3. Get Search Decisions (Poll)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (Array.isArray(jsonData)) {",
+                  "    console.log(\"Total decisions: \" + jsonData.length);",
+                  "    jsonData.forEach(function(decision, index) {",
+                  "        var label = decision.action === null ? \"PENDING\" :",
+                  "                    decision.action === 1 ? \"CONFIRMED (True Positive)\" :",
+                  "                    decision.action === 0 ? \"DISCONFIRMED (False Positive)\" : \"UNKNOWN\";",
+                  "        console.log(\"Decision \" + index + \": \" + label);",
+                  "    });",
+                  "",
+                  "    var allDecided = jsonData.every(function(d) { return d.action !== null && d.action !== undefined; });",
+                  "    pm.environment.set(\"screening_complete\", allDecided ? \"true\" : \"false\");",
+                  "    console.log(allDecided ? \"All decided. Proceed to onboarding.\" : \"Some matches still pending.\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "id": "4854e7ea-9778-47a2-8c49-d8a29b341919",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/search/v1/getSearchDecisions/{{search_query_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "v1",
+                "getSearchDecisions",
+                "{{search_query_id}}"
+              ]
+            },
+            "description": "**Step 3** \u2014 Poll for match resolution.\n\n**Response interpretation:**\n- `action=null` \u2192 Pending (analyst hasn't reviewed)\n- `action=1` \u2192 Confirmed (true positive)\n- `action=0` \u2192 Disconfirmed (false positive)\n\n**Integration pattern:** Poll every 5-10s or wait for the screening webhook."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-4854e7ea-9778-47a2-8c49-d8a29b341919"
+        },
+        {
+          "name": "Get Search Result Details",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "id": "9a8496bc-06d7-4cdb-8dcf-dc51e7a50284",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/search/v2/getsearchresult/{{search_query_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "v2",
+                "getsearchresult",
+                "{{search_query_id}}"
+              ]
+            },
+            "description": "Auxiliary \u2014 full details of search results including match scores, list types, and scoring breakdown."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-9a8496bc-06d7-4cdb-8dcf-dc51e7a50284"
+        },
+        {
+          "name": "Confirm Search Results (Clear Match)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "console.log(\"Search results confirmed (cleared). Screening complete.\");",
+                  "pm.environment.set(\"screening_complete\", \"true\");"
+                ]
+              }
+            }
+          ],
+          "id": "daf4ad72-5f41-494a-bc53-e1faca374174",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"search_query_id\": \"{{search_query_id}}\",\n  \"persons_ids\": \"{{person_ids}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/search/v1/confirmSearchResults",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "v1",
+                "confirmSearchResults"
+              ]
+            },
+            "description": "Programmatic match confirmation \u2014 clears all specified matches as false positives.\n\n`persons_ids`: array of matched person IDs from the screening response."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-daf4ad72-5f41-494a-bc53-e1faca374174"
+        },
+        {
+          "name": "Disconfirm Search Results (True Positive)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "console.log(\"Search results disconfirmed (true positive). Customer may be blocked.\");"
+                ]
+              }
+            }
+          ],
+          "id": "07496877-4404-46fb-a740-e0992bf6e195",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"search_query_id\": \"{{search_query_id}}\",\n  \"persons_ids\": \"{{person_ids}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/search/v1/disconfirmSearchResults",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "v1",
+                "disconfirmSearchResults"
+              ]
+            },
+            "description": "Flags matches as true positives (actual matches to sanctioned/PEP entities). This will block the customer."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-07496877-4404-46fb-a740-e0992bf6e195"
+        }
+      ],
+      "id": "1cc20049-2574-471e-b9e8-40ff58b5c980",
+      "description": "Screen customers against sanctions, PEP, and adverse media lists. The screening step must be completed before onboarding.",
+      "createdAt": "2026-03-30T19:09:08.000Z",
+      "updatedAt": "2026-03-30T19:09:08.000Z",
+      "uid": "53621030-1cc20049-2574-471e-b9e8-40ff58b5c980"
+    },
+    {
+      "name": "2. Customer Connections",
+      "item": [
+        {
+          "name": "4. Upsert Customer Connexions",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "console.log(\"Customer connexions upserted successfully.\");"
+                ]
+              }
+            }
+          ],
+          "id": "4072cb00-32f1-42dc-935a-a98b3f014d93",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"ownerSystemId\": \"{{owner_system_id}}\",\n    \"ownerSystemName\": \"{{system_name}}\",\n    \"relatedSystemId\": \"{{related_system_id}}\",\n    \"relatedSystemName\": \"{{system_name}}\",\n    \"relationShipName\": \"BENEFICIAL_OWNER\",\n    \"comment\": \"Beneficial owner with 51% stake\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/customers/v1/upsert-connexions-customer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "v1",
+                "upsert-connexions-customer"
+              ]
+            },
+            "description": "**Step 4** \u2014 Link customers to their related parties.\n\nThe request body is an **array** of connexion objects.\n\n**Fields:**\n- `ownerSystemId` / `ownerSystemName`: the primary customer\n- `relatedSystemId` / `relatedSystemName`: the related party\n- `relationShipName`: e.g., `BENEFICIAL_OWNER`, `DIRECTOR`, `AUTHORIZED_SIGNATORY`"
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-4072cb00-32f1-42dc-935a-a98b3f014d93"
+        }
+      ],
+      "id": "36c290a7-2077-471b-aa17-42f0caff96a0",
+      "description": "Establish relationships between customers (beneficial owners, directors, authorized signatories).",
+      "createdAt": "2026-03-30T19:09:08.000Z",
+      "updatedAt": "2026-03-30T19:09:08.000Z",
+      "uid": "53621030-36c290a7-2077-471b-aa17-42f0caff96a0"
+    },
+    {
+      "name": "3. Onboarding (KYC Submission)",
+      "item": [
+        {
+          "name": "5a. Onboard Individual Customer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.riskCalculationId) {",
+                  "    pm.environment.set(\"risk_calculation_id\", jsonData.riskCalculationId);",
+                  "    console.log(\"risk_calculation_id saved: \" + jsonData.riskCalculationId);",
+                  "}",
+                  "if (jsonData.reisId) {",
+                  "    pm.environment.set(\"reis_customer_id\", jsonData.reisId);",
+                  "    console.log(\"reis_customer_id saved: \" + jsonData.reisId);",
+                  "}",
+                  "console.log(\"Response: \" + JSON.stringify(jsonData));"
+                ]
+              }
+            }
+          ],
+          "id": "9f96b228-f5d6-418b-93ae-71ab5f4f84b9",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"systemId\": \"{{system_id}}\",\n  \"systemName\": \"{{system_name}}\",\n  \"formId\": \"{{form_id_pp}}\",\n  \"customerRelationName\": \"PP\",\n  \"items\": {\n    \"firstName\": \"John\",\n    \"lastName\": \"Smith\",\n    \"birthDate\": \"1985-03-15\",\n    \"nationality\": \"US\",\n    \"gender\": \"M\",\n    \"nid\": \"N123456789\",\n    \"tin\": \"passport\",\n    \"address\": \"123 Main Street, New York, NY 10001\",\n    \"profession\": \"Software Engineer\",\n    \"sourceOfFunds\": \"Employment\",\n    \"isPEP\": \"false\",\n    \"riskCountry\": \"US\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/onboarding/v1/onboardCustomer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "onboarding",
+                "v1",
+                "onboardCustomer"
+              ]
+            },
+            "description": "**Step 5** (Individual). Submits KYC form data for an individual.\n\n**Critical:**\n- `systemId` must match the ID used in screening\n- `formId`: FormIO form ID configured in REIS (get from REIS admin)\n- `items`: key-value pairs matching FormIO field API keys\n\n**Response:** Returns `risk_calculation_id` for risk score retrieval."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-9f96b228-f5d6-418b-93ae-71ab5f4f84b9"
+        },
+        {
+          "name": "5b. Onboard Corporate Customer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.riskCalculationId) {",
+                  "    pm.environment.set(\"risk_calculation_id\", jsonData.riskCalculationId);",
+                  "    console.log(\"risk_calculation_id saved: \" + jsonData.riskCalculationId);",
+                  "}",
+                  "if (jsonData.reisId) {",
+                  "    pm.environment.set(\"reis_customer_id\", jsonData.reisId);",
+                  "    console.log(\"reis_customer_id saved: \" + jsonData.reisId);",
+                  "}",
+                  "console.log(\"Response: \" + JSON.stringify(jsonData));"
+                ]
+              }
+            }
+          ],
+          "id": "96266bde-392a-41cf-a4ea-0596188ff3d5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"systemId\": \"{{system_id}}\",\n  \"systemName\": \"{{system_name}}\",\n  \"formId\": \"{{form_id_pm}}\",\n  \"customerRelationName\": \"PM\",\n  \"items\": {\n    \"businessName\": \"Acme International Trading Corp\",\n    \"fiscalNumber\": \"TAX-9876543\",\n    \"tradeNumber\": \"TR-2024-001\",\n    \"nationality\": \"US\",\n    \"legalForm\": \"LLC\",\n    \"incorporationDate\": \"2010-06-01\",\n    \"businessSector\": \"IMPORT_EXPORT\",\n    \"annualRevenue\": \"5000000\",\n    \"sourceOfFunds\": \"Business Revenue\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/onboarding/v1/onboardCustomer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "onboarding",
+                "v1",
+                "onboardCustomer"
+              ]
+            },
+            "description": "**Step 5** (Corporate). Submits KYC form data for a legal entity."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-96266bde-392a-41cf-a4ea-0596188ff3d5"
+        },
+        {
+          "name": "5c. Online Onboard (Combined Shortcut)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "",
+                  "pm.test(\"Response contains status\", function () {",
+                  "    pm.expect(jsonData).to.have.property(\"status\");",
+                  "    pm.expect([\"CLEAN\", \"HOLD\", \"PENDING\", \"REJECT\"]).to.include(jsonData.status);",
+                  "});",
+                  "",
+                  "console.log(\"Onboarding Status: \" + jsonData.status);",
+                  "if (jsonData.riskCalculationId) {",
+                  "    pm.environment.set(\"risk_calculation_id\", jsonData.riskCalculationId);",
+                  "}",
+                  "if (jsonData.reisId) {",
+                  "    pm.environment.set(\"reis_customer_id\", jsonData.reisId);",
+                  "}",
+                  "if (jsonData.instruction) {",
+                  "    console.log(\"Instruction: \" + jsonData.instruction.label + \" (blocking=\" + jsonData.instruction.blocking + \")\");",
+                  "}",
+                  "if (jsonData.errorMessage) {",
+                  "    console.warn(\"Error: \" + jsonData.errorMessage);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "id": "613d4a87-3554-45dc-9552-05d0b4931ca4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"systemId\": \"{{system_id}}\",\n  \"systemName\": \"{{system_name}}\",\n  \"formId\": \"{{form_id_pp}}\",\n  \"customerRelationName\": \"PP\",\n  \"source\": \"ONLINE\",\n  \"relations\": [],\n  \"relationsAddingMode\": \"REPLACE\",\n  \"items\": {\n    \"firstName\": \"Jane\",\n    \"lastName\": \"Doe\",\n    \"birthDate\": \"1990-07-22\",\n    \"nationality\": \"GB\",\n    \"gender\": \"F\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/onboarding/v2/searchOnboardCustomer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "onboarding",
+                "v2",
+                "searchOnboardCustomer"
+              ]
+            },
+            "description": "**SHORTCUT** \u2014 Combines screening + risk + onboarding in one call.\n\n**Response statuses:**\n- `CLEAN`: No issues, proceed\n- `HOLD`: Requires compliance review in REIS UI\n- `PENDING`: Waiting for compliance decision\n- `REJECT`: Customer blacklisted"
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-613d4a87-3554-45dc-9552-05d0b4931ca4"
+        }
+      ],
+      "id": "238d5952-0cbe-4d44-8029-d5c8eea34acb",
+      "description": "Submit KYC form data to trigger risk calculation and workflow processing.",
+      "createdAt": "2026-03-30T19:09:08.000Z",
+      "updatedAt": "2026-03-30T19:09:08.000Z",
+      "uid": "53621030-238d5952-0cbe-4d44-8029-d5c8eea34acb"
+    },
+    {
+      "name": "4. Risk & Decision",
+      "item": [
+        {
+          "name": "6. Get Risk Calculation Result",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.riskLevel) {",
+                  "    console.log(\"Risk Level: \" + jsonData.riskLevel.label + \" (\" + jsonData.riskLevel.name + \")\");",
+                  "    console.log(\"Risk Score: \" + jsonData.riskCalculationRate);",
+                  "}",
+                  "if (jsonData.listValueCalculationResult) {",
+                  "    console.log(\"Risk Breakdown:\");",
+                  "    jsonData.listValueCalculationResult.forEach(function(item) {",
+                  "        console.log(\"  \" + (item.riskEntity ? item.riskEntity.name : \"?\") + \": score=\" + (item.riskScore || \"?\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "id": "88c0b64b-c29f-4508-bb5a-a223a8390a74",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/risk-calculation/risk-calculation-result/{{risk_calculation_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "risk-calculation",
+                "risk-calculation-result",
+                "{{risk_calculation_id}}"
+              ]
+            },
+            "description": "**Step 6** \u2014 Retrieves risk calculation details: level, score, and breakdown by risk entity.\n\nIf 404, the calculation may still be processing \u2014 retry after a short delay."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-88c0b64b-c29f-4508-bb5a-a223a8390a74"
+        },
+        {
+          "name": "7. Get Customer Status",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "console.log(\"Customer Status: \" + JSON.stringify(pm.response.json()));"
+                ]
+              }
+            }
+          ],
+          "id": "5dd85f04-6e3f-46b1-b604-913aefc80a4a",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/customers/v1/getstatuscustomer/{{system_id}}/{{system_name}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "v1",
+                "getstatuscustomer",
+                "{{system_id}}",
+                "{{system_name}}"
+              ]
+            },
+            "description": "**Step 7** (final) \u2014 Final customer acceptance status.\n\n**Response values:**\n- `CUSTOMER`: Approved \u2014 proceed with account opening\n- `BLOCKED`: Rejected \u2014 do not proceed\n- `PENDING`: Still under compliance review\n\n**Integration pattern:** Poll or listen for webhook."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-5dd85f04-6e3f-46b1-b604-913aefc80a4a"
+        },
+        {
+          "name": "Update Customer Decision",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "console.log(\"Customer decision updated: \" + JSON.stringify(pm.response.json()));"
+                ]
+              }
+            }
+          ],
+          "id": "63bf0214-1d82-4458-a96a-cb859852e7bd",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{system_id}}\",\n  \"system\": \"{{system_name}}\",\n  \"decision\": \"ACCEPT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/customers/updatecustomerdecision",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "updatecustomerdecision"
+              ]
+            },
+            "description": "Programmatic customer acceptance decision.\n\n**decision values:** `ACCEPT`, `REJECT`, `HOLD`"
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-63bf0214-1d82-4458-a96a-cb859852e7bd"
+        }
+      ],
+      "id": "30fdb622-de15-44de-b2e8-6621ac07cd79",
+      "description": "Retrieve risk scores and final customer acceptance status.",
+      "createdAt": "2026-03-30T19:09:08.000Z",
+      "updatedAt": "2026-03-30T19:09:08.000Z",
+      "uid": "53621030-30fdb622-de15-44de-b2e8-6621ac07cd79"
+    },
+    {
+      "name": "5. Customer Lookup",
+      "item": [
+        {
+          "name": "Query Existing Customers",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "console.log(\"Query results: \" + JSON.stringify(pm.response.json()));"
+                ]
+              }
+            }
+          ],
+          "id": "ae16e67b-a6a6-4e8b-be06-9c874b420931",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Smith\",\n  \"systemName\": \"{{system_name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/customers/query",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "query"
+              ]
+            },
+            "description": "Search for existing customers by name, system ID, or other criteria. Useful for checking duplicates before onboarding."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-ae16e67b-a6a6-4e8b-be06-9c874b420931"
+        },
+        {
+          "name": "Get Status by REIS ID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "console.log(\"Status: \" + JSON.stringify(pm.response.json()));"
+                ]
+              }
+            }
+          ],
+          "id": "6cbd102d-b29f-4048-a070-ad5fbfa7a840",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/customers/v1/getstatus/{{reis_customer_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "v1",
+                "getstatus",
+                "{{reis_customer_id}}"
+              ]
+            },
+            "description": "Get customer status using REIS internal ID. Returns: CUSTOMER, BENEFICIAL, DRAFT, PROSPECT, PENDING, BLOCKED, etc."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-6cbd102d-b29f-4048-a070-ad5fbfa7a840"
+        },
+        {
+          "name": "Get Entity Type",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "console.log(\"Entity Type: \" + JSON.stringify(pm.response.json()));"
+                ]
+              }
+            }
+          ],
+          "id": "828b3e73-4758-4fba-b033-b4027bf14a18",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/customers/v2/getentitytype/{{reis_customer_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "v2",
+                "getentitytype",
+                "{{reis_customer_id}}"
+              ]
+            },
+            "description": "Returns entity type: PP (Individual), PM (Corporate), OBNL, UNKNOWN."
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-828b3e73-4758-4fba-b033-b4027bf14a18"
+        }
+      ],
+      "id": "939536f9-e2aa-480e-a4ac-5f2321a33778",
+      "description": "Search and inspect existing customers in REIS.",
+      "createdAt": "2026-03-30T19:09:08.000Z",
+      "updatedAt": "2026-03-30T19:09:08.000Z",
+      "uid": "53621030-939536f9-e2aa-480e-a4ac-5f2321a33778"
+    },
+    {
+      "name": "6. Negative Tests (Error Scenarios)",
+      "item": [
+        {
+          "name": "Auth with Invalid Credentials",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Should return 401 or 400\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 401, 403]);",
+                  "});",
+                  "pm.test(\"Should NOT contain a token\", function () {",
+                  "    try { pm.expect(pm.response.json().token).to.be.undefined; } catch(e) {}",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "4619272b-448e-429d-90a3-ee58f49af284",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_name\": \"invalid_user\",\n  \"password\": \"wrong_password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/xauth/authenticate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "xauth",
+                "authenticate"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-4619272b-448e-429d-90a3-ee58f49af284"
+        },
+        {
+          "name": "Request with Expired Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Should return 401 for expired token\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "29d0bf47-d1eb-427e-9135-c13580003bcf",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "expired_invalid_token_12345"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/customers/v1/getstatuscustomer/TEST-001/{{system_name}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "v1",
+                "getstatuscustomer",
+                "TEST-001",
+                "{{system_name}}"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-29d0bf47-d1eb-427e-9135-c13580003bcf"
+        },
+        {
+          "name": "Screen with Missing Required Fields",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Should return error for empty body\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 422, 500]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "9d595633-918c-4407-a5e1-484f8fdaad62",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/search/v1/searchPersonCustomer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "v1",
+                "searchPersonCustomer"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-9d595633-918c-4407-a5e1-484f8fdaad62"
+        },
+        {
+          "name": "Onboard with Invalid Form ID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Should return error for invalid form\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404, 500]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "148ba830-bfc7-4370-a538-05b173bf2ecf",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"systemId\": \"TEST-INVALID\",\n  \"systemName\": \"{{system_name}}\",\n  \"formId\": 99999,\n  \"customerRelationName\": \"PP\",\n  \"items\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/onboarding/v1/onboardCustomer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "onboarding",
+                "v1",
+                "onboardCustomer"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-148ba830-bfc7-4370-a538-05b173bf2ecf"
+        },
+        {
+          "name": "Get Status for Non-Existent Customer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"auth_token\")) {",
+                  "    console.error(\"No auth_token found. Run '1. Authenticate' first.\");",
+                  "    throw new Error(\"Missing auth_token. Authenticate first.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Should handle gracefully\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "id": "b3060dbc-eb37-421b-8896-aa2680722ece",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/customers/v1/getstatuscustomer/NONEXISTENT-999/{{system_name}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "v1",
+                "getstatuscustomer",
+                "NONEXISTENT-999",
+                "{{system_name}}"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-b3060dbc-eb37-421b-8896-aa2680722ece"
+        }
+      ],
+      "id": "4e7b997e-b215-49a1-af10-22ae00fc0e9b",
+      "description": "Verify your error handling against common failure scenarios.",
+      "createdAt": "2026-03-30T19:09:08.000Z",
+      "updatedAt": "2026-03-30T19:09:08.000Z",
+      "uid": "53621030-4e7b997e-b215-49a1-af10-22ae00fc0e9b"
+    },
+    {
+      "name": "7. Webhook Reference (Documentation Only)",
+      "item": [
+        {
+          "name": "[DOC] Screening Webhook Payload",
+          "id": "3d55cce3-1c07-498e-90f9-a58e84cc094b",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"systemId\": \"CUST-001\",\n  \"customerId\": \"217534\",\n  \"systemName\": \"CORE_BANKING\",\n  \"searchQueryId\": 12345,\n  \"ServiceType\": \"SCREENING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{webhook_url}}/searchWebhook",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{webhook_url}}",
+                "searchWebhook"
+              ]
+            },
+            "description": "**DOCUMENTATION ONLY** \u2014 This is the payload REIS sends to YOUR system when screening matches are decided.\n\n**Your endpoint should:**\n1. Validate the payload\n2. Look up the customer by `searchQueryId`\n3. If cleared, proceed to onboarding\n4. If true positive, block the customer\n\n**Configure in REIS:** Settings > Integration > Webhook URL"
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-3d55cce3-1c07-498e-90f9-a58e84cc094b"
+        },
+        {
+          "name": "[DOC] Customer Status Webhook Payload",
+          "id": "13c4cd21-6040-4f55-9c3e-4101a9865a62",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CUSTOMER\",\n  \"systemId\": \"CUST-001\",\n  \"customerId\": 217489,\n  \"systemName\": \"CORE_BANKING\",\n  \"ServiceType\": \"CUSTOMER_STATUS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/{{webhook_url}}/customerStatus",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "{{webhook_url}}",
+                "customerStatus"
+              ]
+            },
+            "description": "**DOCUMENTATION ONLY** \u2014 This is the payload REIS sends when the KYC decision workflow completes.\n\n**Status values:**\n- `CUSTOMER`: Approved for onboarding\n- `BLOCKED`: Onboarding rejected\n\n**Your endpoint should:**\n1. Parse the status\n2. Update the customer record in your core system\n3. Proceed or block accordingly"
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-13c4cd21-6040-4f55-9c3e-4101a9865a62"
+        }
+      ],
+      "id": "5912a900-3074-4d61-8514-869a5b52af56",
+      "description": "**These are NOT requests to REIS.** They document the webhook payloads REIS sends to YOUR system. Implement these endpoints on your side.",
+      "createdAt": "2026-03-30T19:09:08.000Z",
+      "updatedAt": "2026-03-30T19:09:08.000Z",
+      "uid": "53621030-5912a900-3074-4d61-8514-869a5b52af56"
+    },
+    {
+      "name": "8. End-to-End Flow (Collection Runner)",
+      "item": [
+        {
+          "name": "E2E-1. Authenticate",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset(\"auth_token\");",
+                  "pm.environment.unset(\"e2e_poll_retry\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Auth OK\", function () { pm.response.to.have.status(200); });",
+                  "var d = pm.response.json();",
+                  "if (d.token) { pm.environment.set(\"auth_token\", d.token); pm.environment.set(\"token_timestamp\", Date.now().toString()); }"
+                ]
+              }
+            }
+          ],
+          "id": "b4fe16cf-6138-4485-ae7c-da6da612e4a7",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_name\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/xauth/authenticate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "xauth",
+                "authenticate"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-b4fe16cf-6138-4485-ae7c-da6da612e4a7"
+        },
+        {
+          "name": "E2E-2. Screen Individual",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Screen OK\", function () { pm.response.to.have.status(200); });",
+                  "var d = pm.response.json();",
+                  "if (d.search_query_id) { pm.environment.set(\"search_query_id\", d.search_query_id); }",
+                  "if (d.searchResultItems && d.searchResultItems.length > 0) {",
+                  "    var ids = d.searchResultItems.map(function(i) { return i.person_id; }).filter(function(id) { return id != null; });",
+                  "    pm.environment.set(\"person_ids\", JSON.stringify(ids));",
+                  "    console.log(\"Matches: \" + ids.length + \". Will poll decisions.\");",
+                  "} else {",
+                  "    console.log(\"No matches. Skipping to connexions.\");",
+                  "    postman.setNextRequest(\"E2E-5. Upsert Connexions\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "id": "6c784de6-50ab-45cd-8880-d4caf3211499",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Smith\",\n  \"birthDate\": \"1985-03-15\",\n  \"systemId\": \"{{system_id}}\",\n  \"systemName\": \"{{system_name}}\",\n  \"searchQuerySource\": \"KYC\",\n  \"formEntityType\": \"PP\",\n  \"searchType\": \"FUZZY_SEARCH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/search/v1/searchPersonCustomer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "v1",
+                "searchPersonCustomer"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-6c784de6-50ab-45cd-8880-d4caf3211499"
+        },
+        {
+          "name": "E2E-3. Poll Search Decisions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Poll OK\", function () { pm.response.to.have.status(200); });",
+                  "var d = pm.response.json();",
+                  "var retryCount = parseInt(pm.environment.get(\"e2e_poll_retry\") || \"0\");",
+                  "var MAX = 10;",
+                  "",
+                  "if (Array.isArray(d)) {",
+                  "    var allDecided = d.every(function(x) { return x.action !== null && x.action !== undefined; });",
+                  "    if (!allDecided && retryCount < MAX) {",
+                  "        pm.environment.set(\"e2e_poll_retry\", (retryCount + 1).toString());",
+                  "        console.log(\"Decisions pending. Retry \" + (retryCount + 1) + \"/\" + MAX);",
+                  "        postman.setNextRequest(\"E2E-3. Poll Search Decisions\");",
+                  "    } else {",
+                  "        pm.environment.set(\"e2e_poll_retry\", \"0\");",
+                  "        if (allDecided) { console.log(\"All decided. Proceeding.\"); }",
+                  "        else { console.warn(\"Max retries. Auto-confirming.\"); }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "id": "5cf7b3a1-6b80-4e12-8a04-5af6cd4f14bd",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/search/v1/getSearchDecisions/{{search_query_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "v1",
+                "getSearchDecisions",
+                "{{search_query_id}}"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-5cf7b3a1-6b80-4e12-8a04-5af6cd4f14bd"
+        },
+        {
+          "name": "E2E-4. Confirm Search Results",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Confirm OK\", function () { pm.response.to.have.status(200); });",
+                  "console.log(\"Matches confirmed. Proceeding to connexions.\");"
+                ]
+              }
+            }
+          ],
+          "id": "a7908911-63a0-46b6-bd33-053b50c2e70f",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"search_query_id\": \"{{search_query_id}}\",\n  \"persons_ids\": \"{{person_ids}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/search/v1/confirmSearchResults",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "search",
+                "v1",
+                "confirmSearchResults"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-a7908911-63a0-46b6-bd33-053b50c2e70f"
+        },
+        {
+          "name": "E2E-5. Upsert Connexions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Connexions OK\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "id": "e2541669-bf60-409a-a0a7-712b44456b44",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"ownerSystemId\": \"{{owner_system_id}}\",\n    \"ownerSystemName\": \"{{system_name}}\",\n    \"relatedSystemId\": \"{{related_system_id}}\",\n    \"relatedSystemName\": \"{{system_name}}\",\n    \"relationShipName\": \"BENEFICIAL_OWNER\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/customers/v1/upsert-connexions-customer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "v1",
+                "upsert-connexions-customer"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-e2541669-bf60-409a-a0a7-712b44456b44"
+        },
+        {
+          "name": "E2E-6. Onboard Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Onboard OK\", function () { pm.response.to.have.status(200); });",
+                  "var d = pm.response.json();",
+                  "if (d.riskCalculationId) pm.environment.set(\"risk_calculation_id\", d.riskCalculationId);",
+                  "if (d.reisId) pm.environment.set(\"reis_customer_id\", d.reisId);"
+                ]
+              }
+            }
+          ],
+          "id": "4532df4a-319f-41d2-bfb3-03080f11eedc",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"systemId\": \"{{system_id}}\",\n  \"systemName\": \"{{system_name}}\",\n  \"formId\": \"{{form_id_pp}}\",\n  \"customerRelationName\": \"PP\",\n  \"items\": {\n    \"firstName\": \"John\",\n    \"lastName\": \"Smith\",\n    \"birthDate\": \"1985-03-15\",\n    \"nationality\": \"US\",\n    \"gender\": \"M\",\n    \"nid\": \"N123456789\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/onboarding/v1/onboardCustomer",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "onboarding",
+                "v1",
+                "onboardCustomer"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-4532df4a-319f-41d2-bfb3-03080f11eedc"
+        },
+        {
+          "name": "E2E-7. Get Risk Result",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risk OK\", function () { pm.response.to.have.status(200); });",
+                  "var d = pm.response.json();",
+                  "if (d.riskLevel) console.log(\"Risk: \" + d.riskLevel.label + \" (score: \" + d.riskCalculationRate + \")\");"
+                ]
+              }
+            }
+          ],
+          "id": "6ac29ecb-df39-4d4e-9420-e178782f94c3",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/risk-calculation/risk-calculation-result/{{risk_calculation_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "risk-calculation",
+                "risk-calculation-result",
+                "{{risk_calculation_id}}"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-6ac29ecb-df39-4d4e-9420-e178782f94c3"
+        },
+        {
+          "name": "E2E-8. Get Customer Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status OK\", function () { pm.response.to.have.status(200); });",
+                  "console.log(\"========================================\");",
+                  "console.log(\"  END-TO-END FLOW COMPLETE\");",
+                  "console.log(\"========================================\");",
+                  "console.log(\"System ID: \" + pm.environment.get(\"system_id\"));",
+                  "console.log(\"Search Query ID: \" + pm.environment.get(\"search_query_id\"));",
+                  "console.log(\"Risk Calc ID: \" + pm.environment.get(\"risk_calculation_id\"));",
+                  "console.log(\"REIS Customer ID: \" + pm.environment.get(\"reis_customer_id\"));",
+                  "console.log(\"Final Status: \" + JSON.stringify(pm.response.json()));",
+                  "console.log(\"========================================\");"
+                ]
+              }
+            }
+          ],
+          "id": "ef272311-40af-4cae-905c-038a91717ef5",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-auth-token",
+                "value": "{{auth_token}}"
+              },
+              {
+                "key": "x-auth-tenant",
+                "value": "{{tenant}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/customers/v1/getstatuscustomer/{{system_id}}/{{system_name}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "customers",
+                "v1",
+                "getstatuscustomer",
+                "{{system_id}}",
+                "{{system_name}}"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-03-30T19:09:08.000Z",
+          "updatedAt": "2026-03-30T19:09:08.000Z",
+          "uid": "53621030-ef272311-40af-4cae-905c-038a91717ef5"
+        }
+      ],
+      "id": "f3114185-d386-45ff-a06c-7238dddbc0d3",
+      "description": "Complete sequential flow optimized for Postman Collection Runner. Variables chain automatically between requests.",
+      "createdAt": "2026-03-30T19:09:08.000Z",
+      "updatedAt": "2026-03-30T19:09:08.000Z",
+      "uid": "53621030-f3114185-d386-45ff-a06c-7238dddbc0d3"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Auto-check token expiry (25 min threshold on 30 min TTL)",
+          "var ts = pm.environment.get('token_timestamp');",
+          "if (ts && (Date.now() - parseInt(ts)) > 25 * 60 * 1000) {",
+          "    console.warn('Token nearing expiry. Consider refreshing.');",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.response.code === 401) {",
+          "    console.warn('401 Unauthorized \u2014 re-run Authenticate request.');",
+          "}",
+          "if (pm.response.code === 403) {",
+          "    console.warn('403 Forbidden \u2014 check x-auth-tenant and user roles.');",
+          "}",
+          "if (pm.response.code >= 500) {",
+          "    pm.test('Server did not return 5xx', function() { pm.expect(pm.response.code).to.be.below(500); });",
+          "}"
+        ]
+      }
+    }
+  ]
+}

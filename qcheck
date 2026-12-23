@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Repo-local qcheck — no pip install required. Preserves the caller's CWD.
+# Code lives in the reis-quality-checks plugin; client data in reis-quality-toolkit/.
+exec "${PYTHON:-python}" \
+  "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/.claude/plugins/reis-quality-checks/qcheck.py" "$@"

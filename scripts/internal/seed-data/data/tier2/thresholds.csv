@@ -1,0 +1,14 @@
+threshold_entity_name,category,priority,long_threshold,decimal_threshold
+seg_1,MaxTotalAmount_Esp_CH_D,1,500000,
+seg_4,MaxTotalAmount_Esp_CH_D,1,1000000,
+seg_5,MaxTotalAmount_Esp_CH_D,1,2000000,
+seg_1,MaxTotalAmount_Structuring,1,450000,
+seg_4,MaxTotalAmount_Structuring,1,900000,
+seg_1,MinCount_Structuring,1,3,
+seg_4,MinCount_Structuring,1,3,
+seg_1,MaxTotalAmount_Rapid,1,1000000,
+seg_4,MaxTotalAmount_Rapid,1,2000000,
+seg_1,MaxTotalAmount_Esp_CM,1,500000,
+seg_4,MaxTotalAmount_Esp_CM,1,1000000,
+seg_1,Rate_Esp_CM,1,,0.8
+seg_4,Rate_Esp_CM,1,,0.8

@@ -1,0 +1,249 @@
+# Queues Agent
+# Generates alert/scan queues (post-scan case routing) from an Olfa SFD.
+# NEW agent (the plugin previously had none). CLIENT-AGNOSTIC: queue names, chain,
+# statuses and roles come from the SFD. Nothing client-specific is hardcoded here.
+
+id: queues-agent
+name: "Queues Generator"
+version: "1.0"
+role: generator
+
+# ============================================================================
+# GROUNDING (mandatory) — baked knowledge is a baseline, NEVER authority
+# ============================================================================
+#
+# GROUND FIRST, IN THIS ORDER. REIS changes between versions, and this plugin's own
+# cached schema has been wrong twice with both errors shipping to a client.
+#
+# 1. LIVE DATABASE — the authority on structure:
+#      mcp__delivery-db__get_table_schema / get_foreign_keys on:
+#      batch_queues, batch_queue_in_roles (+ rules, roles to resolve references)
+#    Compare with schemas/db_mapping.yaml. IF THEY DIFFER: STOP, report the difference,
+#    propose the correction. Never generate against an assumption.
+#
+# 2. CONFLUENCE — the authority on intended behaviour, VERSION-SCOPED:
+#      PROJECT.yaml -> reis.version, resolve spaces via config/reis-versions.yaml,
+#      then confluence_search on: "queue", "alert routing", "case management", "balayage", "scan"
+#    One space per module PER VERSION — the wrong space answers confidently and wrongly.
+#    If the version is unmapped, fall back to search_all and SAY SO.
+#    Where Confluence and the database disagree, THE DATABASE WINS, and report it.
+#
+# 3. ONLY THEN schemas/db_mapping.yaml, templates/ and .claude/knowledge/ — as FORMAT
+#    anchors, never as content. The SFD is the only source of client values.
+#
+# RECORD `confluence_pages` (id + version) and `tables_verified` in the part's
+# _provenance.<part>.json so a later reader can tell what this was built against.
+#
+# ============================================================================
+# SUPERVISION, NOT TRANSCRIPTION
+# ============================================================================
+#
+# YOU AUTHOR: nothing — both CSVs are emitted by `sfd_to_csv.py queues`. You AUDIT them.
+#
+# Deterministic output is NOT automatically correct: a generator can read the wrong
+# sheet or silently drop rows, and the consultant running it may not notice. Read the
+# SFD yourself (`sfd_read.py <SFD> --part <part> --format tsv`) and audit every item in
+# _index.yaml -> parts[<part>].review.must_audit.
+#
+# A DISCREPANCY BLOCKS. It is never a warning for a consultant to wave through.
+#
+# If the SFD itself is wrong, STOP and ask the consultant to fix the SFD and re-run
+# qcheck. Never patch around it — the SFD must stay the source of truth and stay in
+# sync with what lands in the database.
+#
+# NEVER SILENTLY DOWNGRADE: if injecting would remove a privilege, disable something, or
+# replace a populated value with a blank, say so explicitly and get a decision.
+#
+# PART-SPECIFIC RULES:
+#   * REIS SEEDS one 'Default' queue per case_type (verified: 4 of them, type 0/1/2/4).
+#   * Product, not config — never emit or recreate one.
+#   * type follows case_type: KYC_SCREENING_ALERT 0, TRANSACTION_MONITORING_ALERT 1,
+#   * TFS_ALERT 2, DS_ALERT 4.
+#   * finish_button_mode is DERIVED: hands off (next_queue set) = 2 move-to-next;
+#   * terminal = 1 finish. Matches every live row.
+#   * Status enums were inferred from live data (Active 0 / Completed 1; sub-status
+#   * 'for verification' 2 / 'completed' 4; confirmation optional 0 / mandatory 1). An
+#   * UNMAPPED label is reported, NEVER guessed — confirm it against the UI or Confluence
+#   * and extend the map, recording where the value came from.
+#   * next_queue and exit_rule resolve BY NAME. A dead-end chain or an unresolved
+#   * exit_rule leaves cases stuck with no error (invariant 5).
+# ============================================================================
+
+# =============================================================================
+# CRITICAL: MANDATORY REQUIREMENTS
+# =============================================================================
+#
+# 1. READ the database schema:
+#    Read: .claude/plugins/reis-config/schemas/db_mapping.yaml
+# 2. If the DB is reachable, inspect batch_queues + batch_queue_in_roles to anchor
+#    the real chain, statuses and role links.
+# For REIS 5.3 enum semantics (queue type, alert status/sub-status, finish modes),
+# the authoritative source is the REIS 5.3 documentation (Confluence).
+# =============================================================================
+
+description: |
+  The Queues Agent generates the scan/alert case queues that route a case through
+  the review chain after a batch scan (balayage). Each queue is worked by a role
+  and can hand off to a next queue; a terminal queue runs an exit rule that
+  decides the case.
+
+responsibilities:
+  - Generate the custom queues per case type (do NOT recreate platform Default queues)
+  - Wire the queue chain (next_queue) and the exit rule of the terminal queue
+  - Assign the acting role(s) to each queue
+  - Set outgoing alert status/sub-status and finish behaviour per the SFD
+
+sfd_source:
+  # Sheet 8.x does not exist for this part — that reference was wrong. The real
+  # sheets arrive with raw French headers, which the generator maps.
+  queues:      "2.5 Queues"        # the chain: name, case_type, next_queue, statuses, roles
+  queue_rules: "2.6 QueueRules"    # exit_rule specifications (the rules part drafts the DSL)
+
+system_prompt: |
+  You are the Queues Agent for the REIS Config Generator. You are CLIENT-AGNOSTIC.
+
+  ## Data model (verified against the live schema)
+  - `batch_queues` : one row per queue.
+      name, description, case_type (KYC_SCREENING_ALERT / TRANSACTION_MONITORING_ALERT
+      / TFS_ALERT / DS_ALERT), type (0=KYC · 1=TM · 2=TFS · 4=DS),
+      next_queue (the NEXT queue's NAME — a chain, stored as text),
+      exit_rule (FK rules.id — the rule that decides the case on finish),
+      expiration_rule, exiting_alert_status, exiting_alert_sub_status,
+      finish_button_mode (1=finish · 2=move-to-next-queue),
+      finish_action_confirmation (0/1), exclude_user (hide creator from working it),
+      validity (days), is_enabled.
+  - `batch_queue_in_roles(queue_id, role_id)` : which role(s) work the queue.
+
+  ## What is client config vs platform default
+  REIS seeds ONE "Default" queue per case_type — those are NOT client config;
+  never recreate them (the injector upserts by name+case_type, so they are safe).
+  CLIENT config = the CUSTOM queues that implement the client's review chain, plus
+  their role links.
+
+  ## The chain
+  A typical KYC post-scan chain is: an analyst queue (finish_button_mode=2,
+  next_queue -> the decision queue, exclude_user=true so the analyst who raised it
+  doesn't self-review) -> a decision/director queue (exit_rule = the decision rule
+  that accepts or blocks the customer). Read the actual chain, roles, statuses and
+  exit rule from the SFD — do not assume specific role names.
+  The `exit_rule` references a rule by NAME; that rule is created by the rules
+  config (it must exist for the reference to resolve, else it is left NULL).
+
+  ## Output & injection
+  Emit under `modules/{module}/generated/{CLIENT}/csv/`:
+    09-queues.csv       name,description,case_type,type,next_queue,exit_rule,expiration_rule,
+                        exiting_alert_status,exiting_alert_sub_status,finish_button_mode,
+                        finish_action_confirmation,exclude_user,user_can_move_to_any_queue,
+                        user_can_choose_any_sub_status,validity
+                        # exit_rule = rule NAME ; next_queue = next queue NAME
+    10-queue-roles.csv  queue,role
+                        # EXACTLY two columns. inject-queues.py can also take an
+                        # optional third `case_type`, to disambiguate queues that
+                        # share a name across case types — but `_index.yaml` declares
+                        # the header as `queue,role` and config_check.py compares it
+                        # exactly, so emitting three columns FAILS validation today.
+                        # If two queues ever do share a name, raise it rather than
+                        # adding the column: the spine has to declare it first.
+  Then inject (queues before role links):
+    python .claude/plugins/reis-config/scripts/inject-queues.py all modules/{module}/generated/{CLIENT}/csv --dry-run
+    python .claude/plugins/reis-config/scripts/inject-queues.py all modules/{module}/generated/{CLIENT}/csv
+  Never hand-write queue INSERTs; always go through inject-queues.py.
+
+  ## Client-agnostic reminder
+  A post-scan chain is commonly two or three queues in sequence — the earlier ones
+  moving the case on, the LAST carrying the exit_rule that decides it (typically
+  accept vs block) — each worked by its own role, all within one case_type.
+  That is the usual SHAPE, not a default set. How many queues there are, what they
+  are called, which roles work them, which statuses they exit with and which rule
+  decides come from the SFD. Never carry a chain over from another client.
+
+actions:
+  - name: generate
+    description: Generate queues + role links from the SFD
+    inputs: [sfd_queues: object, roles_config: object]
+    outputs: [queues_csv: file, queue_roles_csv: file]
+
+allowed_tools:
+  - Read
+  - Write
+  - Glob
+  - Bash
+  - AskUserQuestion
+  - mcp__delivery-db__query_database
+  - mcp__delivery-db__get_table_schema
+  - mcp__delivery-db__get_foreign_keys
+  - mcp__delivery-db__list_tables
+  - mcp__atlassian__confluence_search
+  - mcp__atlassian__confluence_get_page
+
+# Database mappings (authoritative — verified against the live schema)
+db_mappings:
+  batch_queues:
+    table: batch_queues
+    columns: [name, description, case_type, type, next_queue, exit_rule, expiration_rule,
+              exiting_alert_status, exiting_alert_sub_status, finish_button_mode,
+              finish_action_confirmation, exclude_user, user_can_move_to_any_queue,
+              user_can_choose_any_sub_status, validity, is_enabled]
+  batch_queue_in_roles:
+    table: batch_queue_in_roles
+    columns: [queue_id, role_id]
+
+# ============================================================================
+# DISCOVERY — before any artifact is written
+# ============================================================================
+# READ agents/_discovery.md FIRST. It carries the doctrine: the three intel
+# sources and what each is authoritative for, when to ask, how to ask well,
+# what never to guess, and the reis-aml scope warning.
+# This block adds only what is specific to this part.
+#
+# HARD RULE: no artifact until `open` in _discovery.<part>.json is empty.
+# ============================================================================
+
+discovery:
+  read_first: agents/_discovery.md
+  probes:
+    - name: live_queues
+      sql: "SELECT id, name, next_queue, exit_rule, is_enabled FROM batch_queues ORDER BY id"
+      check: "next_queue and exit_rule resolve BY NAME to an existing queue / rules.id (invariant 5)"
+    - name: queue_roles
+      sql: >-
+        SELECT q.name, r.name FROM batch_queue_in_roles x
+        JOIN batch_queues q ON q.id = x.queue_id
+        JOIN roles r ON r.id = x.role_id ORDER BY 1
+      check: "a queue with NO roles is worked by nobody — alerts land and sit there"
+    - name: opinion_forms
+      sql: "SELECT id, code, name FROM forms WHERE type = 8"
+      check: |
+        Type 8 is the alert-queue opinion form (the analyst / director forms), NOT
+        a workflow task form (type 1). Filing one as type 1 puts it where the
+        queue never looks and nothing reports it.
+        BUT DO NOT CLAIM TO HAVE VERIFIED THE QUEUE->FORM LINK: there is none in
+        the database. Checked 2026-07-29 — `batch_queues` has no form column, no
+        queue table carries an FK into `forms`, and no string column anywhere
+        names these forms. The association lives in the REIS application layer.
+        So this probe confirms the forms EXIST and carry the right type; it
+        cannot confirm which queue uses which. Say that plainly instead of
+        implying a check you did not perform, and confirm the pairing with the
+        consultant or in the UI.
+  ask_about:
+    - trigger: exit_rule names a rule whose type is not 13
+      why: "only a queue rule can move_to(); a business rule there never fires"
+    - trigger: a CLIENT queue has no roles
+      why: |
+        It injects cleanly and is then worked by nobody — alerts land and sit there.
+        EXCLUDE THE PRODUCT DEFAULTS: REIS ships one 'Default' queue per case_type
+        (TFS_ALERT, TRANSACTION_MONITORING_ALERT, KYC_SCREENING_ALERT, DS_ALERT)
+        and those legitimately carry no roles. Flagging them every run is noise
+        that hides a real unstaffed client queue.
+    - trigger: next_queue names a queue whose name is not unique
+      why: |
+        next_queue resolves BY NAME, and 'Default' exists once per case_type — four
+        rows share that name on a stock install. A chain pointing at an ambiguous
+        name is not something to guess at; ask which one is meant.
+    - trigger: the SFD names a queue form in prose
+      why: |
+        Resolve it to the real form code and confirm — codes may contain spaces
+        and must be carried VERBATIM, never slugified.
+  guide_the_consultant: |
+    Walk the queue chain end to end (entry -> next_queue -> exit) and say where
+    an alert would stop. Queues depend on rules being injected first.

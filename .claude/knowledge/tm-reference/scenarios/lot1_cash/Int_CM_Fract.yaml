@@ -1,0 +1,55 @@
+metadata:
+  code: Int_CM_Fract
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Cumul mensuel élevé en nombre des transactions internationales de ou vers des  contreparties différentes
+  description_fr: Cumul mensuel en nombre des  contreparties différentes pour des transactions internationales dépassant un seuil fixe
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: MaxTotalAmount_Int_CM_Fract
+  default_value: 500000
+  type: AMOUNT
+- name: MaxTotalCount_Int_CM_Fract
+  default_value: 5
+  type: COUNT
+indicators:
+- name: Sum_Control_Int_CM_Fract
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('MONTH',1)
+        .where (
+            equal(upper('transaction.operationNature'), 'INTERNATIONAL')
+        )
+    )
+- name: Count_Control_Int_CM_Fract
+  dsl: "aggregate( \nquery('transaction.amountNationalCurrency') \n.count() \n.backTo('MONTH',1) \n.where ( equal(upper('transaction.operationNature'), 'INTERNATIONAL') ) \n.groupBy('transaction.counterpartyName','COUNT')\n\
+    \ )"
+rule:
+  condition: |-
+    (#MaxTotalAmount_Int_CM_Fract != null) and (#MaxTotalAmount_Int_CM_Fract > 0)
+        and (#MaxTotalCount_Int_CM_Fract != null) and (#MaxTotalCount_Int_CM_Fract > 0)
+        and (#Sum_Control_Int_CM_Fract != null) and (#Sum_Control_Int_CM_Fract > 0)
+        and (#Count_Control_Int_CM_Fract != null) and (#Count_Control_Int_CM_Fract > 0)
+        and (#Sum_Control_Int_CM_Fract >= #MaxTotalAmount_Int_CM_Fract)
+        and (#Count_Control_Int_CM_Fract >= #MaxTotalCount_Int_CM_Fract)
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+        .backTo('MONTH', 1)
+        .where(
+            equal(upper('transaction.operationNature'), 'INTERNATIONAL')
+        )
+alert:
+  severity: MEDIUM
+  message_template: Cumul mensuel en nombre des  contreparties différentes  ${Count_Control_Int_CM_Fract} pour des transactions internationales dépassant le seuil ${MaxTotalCount_Int_CM_Fract}
+testing:
+  test_customer_ids:
+  - 1040
+  - 1041

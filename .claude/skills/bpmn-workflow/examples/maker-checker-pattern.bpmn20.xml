@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:activiti="http://activiti.org/bpmn"
+             targetNamespace="http://vneuron.com/aml">
+
+  <process id="kyc-individual-onboarding" name="KYC Individual Onboarding" isExecutable="true">
+
+    <startEvent id="start" name="Start"/>
+
+    <userTask id="analystReview" name="Analyst Review"
+              activiti:candidateGroups="ANALYST"
+              activiti:formKey="kyc-individual-review">
+      <documentation>Level 1 review of KYC application</documentation>
+    </userTask>
+
+    <userTask id="seniorReview" name="Senior Review"
+              activiti:candidateGroups="SENIOR_ANALYST"
+              activiti:formKey="kyc-senior-review">
+      <documentation>Level 2 review and approval</documentation>
+    </userTask>
+
+    <serviceTask id="riskScoring" name="Risk Scoring"
+                 activiti:delegateExpression="${riskScoringService}"/>
+
+    <exclusiveGateway id="approvalGateway" name="Approved?"/>
+
+    <endEvent id="approved" name="Approved"/>
+    <endEvent id="rejected" name="Rejected"/>
+
+    <!-- Flows -->
+    <sequenceFlow id="f1" sourceRef="start" targetRef="analystReview"/>
+    <sequenceFlow id="f2" sourceRef="analystReview" targetRef="riskScoring"/>
+    <sequenceFlow id="f3" sourceRef="riskScoring" targetRef="seniorReview"/>
+    <sequenceFlow id="f4" sourceRef="seniorReview" targetRef="approvalGateway"/>
+    <sequenceFlow id="f5" sourceRef="approvalGateway" targetRef="approved">
+      <conditionExpression>${decision == 'APPROVE'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f6" sourceRef="approvalGateway" targetRef="analystReview">
+      <conditionExpression>${decision == 'RETURN'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f7" sourceRef="approvalGateway" targetRef="rejected">
+      <conditionExpression>${decision == 'REJECT'}</conditionExpression>
+    </sequenceFlow>
+
+    <!-- SLA Timer on Analyst Review -->
+    <boundaryEvent id="slaTimer" attachedToRef="analystReview" cancelActivity="false">
+      <timerEventDefinition>
+        <timeDuration>P2D</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+
+  </process>
+</definitions>

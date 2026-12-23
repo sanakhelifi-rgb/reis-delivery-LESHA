@@ -1,0 +1,944 @@
+# REIS platform traps — measured behaviour that costs a delivery time
+# =============================================================================
+# WHAT A TRAP IS
+# A platform behaviour that is not in the documentation, not visible in the
+# schema, and silent when you get it wrong. Each entry is phrased to be true on
+# ANY REIS 5.3.0 install: no client names, no tenant names, no environment.
+#
+# WHY THIS FILE EXISTS SEPARATELY FROM db_mapping.yaml
+# `db_mapping.yaml` says what the tables ARE. This says what the platform DOES —
+# assertions, each with a `check` you can run. The two are read together.
+#
+# PROVENANCE IS PART OF THE ENTRY. Read it before acting on a trap:
+#   decompile-proven    read out of the build's bytecode — the strongest claim
+#   observed-elsewhere  measured on ANOTHER 5.3.0 install, NOT verified here
+#   verified-here       re-run against this install, with the date
+# An `observed-elsewhere` trap is something to CHECK, never something to assert
+# to a client. A 5.3.0 build is not automatically the same install, and this
+# project's own history contains two confident inferences that were wrong.
+#
+# ORIGIN
+# Most entries were inherited from a colleague's REIS 5.3.0 AML delivery, which
+# is where the decompiling was done. His PIPELINE is deliberately not inherited —
+# he stages YAML and deploys through the REST API, this plugin reads an SFD,
+# emits CSV and injects with scripts/inject-*.py. Only the knowledge crossed
+# over, with his client's identity and jurisdiction removed.
+#
+# `parts` binds a trap to the /config:<part> commands it governs. `aml-sweeps`
+# marks platform behaviour THIS PLUGIN HAS NO PART FOR YET (scan scheduling) —
+# kept deliberately, because the gap is the useful signal.
+#
+# `{schema}` in a check is the tenant schema under test — `public` on a
+# single-tenant install.
+#
+# HOW TO ADD ONE: every platform surprise this delivery pays for goes here, in
+# the same shape, so the next one inherits the debugging instead of repeating it.
+# =============================================================================
+version: 1
+source_build: REIS 5.3.0 / kyc-data-service 6.0.0
+imported: '2026-08-31'
+aml:
+- id: AML-01
+  rule: Amount scaling is applied EXACTLY ONCE, on the way into 30-thresholds.csv / 31-threshold-values.csv
+    — never again at injection, never twice. The CSV contract has no units column, so the declared
+    unit, the engine unit and the scale factor are recorded in _discovery.aml-indicators.json and
+    restated in the dry-run summary
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: 'SFDs state amounts in a human display unit while the engine compares raw feed units. Unscaled
+    values under-detect by the scale factor, double-scaled values over-detect by it — silently, in both
+    directions. Evidence from a prior delivery: SFD in thousands of the local currency, feed in the local
+    currency, scale_to_engine 1000.'
+  check: '_discovery.aml-indicators.json records declared_unit, engine_unit and scale_to_engine; for
+    each AMOUNT threshold: csv_value / SFD_stated_value == scale_to_engine (and == 1 for
+    RATIO/PERIOD/COUNT); after injection threshold_entity_value.long_value == the CSV value, proving
+    the injector applied no second scaling. Was: grep ''units:'' thresholds.yaml — an artifact of the
+    originating pipeline that this one does not produce
+    == units.amount.scale_to_engine (and == 1 for RATIO/PERIOD/COUNT)'
+- id: AML-02
+  rule: Every segmented threshold's per_segment map covers EVERY segments[].code — no missing cells
+  provenance: observed-elsewhere
+  parts:
+  - aml-segments
+  - aml-indicators
+  why: A missing cell silently falls back to the entity's '*' default at runtime — wrong threshold, no
+    error, no log.
+  check: 'validate-aml-crossrefs.sh V2: keys ⊆ codes AND count(per_segment) == count(segments[].code)'
+- id: AML-03
+  rule: 'Every compared #var in any *_dsl carries a ''!= null'' guard before the comparison'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: A null threshold reference NPEs the rule engine and kills the WHOLE scan, not just the rule.
+  check: validate-dsl.sh null-guard check promoted to FAIL (not WARN) for AML DSL blocks (crossrefs V4)
+- id: AML-04
+  rule: 'Per-segment threshold values are KEYED maps (''<segment code>'': <value>) — never positional
+    arrays in staging'
+  provenance: observed-elsewhere
+  parts:
+  - aml-segments
+  - aml-indicators
+  why: SFD threshold matrices are positional (one spreadsheet column per segment); a column reorder between
+    SFD vintages scrambles segment↔value pairing with no error anywhere.
+  check: 'grep -rn ''values: \['' modules/{mod}/generated/config/ returns nothing'
+- id: AML-05
+  rule: Every scenario catalogue_ref resolves to a file under .claude/knowledge/tm-reference/scenarios/**,
+    OR catalogue_status ∈ {override, no_catalogue_match} with a written justification
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: 'SFD authors copy catalogue codes across domains. Evidence from a prior delivery: one indicator
+    cited an insurance-catalogue code that resolved to nothing — caught only because the ref was tested,
+    not trusted.'
+  check: 'validate-aml-crossrefs.sh V5: file-exists test on catalogue_ref, else assert catalogue_status
+    + non-empty justification'
+- id: AML-06
+  rule: 'SFD sheet names drift between template revisions, and a part that silently reads an absent
+    or empty sheet GENERATES NOTHING while reporting success. In this pipeline sfd_read.py is the only
+    parser and it resolves sheets per part: every part must report the sheets it read, the sheets it
+    expected and did not find, and any sheet no part reads — never generate from a partial read'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: Sheet names drift between SFD vintages (a prior delivery renamed both the segments sheet and the
+    indicators sheet between two versions) — fixed-name extraction silently reads the wrong or stale sheet.
+  check: 'python scripts/sfd_read.py <SFD> --sheets lists every sheet, its row count and the part that
+    reads it; no sheet this part needs is missing or empty, and any unread sheet carrying data is
+    raised with the consultant. Was: grep extraction.yaml — an artifact of the originating pipeline
+    that this one does not produce'
+- id: AML-07
+  rule: AML rules deploy via authenticated REST POST /rules/upsert (or the rules UI); raw SQL INSERT into
+    rules is break-glass ONLY and must add the compensating steps; « Import des configurations » is front-end
+    settings, NEVER business config
+  provenance: observed-elsewhere
+  parts:
+  - aml-segments
+  why: 'Controlled experiment: SQL insert does execute (EL is not pre-compiled) but SKIPS the rules_aud
+    audit rows and the auto customers_categories row that a type-2 save creates; the import screen accepts
+    only linkconfig/featureconfig/environment.json.'
+  check: 'deployment report lists a per-rule API response; post-deploy: SELECT r.name FROM {schema}.rules
+    r WHERE r.type=2 AND r.is_enabled AND NOT EXISTS (SELECT 1 FROM {schema}.customers_categories c WHERE
+    c.name=r.name) returns 0 rows'
+- id: AML-08
+  rule: 'Identifiers are case-sensitive exact-match: #names == threshold_entity.name verbatim; DSL attribute
+    paths are camelCase accessors (customer.entityType, transaction.amountNationalCurrency); DB columns
+    are snake_case'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: 'A wrong-case #var or a non-existent attribute resolves to null SILENTLY — the rule never fires
+    and nothing is logged. Syntax validation passes. Evidence from a prior delivery: customer.customerType
+    parses and validates but is an enum rendering CUSTOMER, so it never equals PP/PM; customer.entityType
+    is the real discriminator.'
+  check: 'validate-aml-crossrefs.sh V3 (case-sensitive cross-ref of every #var) + repl/evaluate every
+    attribute accessor against a ground-truth entity before shipping'
+- id: AML-09
+  rule: 'Segmentation is exhaustive over the monitored base, OR declares coverage: partial with a default_segment'
+  provenance: observed-elsewhere
+  parts:
+  - aml-segments
+  - aml-indicators
+  why: A customer matching no segment gets no per-segment thresholds — only the '*' entity default applies,
+    so detection silently changes for that population. Some clients ship an explicit Default segment precisely
+    for this.
+  check: 'validate-aml-crossrefs.sh V7 pre-deploy; post-deploy: count monitored customers absent from
+    {schema}.customers_in_categories == 0, or the count is recorded as an accepted baseline'
+- id: AML-10
+  rule: Every RATIO / percentage threshold declares its convention via units.ratio_convention (percent
+    vs ratio) and the rule DSL divides accordingly
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: SFDs mix 200 (=200%), 1.5 (ratio) and 0.95 in the same column; the engine just compares numbers.
+    A convention mismatch is a 100× detection error.
+  check: 'validate-aml-crossrefs.sh V6: a RATIO value > 10 with no percent declaration = FAIL'
+- id: AML-11
+  rule: DSL may read ONLY fields that exist in the platform transaction/contract/operation schema (db_mapping.yaml
+    aml_data). The generic field0..field7 slots carry NO platform semantics — their meaning is a PROJECT
+    convention fixed by the integration mapping and must be declared in the extraction before any rule
+    uses them
+  provenance: observed-elsewhere
+  parts:
+  - unassigned
+  why: 'transaction.* attributes outside the schema resolve to null → the rule silently never fires. And
+    a fieldN slot means whatever the integrator loaded into it: a prior delivery mapped field0=direction,
+    field1=channel, field2=instrument — another project will differ, so a rule copied verbatim reads the
+    wrong column.'
+  check: 'for every ''transaction\.\w+'' in the `code` column of 32-assignment-rules.csv /
+    33-indicators.csv: field ∈ the schema field list; every fieldN
+    use points at a declared mapping in the extraction/data-integration contract'
+- id: AML-12
+  rule: 'The segmentation rule NAME is the engine key: it IS the verbatim threshold_entity_value.category
+    string (case-sensitive, NO FK) and the customers_categories name — never rename after deploy without
+    migrating the threshold values'
+  provenance: observed-elsewhere
+  parts:
+  - aml-segments
+  - aml-indicators
+  why: 'Confirmed by controlled deploy experiment: at runtime the engine picks threshold_entity_value
+    rows by string equality against the customer''s category names. A rename silently orphans every per-segment
+    value and the engine falls back to the ''*'' default.'
+  check: 'staged segments[].label == deployed rules(type 2).name == customers_categories.name; post-deploy:
+    SELECT DISTINCT category FROM {schema}.threshold_entity_value WHERE category <> ''*'' AND category
+    NOT IN (SELECT name FROM {schema}.customers_categories) returns 0 rows'
+  finding_here: '2026-08-31 — FIRES (latent): one segment has 15 threshold values and no customers_categories
+    row, so they apply to nobody. The type-2 rule exists; the category row only appears when a segmentation
+    scan first matches a customer, and none is PM low-risk yet. Note the mechanism difference: an API
+    deploy auto-creates the category row, SQL injection does not.'
+- id: AML-13
+  rule: 'Rule scoring resolves scoring_level BY NAME against the live {schema}.scoring_level — never a
+    hardcoded id, and never the SFD''s spelling: use the exact live string'
+  provenance: verified-here
+  parts:
+  - aml-indicators
+  why: 'scoring_level ids differ per tenant and per seed, so a hardcoded id points at the wrong severity
+    silently. The seeded LABELS are also not guaranteed to match the SFD''s typography (a prior delivery:
+    the live row reads Elevé without the accent while the SFD writes Élevé — a name lookup on the SFD
+    spelling returns nothing).'
+  check: payload generator emits scoringLevelId from a name lookup; grep staging for 'scoring_level_id:'
+    returns nothing (crossrefs V8); each staged name matches SELECT name FROM {schema}.scoring_level exactly
+  verified: 2026-08-31 on this install — 5 scoring levels present and resolvable by name; every indicator's
+    scoring_level_id resolves.
+- id: AML-14
+  rule: 'Rule activation needs ALL of: status DEPLOYED (a direct DEPLOYED create requires TECHNICAL_CONFIG_VALIDATOR
+    — otherwise create PENDING then re-upsert), is_enabled true, validation_start_date ≤ today, and validation_end_date
+    NON-NULL far-future (platform convention 2040-12-31 — see AML-23 for why null is fatal)'
+  provenance: verified-here
+  parts:
+  - aml-indicators
+  - aml-roles
+  why: The rule form defaults both dates to today, so a rule silently expires the same day and stops firing
+    with no warning.
+  check: 'post-deploy: SELECT name FROM {schema}.rules WHERE is_expression_language AND is_enabled AND
+    (validation_start_date > now() OR validation_end_date < now() OR validation_end_date IS NULL) returns
+    0 rows'
+  verified: 2026-08-31 on this install — 0 enabled AML rules sit outside their validity window.
+- id: AML-15
+  rule: 'Customer-base indicators (aml_base_type: Customer) MUST carry a selection_rule_dsl (rules.selection_code);
+    contract/transaction-base rules have no selection-rule editor and correctly leave it NULL'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: The selection rule is what tells the engine which entities of the customer's perimeter the indicator
+    evaluates. Without it the customer-base rule has no defined evaluation set. NB it does NOT make the
+    alert investigable — customer-base alerts still carry no transaction_id and no computed values (AML-34).
+  check: 'validate-aml-crossrefs.sh V10: aml_base_type == Customer ⇒ selection_rule_dsl non-null; post-deploy:
+    SELECT name, aml_entity_type, (selection_code IS NOT NULL) FROM {schema}.rules WHERE type=3 AND is_expression_language'
+  finding_here: '2026-08-31 — FIRES: 9 of 9 customer-base indicators carry no selection_code.'
+- id: AML-16
+  rule: 'NOTHING validates EL at rest (parsed_rule stays NULL for AML rules; the API upsert stores any
+    string): validate-dsl.sh + the platform validation API (POST /kyc-web-restful/expression_language/validate,
+    expect issues: []) — plus mcp__reis-aml__validate_dsl_rule when that MCP is connected — are MANDATORY
+    before ANY deploy, and the result is logged per rule'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: The upsert stores code as-is; a typo surfaces at scan time at the earliest, and more often never
+    (the rule just never fires). Syntax validation is also not enough on its own — it cannot catch wrong-VALUE
+    bugs, so ground-truth repl/evaluate is part of the gate.
+  check: '_provenance.aml-indicators.json records a per-rule execute_rule PASS for every rule in
+    32-assignment-rules.csv / 33-indicators.csv, timestamped BEFORE injection and newer than the CSV
+    it validates. (The originating pipeline kept this as ENGINE-VALIDATION.md in staging; here it is
+    the provenance sidecar the lifecycle already writes at step 2.)'
+- id: AML-17
+  rule: 'Sweep cron is evaluated in SERVER-LOCAL time: store BOTH the business time from the SFD (with
+    its timezone) and the derived cron_local, and read the server offset from the project runbook — never
+    assume UTC. Create job plans via the save-job-plan API only, never raw SQL'
+  provenance: observed-elsewhere
+  parts:
+  - aml-sweeps
+  why: 'A raw SQL insert into job_plan does not register the db-scheduler task, so the plan exists in
+    config and never runs. And a cron written in business time fires at the wrong hour by the server offset
+    (that delivery''s server ran UTC+1: a 21:00 UTC requirement became 0 0 22 * * ?).'
+  check: 'NO PART CONFIGURES THIS (known_gaps[aml-sweeps-not-implemented]) — the scan is created by
+    hand in the UI, so the record lives in the handover note: business time WITH its timezone and the
+    derived server-local cron, per scan. Post-deploy: a public.scheduled_tasks
+    row exists per plan (task_instance carries the plan id + tenant) with the expected next execution
+    time'
+- id: AML-18
+  rule: 'Every threshold value is either PROPOSED by the agent or CLIENT_VALIDATED. The CSV contract has
+    no such column, so the status is recorded per threshold in _discovery.aml-indicators.json and
+    restated in the dry-run summary. PROPOSED values are NEVER presented as client-approved, and the
+    status is echoed in the dry run, the verify output and the deployment record'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: 'SFDs frequently ship with threshold cells left « à définir » (a prior delivery: every cell, in
+    the signed vintage) — the deployed numbers are then Vneuron proposals. Losing that distinction turns
+    a proposal into an apparent client commitment, and client validation is what gates recette client.'
+  check: '_discovery.aml-indicators.json carries a PROPOSED | CLIENT_VALIDATED status for every row of
+    30-thresholds.csv and 31-threshold-values.csv, and the dry-run summary echoes it per row'
+- id: AML-19
+  rule: '5.3 AML alert handling is CASE-based (CMMN): generate case configurations (case_config / case_config_task
+    / access modes) + queue chains for the alert case type and the DS case type — NEVER a BPMN workflow
+    for AML alerts (KYC onboarding BPMN is unaffected). One DEPLOYED config per case type; deploy via
+    « Configurations des cas » (Brouillon → En attente → Déployée, TECHNICAL_CONFIG_VALIDATOR). Superseding
+    keeps the old row DEPLOYED and flips its is_enabled'
+  provenance: observed-elsewhere
+  parts:
+  - aml-queues
+  - aml-roles
+  why: 'Release Notes 5.3 §2.1 (CMMN generalization) + the case chapters of the user guide, confirmed
+    live: the installer seeds DEPLOYED case_configs and the legacy case_workflow bridge table is empty.
+    SFDs are still written in workflow vocabulary (a prior delivery: a 12-step alert-treatment diagram)
+    — that text must be MAPPED to case tasks + queues and the mapping flagged for client confirmation,
+    not implemented literally.'
+  check: 'no *.bpmn20.xml generated for the alert chain; 42-case-configs.csv and 43-access-modes.csv
+    generated instead; post-deploy: exactly
+    one is_enabled DEPLOYED case_config per configured case_type'
+- id: AML-20
+  rule: Do not assume alert/DS side-effects exist out of the box — there is no documented « DS confirmed
+    → force customer risk » hook. Such SFD requirements go to CONFIG-OPEN-ITEMS with an owner; no generated
+    artifact may claim to implement them
+  provenance: observed-elsewhere
+  parts:
+  - aml-queues
+  why: 'The DS chapter documents Confirmer/Rejeter + comment only, and the non-event was proven live on
+    two complete case paths (agent-only closure and full maker-checker chain): the customer risk level
+    did not change. Known extension point, PARTIALLY answered: post-case-closure / POST_CASE_CREATION
+    rule hooks DO execute and expose an action API (e.g. a move-to-queue action) — a candidate mechanism,
+    but it must be proven per project before anything is promised.'
+  check: 'CONFIG-OPEN-ITEMS carries the side-effect item with an owner; staged artifacts describe it as
+    status: OPEN_ITEM only'
+- id: AML-21
+  rule: 'Case task forms MUST be inserted with forms.type = 8 (FormsType.CASECONFIGURATION) — the case-config
+    FORM_SUBMISSION picker calls forms/find/type/CASECONFIGURATION and lists ONLY type-8 forms. type =
+    1 (WORKFLOW) is for Activiti task forms (KYC onboarding). Full enum: 0 ONBOARDING, 1 WORKFLOW, 2 REPORTING,
+    3 RELATION, 4 PROSPECT, 5 DOC, 6 INITIALIZEWF, 7 CUSTOMERIMPORT, 8 CASECONFIGURATION. Binding is BY
+    FORM CODE: case_config_task.parameters = {"formCode": "<forms.code>", "taskName": "<label>"}'
+  provenance: verified-here
+  parts:
+  - aml-queues
+  why: 'Live: a forms payload inserted with type=1 made the case-config form picker return an empty list,
+    so the FORM_SUBMISSION binding was impossible; root-caused by decompiling FormsType. Corollary used
+    deliberately: a reference-only form stays type 1 so it CANNOT be bound.'
+  check: 'pre-deploy: SELECT count(*) FROM {schema}.forms WHERE type=8 AND code IN (<case task form codes>)
+    equals the number of form_code bindings in 45-case-tasks.csv (cross-checked against
+    44-forms.csv, which must carry type 8 for every case task form)'
+  verified: 2026-08-31 on this install — 0 FORM_SUBMISSION bindings point at a form that is not type 8
+    (6 type-8 forms, 4 bound).
+- id: AML-22
+  rule: The threshold CSV importer SILENTLY DROPS '*' (default) rows — and a '*'-only file is a complete
+    no-op returning HTTP 200. After ANY CSV import, INSERT/UPDATE the entity defaults via psql and verify
+    every threshold_entity default column is non-null
+  provenance: decompile-proven
+  parts:
+  - aml-indicators
+  why: 'Decompiled ThresholdEntityService.importThresholds: the ''*'' branch populates an unsaved local
+    entity object (and never sets the percentage slot at all). Live consequence: a batch of imports left
+    every entity default NULL and the default-only files imported nothing. The engine reads psql-written
+    defaults correctly, so the workaround is sound; an R&D raise is the real fix.'
+  check: 'post-import: SELECT name FROM {schema}.threshold_entity WHERE COALESCE(int_threshold, long_threshold,
+    decimal_threshold, percentage_threshold) IS NULL returns 0 rows'
+- id: AML-23
+  rule: AML rules (is_expression_language = true) MUST carry a NON-NULL validation_end_date (far-future,
+    platform convention 2040-12-31), and rules/upsert IGNORES both validity dates on create AND NULLS
+    them on update — so the psql date-set step is mandatory after EVERY upsert, re-deploys included
+  provenance: verified-here
+  parts:
+  - aml-segments
+  - aml-indicators
+  - aml-sweeps
+  why: 'The scan engine''s rule loader filters validationEndDate >= today and SQL NULL fails that predicate:
+    a NULL end date makes the rule INVISIBLE to every sweep even with status DEPLOYED and is_enabled true.
+    Live: a segmentation scan logged « no rule found ! » and refused to launch against a set of perfectly
+    valid rules; decompiled RuleServiceUtils.getRulesByType confirms the QueryDSL predicate. Every seeded
+    platform rule carries a 2040 end date. Amended after a re-deploy test: an update carrying an id did
+    not merely ignore the dates, it nulled already-populated columns after a 200 response.'
+  check: 'pre-scan: SELECT name FROM {schema}.rules WHERE is_expression_language AND is_enabled AND status=''DEPLOYED''
+    AND (validation_end_date IS NULL OR validation_end_date < current_date) returns 0 rows; scan smoke:
+    the log shows the job « launched with the following parameters », not « no rule found ! »'
+  verified: 2026-08-31 on this install — 0 DEPLOYED AML rules carry a NULL or past validation_end_date;
+    all 24 end 2040-12-31.
+- id: AML-24
+  rule: 'Scans run ONE BATCH JOB PER RULE BASE TYPE (TRANSACTION-MONITORING / CUSTOMER-MONITORING / CONTRACT-MONITORING
+    / OPERATION if used) plus DYNAMIC-SEGMENTATION: schedule a job plan for EVERY aml_entity_type carried
+    by deployed rules, or those rules never run at night'
+  provenance: observed-elsewhere
+  parts:
+  - aml-segments
+  - aml-indicators
+  - aml-sweeps
+  why: 'Live: the scheduled transaction-monitoring job evaluated only the transaction-base rule; the customer-
+    and contract-base indicators — the large majority of the indicator set — were nightly-invisible while
+    looking perfectly deployed. Scheduling all of them is gated by AML-25/AML-26.'
+  check: SELECT DISTINCT aml_entity_type FROM {schema}.rules WHERE is_expression_language AND type=3 AND
+    is_enabled — every value has a matching job_plan row and a public.scheduled_tasks entry
+- id: AML-25
+  rule: 'CUSTOMER-MONITORING has NO watermark and alert creation has NO dedup: re-running it on unchanged
+    data RE-CREATES every still-true customer-base alert. Do NOT schedule it nightly until dedup is resolved.
+    The only suppression channel is save_aggregated_entities = true, which additionally REQUIRES a non-NULL
+    rules.window_aml_entity_type (the id-injection switch NPEs on NULL and the engine swallows rule exceptions,
+    so the rule silently stops firing)'
+  provenance: decompile-proven
+  parts:
+  - aml-segments
+  - aml-indicators
+  - aml-queues
+  - aml-sweeps
+  why: 'Live: a customer-monitoring re-run on unchanged data added a full set of verbatim duplicate alerts
+    (same rule × customer × period, all in NEW status), all attached to the SAME cases (the case helper
+    reuses the ACTIVE case per customer × queue, so duplicates pile up inside the case). Decompiled: the
+    customer reader has no monitored predicate (customers.monitored is written, never read back) and alert
+    creation never consults existing alerts, their status or any period key — so marking an alert handled
+    CANNOT suppress a re-alert. Contract- and transaction-monitoring re-runs are inert by contrast, and
+    dynamic segmentation with re-evaluate is idempotent. CAUTION on the flag: the exclusion is scoped
+    PER CUSTOMER, not per rule, so enabling it hides a flow from all OTHER indicators too.'
+  check: 'before scheduling a customer-base scan: run it twice on unchanged data and assert SELECT count(*)
+    FROM {schema}.aml_transaction_alert is stable; if save_aggregated_entities is enabled, assert SELECT
+    count(*) FROM {schema}.rules WHERE save_aggregated_entities AND window_aml_entity_type IS NULL returns
+    0'
+- id: AML-26
+  rule: 'Contract-base and transaction-base rules are ONE-SHOT PER ROW: the readers filter is_enabled
+    AND (monitored = false OR NULL) and flip monitored = true after the step. Any indicator that must
+    RE-EVALUATE an existing entity over time (account dormancy/reactivation, balance drift…) cannot be
+    a contract-base rule without a documented mechanism to reset monitored'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  - aml-sweeps
+  why: 'Live: a fresh contract-monitoring run produced ZERO alerts although the test contracts still carried
+    the very pattern that had fired hours earlier (ContractsMonitoringService.getQueryString + the post-step
+    UPDATE). In production, contracts are imported once and scanned once — so a dormancy indicator is
+    structurally DEAD after the contract''s first scan, and a daily schedule does not help because the
+    reader never returns the contract again.'
+  check: 'for every contract-base indicator, confirm with the integrator that the feed resets monitored
+    (or schedule an explicit reset before the scan); smoke: re-run the contract scan on unchanged data
+    and confirm the expected alerts DO reappear'
+- id: AML-27
+  rule: 'high_risk_countries is served from an UNBOUNDED, NO-TTL, TENANT-SCOPED Spring cache: any psql
+    INSERT/UPDATE/DELETE on the table is INVISIBLE to isHighRiskCountry() / hasRiskedCountry() until the
+    cache is evicted. After every psql maintenance of the table, bust the cache in the SAME tenant (service-layer
+    create+delete of a THROWAWAY code, or a Tomcat restart) and re-verify with repl/evaluate'
+  provenance: decompile-proven
+  parts:
+  - unassigned
+  why: 'Live: freshly psql-added ISO-2 codes evaluated FALSE while pre-existing ones evaluated TRUE. Decompiled:
+    CountryServiceImpl.isHighRiskCountry reads CountryCacheService.findAll(), @Cacheable over a plain
+    ConcurrentMapCacheManager (node cache sync off ⇒ no TTL, no size bound), warmed at @PostConstruct
+    and keyed per tenant; only create/delete/addCountryList carry @CacheEvict, so psql bypasses eviction
+    entirely. The rows themselves are correct (the entity''s only SQL restriction is is_enabled=true —
+    no date or list-name filter), just never re-read. CAUTION: do not delete+re-add a REAL code to bust
+    the cache — create() stores the unified country NAME and would break an ISO-2 convention. Rules that
+    inline the country list as a literal in rules.code are unaffected.'
+  check: 'after any psql write to {schema}.high_risk_countries: POST /repl/evaluate isHighRiskCountry(''<a
+    newly added code>'') must return true; if false, evict in that tenant and re-test (a restart is a
+    confirmed eviction path, and the probe is a reliable detector)'
+- id: AML-28
+  rule: 'Child cases created by the platform (the DS case spawned from an alert case) are routed to the
+    hardcoded platform Default queue — no configuration feeds their queue. Never promise SFD routing for
+    DS/child cases from case-config alone: either accept Default + a procedure, or prove the post-case-creation
+    rule hook (move-to-queue action) on the target build'
+  provenance: observed-elsewhere
+  parts:
+  - aml-queues
+  why: 'Live: correctly configured DS queues were never used — the DS case was created with the literal
+    queue name Default (caseDto.setQueueName("Default") in the creation path), and the DS case is generated
+    on alert-case CLOSURE, not on the « Require DS » button as SFDs usually assume. The only candidate
+    mechanism found is the POST_CASE_CREATION rule hook, which does execute and exposes a move-to-queue
+    action (see AML-20).'
+  check: 'post-deploy smoke: create one child/DS case and read SELECT case_type, queue_name FROM {schema}.cases
+    WHERE case_type = ''<child case type>'' — if it reads Default, the SFD routing is NOT implemented
+    and belongs in CONFIG-OPEN-ITEMS'
+  finding_here: '2026-08-31 — EXPECTED HERE: 2 DS cases sit in the Default queue because this delivery
+    deliberately configured the seeded Default DS queue AS the analyst step. The trap reads a Default
+    queue as unimplemented routing; here it is the implemented routing.'
+- id: AML-29
+  rule: A queue that must HAND OFF (next_queue and/or exit_access_mode set) MUST have exiting_alert_status
+    != 1 (COMPLETED) — use 0 with a sub-status. Never leave the column NULL either
+  provenance: verified-here
+  parts:
+  - aml-queues
+  - aml-sweeps
+  why: 'Decompile-proven (CaseServiceImpl.raiseCompleteEvent): next_queue and exit_access_mode are read
+    ONLY in the else-branch of `if (caseStatus == COMPLETED)`. Copying the platform''s Default queue values
+    (status COMPLETED / sub-status COMPLETED) makes the FINISH button close the case in place, so the
+    maker-checker hand-off, the access-mode flip and the checker''s tasks are ALL unreachable dead config
+    — and nothing errors. Live proof: with COMPLETED two cases closed in place; after setting status 0
+    / sub-status 1 the next case handed off correctly and the downstream form flipped VIEW→EDIT. NULL
+    is worse: getExitingAlertStatus().getName() is dereferenced unguarded (NPE). Cleared as causes: finish_button_mode
+    (only controls WHEN the button appears) and exit_rule (null-guarded additive post-step). exit_access_mode
+    is additionally guarded to modes belonging to the SAME case config. AUDIT DUTY: KYC screening chains
+    (EER / periodic / stock maker-checker) are routinely injected with the Default queue''s COMPLETED
+    + next_queue combination — audit them on every project. ⚠ SCOPE (verified 2026-08-17 by disassembly,
+    a prior delivery''s KYC module): this trap governs the CASE level (cases.queue_name) only. The KYC
+    screening ALERT level has a SEPARATE finish path, SearchQueryEventService.completeSearchQuery, which
+    reads next_queue with a null-check ONLY and has NO COMPLETED gate — so with exiting_alert_status=1
+    a screening ALERT still moves to the checker queue, but arrives already stamped COMPLETED/completed
+    with the completion event (watchlist persistence, risk forcing, exit_rule) already fired at the maker
+    step. Symptom therefore differs by level: the case closes in place, the alert hands off pre-closed.
+    Both defeat four-eyes; do not report the KYC alert symptom as ''no hand-off''. ⚠ AMENDED 2026-08-18
+    (a prior delivery''s KYC module retest, live): the alert-level stamp is NOT hardcoded — completeSearchQuery
+    does setSearchQueryStatus(queue.getExitingAlertStatus()), i.e. it reads THESE SAME TWO COLUMNS. So
+    fixing the maker queue to 0/2 fixes the alert level too: the alert then hands off as ACTIVE/FOR_VERIFICATION
+    with finish_date NULL and NO completion side effect at the maker step (verified: watchlist_matches
+    stayed 0, risk row untouched, is_sanctioned/is_pep not forced). One residue remains and is a platform
+    limit, not config — see AML-36. Also do not assume the maker queue is even reachable — on the KYC
+    batch path the entry queue comes from the job parameter keyed `queue` (BatchProcessor.initSearchProcessDTO);
+    a plan that spells it `queueName` is silently dropped and every alert falls back to ''Default'' (StringUtils.defaultIfBlank
+    in ScreeningCaseService.mapToCase), leaving the whole chain orphaned regardless of this trap.'
+  check: 'SELECT id, name FROM {schema}.batch_queues WHERE next_queue IS NOT NULL AND (exiting_alert_status
+    = 1 OR exiting_alert_status IS NULL) -- must return 0 rows, KYC queues included. THEN prove the chain
+    is reachable at all: SELECT queue_name, count(*) FROM {schema}.cases WHERE case_type=''KYC_SCREENING_ALERT''
+    GROUP BY 1 (all rows in ''Default'' = orphaned chain) AND SELECT name, value FROM {schema}.job_plan_parameters
+    WHERE name IN (''queue'',''queueName'') -- any ''queueName'' row is a silently-dropped parameter'
+  verified: 2026-08-31 on this install — 0 hand-off queues exit with status COMPLETED; both analyst queues
+    exit 0/2.
+- id: AML-30
+  rule: 'A queue with exclude_user = true makes the platform stamp cases.excluded_user with the id of
+    the user who finished the case, and EVERY case-list / access / claim path then filters that user out.
+    This is four-eyes segregation of duties: the same person CANNOT process a case in two consecutive
+    queues. Plan UAT, demos and the recette book with at least TWO real users per chain (one per queue
+    role) — a single admin account cannot walk the process end to end'
+  provenance: decompile-proven
+  parts:
+  - aml-queues
+  - aml-roles
+  why: 'Live: after a correct hand-off the case was invisible to the operator in the target queue under
+    every filter, the access endpoint returned false and the claim was refused — while the DB showed the
+    case correctly queued. An isolation matrix cleared queue, access mode, sub-status and assignment;
+    a column diff isolated cases.excluded_user. Decompiled: the finish path sets excludedUser when the
+    queue''s excludeUser flag is true, and the case filter adds excludedUser IS NULL OR excludedUser.id
+    <> currentUser. NOT a defect — the control is working. Ruled out on this path: access-mode start/default
+    flags (never read by the list endpoint) and the allowed-for-user lists (manual-transfer targets, not
+    visibility filters). Quirk: an EMPTY grid filter model defaults the queue filter to the literal Default,
+    so {} is not « unfiltered ».'
+  check: 'before UAT/demo of any multi-queue chain: SELECT name, exclude_user FROM {schema}.batch_queues
+    WHERE exclude_user IS TRUE — for each, confirm ≥2 distinct enabled users hold the roles of the consecutive
+    queues (batch_queue_in_roles × users_in_roles). Diagnostic-only single-operator workaround: UPDATE
+    {schema}.cases SET excluded_user = NULL WHERE id = ''<case>''. Disabling the control (exclude_user=false)
+    is a client/PV decision, never a config convenience'
+- id: AML-31
+  rule: 'The EL function surface is BUILD-specific: probe EVERY function, operator form and argument shape
+    against the target build before shipping a formula — including formulas copied from the scenario catalogue
+    AND functions advertised by the engine''s own API reference. Probe each name INDIVIDUALLY: absence
+    is per-function, not per-family (REIS 5.3: minusWeeks is ABSENT while minusMonths EXISTS). Verified
+    absent on 5.3: minusWeeks (use minusDays(#today, 7*n)), upper (the feed must deliver canonical case),
+    getLovListVariable, isPep(), getAlertCount(). Verified illegal: the functional and(a,b)/or(a,b) forms
+    inside where() — chained .and()/.or() only, both proven. Verified unusable-but-PARSING: isHighRiskCountry()
+    inside where()'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: 'The catalogue YAMLs are authored against a different engine build and are not gospel: a formula
+    that reads perfectly can reference a function this build does not have. Neither are the docs — the
+    MCP DSL guide teaches the illegal and(a,b) form, and the engine''s OWN get_engine_api_reference advertises
+    isPep() and getAlertCount(), which do not exist (consequence: a PEP-gated indicator has to route through
+    a KYC form key or the risk cartography — an SFD-time CROSS-MODULE decision, not a DSL detail, so it
+    must surface during specification and not during config). The validation API rejects an absent function,
+    but only if you actually run it — and NOT every defect is rejected: isHighRiskCountry() inside where()
+    PARSES and dies at query-build, and with an argument that resolves to a literal it collapses to a
+    constant predicate that silently filters the whole population. So a clean syntax check is necessary,
+    never sufficient: probe each construct''s EXECUTION, and expect the rejection message to vary by position
+    for the same defect.'
+  check: '_provenance.aml-indicators.json shows an execute_rule PASS per rule for the FINAL formula text
+    (post-inlining) exactly as it appears in the CSV `code` column; every function name introduced by
+    an adaptation appears in at least one PASS'
+- id: AML-32
+  rule: getVariable('k') reads the customer's LATEST KYC form submission ({schema}.form_instance.form_data
+    ->> 'k'), NOT the {schema}.variables table — an SFD indicator keying off a « customer variable » needs
+    that key present in a deployed KYC form, and seeding the variables table achieves nothing
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: 'Live semantics test: the accessor resolves against form submission data; the variables table (typed
+    named constants) is not consulted at all on this path. Projects that plan an indicator around a date
+    or flag « held on the customer » must therefore route it to the KYC form contract, not to an AML referential
+    — a cross-module dependency that is invisible until the rule returns null forever.'
+  check: 'for every getVariable(''k'') in the staged DSL: k is a field key of a deployed KYC form (SELECT
+    ... FROM {schema}.forms WHERE content LIKE ''%"key":"k"%''), and repl/evaluate returns a non-null
+    value on a ground-truth customer'
+- id: AML-33
+  rule: 'Aggregate window semantics must be decided and recorded per indicator, not inherited: (a) an
+    aggregate over an empty period returns 0, not null — so a deviation branch degenerates to `sum >=
+    0` and over-alerts on new or quiet entities unless a data-sufficiency gate is added; (b) avg() over
+    groupByTimeUnit divides by the ACTIVE buckets, not the nominal range — it under-alerts on irregular
+    activity; (c) buckets are CALENDAR periods inside a ROLLING window, so edge buckets are partial periods
+    averaged as full ones; (d) backTo(unit, n, ''CALENDAR'') gives COMPLETED calendar periods (the « mois
+    échu » reading) and cannot be combined with a same-unit groupByTimeUnit — a body-level isCalendar
+    flag is a no-op; (e) from(minusDays(#today, k)) re-anchors the window END, which is how a baseline
+    window is kept disjoint from the current period'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: 'Measured live on a full indicator set. Each item silently biases detection instead of failing:
+    the SFD wording (« moyenne des N dernières semaines », « mois échu ») maps to several different formulas
+    whose results differ by more than any threshold tuning, and only (d) is visible in the alert text.'
+  check: 'every historical-deviation indicator records its window decision (rolling vs calendar,
+    baseline anchoring, minimum-history gate) in _discovery.aml-indicators.json — it is a consultant
+    decision, so it belongs in the discovery record — and _provenance.aml-indicators.json carries an
+    execute_rule result for the final formula on a ground-truth entity'
+- id: AML-34
+  rule: 'Deployed alerts carry NO computed context BY DEFAULT: summary / detailed_view_data / historical_view_data
+    / chart_view_config / contributions stay NULL, and only transaction-base alerts carry a transaction_id.
+    ⚠ CORRECTED 2026-08-26 — the earlier conclusion that a parameterised alert message is IMPOSSIBLE was
+    WRONG: `documentation` is a FreeMarker render of rules.description and CAN carry live values. See
+    AML-40 for the mechanism and AML-41 for the measured-value half. Keep this trap for the DEFAULT state
+    (which is what an un-instrumented delivery ships) and for the three dead view columns'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: 'Live: the analyst opening a customer- or contract-base alert sees no amount, no window and no
+    threshold — measured on one tenant of a prior delivery, 88 alerts, all five context columns NULL.
+    The original diagnosis of WHY was wrong. The values are absent not because the platform cannot render
+    them but because nobody put placeholders in the description; the renderer runs on every alert regardless
+    (AML-40). The three view columns ARE consumed by the AML UI (detailedViewData/historicalViewData/chartViewConfig
+    appear in the Angular bundle) but NO class in the deployed build ever writes them on the rule path
+    — TransactionAlertService only copies entity→DTO — so they belong to the ML inference path. Do not
+    design investigability around them; design it into the description.'
+  check: SELECT name FROM {schema}.rules WHERE type=3 AND is_expression_language AND (description IS NULL
+    OR length(description) < 20) returns 0 rows; the recette book states, per indicator, what the analyst
+    actually sees
+- id: AML-35
+  rule: Screening sweep job plans MUST carry the queue under the key `queue` — never `queueName` — and
+    a plan's parameters can only be corrected by DELETING and RE-CREATING the plan through the API. Verify
+    the fix in `public.scheduled_tasks.task_data`, not in `job_plan_parameters`
+  provenance: verified-here
+  parts:
+  - aml-indicators
+  - aml-queues
+  - aml-sweeps
+  why: 'Decompile- and live-proven (a prior delivery''s KYC module, 6 weeks of silent failure). Three
+    compounding platform behaviours: (1) NO VALIDATION — JobInstance builds parameters generically (JobParametersBuilder.addString)
+    so any name is accepted at save AND at launch, while the reader consults one literal key only (BatchProcessor.initSearchProcessDTO:
+    ldc "queue" -> OfflineSearchQuery.setQueueName); an unknown key is silently dropped and ScreeningCaseService.mapToCase
+    falls back to the literal ''Default'' via StringUtils.defaultIfBlank, so every alert lands in a real,
+    populated queue and nothing looks wrong — the sweep still reports COMPLETED. (2) NO UPDATE PATH —
+    POST /jobs/save-job-plan is INSERT-ONLY (dtoToJobPlan does `new JobPlan()`, no id, no lookup; JobCrudController
+    exposes only findall + deletejob/{id}), so re-posting duplicates the plan AND its scheduler row (SchedulerClient.createIfNotExists,
+    no cancel) and the sweep would run twice. (3) THE PARAMETERS ARE FROZEN IN A SERIALIZED BLOB — the
+    scheduled launch never re-reads job_plan_parameters: DbSchedulerJobInstance.buildJobParameters copies
+    the Map deserialized from public.scheduled_tasks.task_data, written once at save time by DbSchedulerService.getData(JobPlan).
+    A psql rename of the parameter row therefore makes the config READ as fixed while every scheduled
+    run keeps sending the old key — the worst outcome on delivered config; startup does not heal it (reScheduleAllPlans
+    skips any plan whose jobExistsInScheduler is true). Note the platform''s own Angular sweep dialog
+    emits the CORRECT key (`new Param("queue", selectedQueueId)`) and no server class uses queueName as
+    a job-parameter key — this trap bites SCRIPTED plan creation. Aggravating: POST /jobs/startjob/{jobName}
+    swallows NoSuchJobException and returns HTTP 200, so a wrong job key also looks like success. Also
+    dead: `threshold` and `fuzziness` are read by no job — effective fuzziness is batch.settings.fuzziness
+    in application.properties.'
+  check: 'SELECT count(*) FROM {schema}.job_plan_parameters WHERE name = ''queueName'' -- must be 0; then
+    for each screening plan SELECT id, job_name FROM {schema}.job_plan WHERE job_name IN (''Profiling'',''Daily-Profiling'',''Import-Profiling'')
+    and confirm a `queue` param exists; then the AUTHORITATIVE check -- SELECT task_instance, strpos(encode(task_data,''hex''),''7400057175657565'')>0
+    AS has_queue, strpos(encode(task_data,''hex''),''71756575654e616d65'')>0 AS has_dead_key FROM public.scheduled_tasks
+    WHERE task_name=''reis-jobs'' (has_queue must be true and has_dead_key false on every row, and there
+    must be NO orphan row for a deleted plan id). Repair sequence: POST /kyc-web-restful/job/deletejob/{id}
+    then POST /jobs/save-job-plan with key `queue` -- deletejob is NOT @Transactional and flattens every
+    failure to a bare 404, so always verify in SQL. Accept that plan ids change.'
+  verified: 2026-08-31 on this install — check returns 0 on this install.
+- id: AML-36
+  rule: On a KYC screening chain there are TWO independent finish endpoints, and the CASE-level one closes
+    the attached alert even on a hand-off queue. Recette scripts and operator instructions must state
+    which one the maker triggers; never claim the checker receives a fully open alert
+  provenance: observed-elsewhere
+  parts:
+  - aml-queues
+  why: 'Live (a prior delivery''s KYC module, that delivery''s escalation log constat 10). POST /search/raiseFinishEvent/{searchQueryId}
+    (SearchQueryEventService.completeSearchQuery) moves the ALERT only — the case does not budge — and
+    correctly honours the queue''s exiting_alert_status/sub (AML-29 amendment). POST /cases/raiseFinishEvent/{caseId}
+    (CaseServiceImpl.raiseCompleteEvent) moves the CASE and applies next_queue, but ALSO stamps the attached
+    alert COMPLETED + finish_date (getSearchQuery() != null branch) one second before writing the type-1
+    case_action row, with no regard for next_queue being set. Net effect: the checker gets an OPEN case
+    (case_status 0, finish_date NULL) whose UNDERLYING ALERT IS ALREADY CLOSED — four-eyes survives mechanically
+    but is defeated semantically. No configuration knob removes the case-finish from the maker. Escalated
+    to R&D; deliver with a written PV reservation. (Also: a flat body on /search/raiseFinishEvent/ returns
+    400 ''Failed to read request'' — the id is a PATH variable, body {} is enough.)'
+  check: 'walk one case per chain and record BOTH levels: after the maker''s alert finish assert search_query
+    status/sub = 0/2 and finish_date IS NULL; after the maker''s case finish assert cases.queue_name =
+    next_queue, case_status = 0, finish_date IS NULL, a case_action row with action_type = 1, AND re-read
+    the alert -- if search_query_status = 1 the residue is present and must appear in the recette reservations'
+- id: AML-37
+  rule: 'A tenant created from the UI with « predefined configuration » is a SHALLOW clone — never assume
+    it is usable. Verified gaps vs the parent schema: forms arrive with `content` populated but `jsonbcontent`
+    NULL (FORMS-01 violation); `risk_value` is EMPTY while `risk_level`/`risk_entity` are copied (risk
+    scoring cannot compute); LOV tags/values are NOT copied (url-select dropdowns render empty); workflows
+    are partially carried and partially deployed. ALWAYS run /extract-config against the new schema and
+    diff it against the parent before using the tenant.'
+  provenance: observed-elsewhere
+  parts:
+  - aml-queues
+  why: 'Live 2026-08-18 (tenant `test`, parent `public`, REIS 5.3.0): identical name sets for forms/risk_entity/report/relation
+    types/queues/case configs — which makes row COUNTS look reassuring — while 12/12 forms had a NULL
+    jsonbcontent, 0 of 483 risk values arrived, and 1 of 12 LOV tags. A count-based check would have passed
+    it.'
+  check: 'per new tenant: SELECT count(*) FROM {schema}.forms WHERE content IS NULL OR jsonbcontent IS
+    NULL -- expect 0; SELECT count(*) FROM {schema}.risk_value -- expect parity with the parent; compare
+    lov_tags name sets; compare workflows_def + act_re_procdef counts'
+- id: AML-38
+  rule: 'MCP execute_rule binds NO context variables — neither `#threshold` names (AML-08) nor `#today`
+    — and the engine''s date helpers do not error on a null argument: `minusDays(null, k)` silently RETURNS
+    NOW. So a baseline window validated on MCP proves only that it PARSES; its dates there are meaningless.
+    Never quote a window/history result from a channel that did not bind #today. SCOPE: measured on MCP
+    execute_rule; the real SCAN path does appear to bind #today correctly (a prior delivery B7 evidence
+    below), so this is a VALIDATION-CHANNEL trap, not an engine defect — but confirm it per build rather
+    than assuming either way'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: 'Compounding silence. An unbound `#today` makes `minusDays(#today, 30)` evaluate to NOW, so a ''previous
+    30 days'' baseline window collapses onto the current instant and OVERLAPS the period it is supposed
+    to be compared against — the deviation-vs-history shape (PTH family) degenerates to comparing a period
+    with itself, with no error, no warning and a plausible-looking numeric result. The same silence already
+    applies to `#name` (unknown names evaluate to null), so a rule can validate AND execute AND return
+    a number that means nothing. This is why the authoritative gates are POST /kyc-web-restful/expression_language/validate
+    for syntax and /repl/evaluate for semantics, with MCP execute_rule demoted to a parse gate only. EVIDENCE
+    THE SCAN PATH IS SOUND (a prior delivery, B7.1 test 7): a PTH indicator fired for a customer whose
+    only history was a 3.5M transaction at D-8, i.e. OUTSIDE the current week. Had #today been unbound
+    at scan time, the baseline would have started at today, excluded that history and averaged the current
+    period''s own 35M instead — which makes the deviation test far harder and would NOT have produced
+    the observed alert. Indirect but decisive: the engine anchors the window, the validation harness does
+    not.'
+  check: 'before trusting any window arithmetic: evaluate `minusDays(#today, 30)` alone on the channel
+    in use — if it returns the CURRENT timestamp instead of T-30, the channel does not bind #today and
+    no window result from it is admissible evidence. Cross-check the same expression on /repl/evaluate.
+    In the dsl-audit, every window claim cites the channel that produced it.'
+- id: AML-39
+  rule: 'Reference schema docs are secondary to the live DSL: resolve every attribute path against the
+    engine before shipping, because an unresolvable path is NOT a parse error. Known doc defect (tm-reference/schemas/SCHEMA_TRANSACTION.yaml
+    on 5.3): it lists `branch_id`, but the DSL accessor is `transaction.branch` — `transaction.branchId`
+    fails at query-build with an internal ''field is null'' error'
+  provenance: observed-elsewhere
+  parts:
+  - aml-indicators
+  why: 'A wrong attribute name behaves like a wrong country filter: no parse error, so it clears the syntax
+    gate, then the aggregate returns nothing (or everything) at run time and the indicator reads as ''deployed
+    and quiet''. The schema YAML is a hand-maintained document and was found wrong where the scenario
+    catalogue was right — so neither source outranks a probe. Cheapest reliable probe: drop the outer
+    aggregate() and submit the bare query(...) chain — the engine ECHOES its parse tree (resolved attribute
+    paths, mode=CALENDAR, fromDate, percentile/category scope), which is the only channel that shows whether
+    a path actually resolved.'
+  check: 'per indicator, one bare-query() probe per distinct attribute path, with the echoed parse
+    tree recorded in _provenance.aml-indicators.json; any path absent from the echo is unresolved and
+    BLOCKS the rule at the review step'
+- id: AML-40
+  rule: '`aml_transaction_alert.documentation` — the only per-alert text the analyst sees — is a FreeMarker
+    render of `rules.description`, NOT a copy of it. The description IS the template: write `${VariableName!''n/d''}`
+    in it and the alert shows live values. The renderer is gated by `reis.aml.dynamic-doc` (true by default
+    in application.properties) and its variable map is `SPELEvaluationContext.getAssignedVars()`, which
+    holds (a) every threshold resolved FOR THAT CUSTOMER''S SEGMENT, keyed by threshold-entity name, and
+    (b) the results of assignment rules (AML-41). ALWAYS use the `!''default''` operator: an undefined
+    name makes FreeMarker throw, and the catch leaves documentation EMPTY'
+  provenance: decompile-proven
+  parts:
+  - aml-segments
+  - aml-indicators
+  why: 'Decompile-proven (BaseRuleEngine, build 6.0.0): `if (dynamicDoc) renderDocumentation(rule, alert,
+    ctx.getAssignedVars())`, and renderDocumentation does setTemplate(rule.getDescription()) + setVars(assignedVars)
+    -> TemplateServiceImpl -> freemarker.template.Template.process. The threshold half needs NO extra
+    config: CustomerThresholdBuilder.updateAssignmentContext does `getAssignedVars().put(thresholdName,
+    thresholdValue)` — the very map that makes `#MaxTotalAmount_X` resolve in conditions — so `${MaxTotalAmount_X}`
+    renders the segment-specific value with zero new artifacts. This inverts a natural assumption: SFDs
+    that specify a parameterised alert message (« Montant cumulé ${Sum} supérieur à ${Max} ») are describing
+    a mechanism the platform ACTUALLY HAS, and a delivery that reports it as unsupported is wrong (a prior
+    delivery, corrected 2026-08-26 after 88 alerts shipped with one-line labels). Failure mode is quiet
+    in both directions: no placeholders = a useless label that still looks like a description; a bad placeholder
+    = TemplateException caught and logged by TemplateServiceImpl, documentation NULL, scan still COMPLETED.
+    Note the description doubles as the configuration-screen label, so the consultant reads the template
+    and the analyst reads the render — accept that or maintain two texts. Already-created alerts are NOT
+    re-rendered: documentation is frozen at creation, so a fix only benefits later scans. LIVE-PROVEN
+    (2026-08-26): one scan, 10 alerts, 0 NULL documentation / 0 unrendered ''${'' / 0 fallbacks to the
+    default token, across four indicators. Cosmetic caveat measured at the same time: values render RAW
+    (an amount came out as `30000000.00`, a rate as `175.00`) — for a readable figure wrap it as `${(Var?string(",##0"))!''n/d''}`,
+    keeping the default OUTSIDE `?string`, which throws on an absent variable.'
+  check: SELECT count(*) FROM {schema}.rules WHERE type=3 AND is_expression_language AND description NOT
+    LIKE '%${%' -- every segmented indicator should carry at least one placeholder; confirm the switch
+    with grep -n 'reis.aml.dynamic-doc' webapps/kyc-web-restful/WEB-INF/classes/application.properties;
+    then after a scan SELECT documentation FROM {schema}.aml_transaction_alert ORDER BY id DESC LIMIT
+    1 and assert it differs from rules.description AND contains no literal '${' (an unrendered token means
+    the variable never bound)
+  finding_here: '2026-08-31 — FIRES: 13 of 13 indicators have descriptions with no ${...} placeholder,
+    so alert documentation carries a static label instead of the measured value.'
+- id: AML-41
+  rule: An ASSIGNMENT rule (type 5) is how a computed aggregate becomes displayable and reusable. Its
+    `code` MUST take the form `VariableName = <expression>` — the name is taken from the text BEFORE THE
+    FIRST `=`, not from the rule's name — and the variable then resolves both as `#VariableName` in conditions
+    and `${VariableName}` in the description template. Set `is_customer_independent = false` for anything
+    per-customer, and make at least one indicator REFERENCE the variable, or the rule is never evaluated
+  provenance: verified-here
+  parts:
+  - aml-segments
+  - aml-indicators
+  why: 'Decompile-proven: ELRuleEngine.processAssignmentRule does `code.substring(0, code.indexOf("=")).trim()`
+    for the name, evaluates the remainder, and RulesExecutorService.updateAssignmentContext writes it
+    to BOTH ruleContext.getMap() and getAssignedVars(). Three silent traps follow. (1) The name comes
+    from the CODE, so a rule named one thing and assigning another is legal and the mismatch is invisible.
+    (2) `indexOf("=")` takes the FIRST `=` — any `==`/`>=`/`<=` must sit after the assignment operator,
+    else the split is nonsense (a leading comparison silently becomes the variable name). (3) SCOPE: BaseRuleEngine.createContext
+    evaluates the customer-INDEPENDENT assignment rules once per scan into globalAssignationEval, then
+    removes them from standardAssignmentRules; the remainder is evaluated per entity in processGraph under
+    isAssignationEligible(), and eligibility comes from the dependency graph — so an assignment rule nothing
+    depends on can sit DEPLOYED and enabled while never running, and `${Var}` quietly renders the default.
+    To wire the edge without changing detection semantics, add an inert clause to the consuming indicator:
+    `and ((#Var == null) or (#Var >= 0))`. This is also the correct answer to « the SFD wants named indicators
+    » — the `indicators:` block of a staged scenario is a plugin concept with no platform counterpart;
+    type-5 rules are the real thing. LIVE-PROVEN end to end (2026-08-26, one customer-base indicator):
+    a type-5 rule with is_customer_independent=false plus the inert edge rendered a DIFFERENT measured
+    aggregate per customer in the alert text (12M and 30M on two clients), so per-entity evaluation needs
+    neither globalAssignationEval nor any scheduler change. Same run proved the threshold half resolves
+    PER SEGMENT — one rule rendered 10M for one client and 25M for another.'
+  check: SELECT id, name, code FROM {schema}.rules WHERE type=5 AND is_expression_language -- assert every
+    code matches '^[A-Za-z_][A-Za-z0-9_]* *=' and that the LHS name appears as '#'||name in at least one
+    type-3 rule's code; assert is_customer_independent = false for per-customer aggregates; after a scan,
+    assert the rendered documentation of a consuming alert shows a NUMBER and not the default token
+  verified: '2026-08-31 on this install — all 11 type-5 rules match ''^<Name> *=''; each LHS name is referenced
+    as #Name by at least one type-3 rule.'
+- id: AML-42
+  rule: '`rules.save_aggregated_entities` defaults to FALSE, so `aggregated_transactions` / `aggregated_contracts`
+    stay EMPTY and no alert can ever be traced back to the entities that produced it. Enable it per rule
+    when you need that trace — but do NOT promise it as a screen: the AML UI never reads those collections'
+  provenance: decompile-proven
+  parts:
+  - aml-indicators
+  - aml-reports
+  why: 'Measured on one tenant of a prior delivery: 88 alerts, 0 rows in aggregated_transactions, save_aggregated_entities
+    false on all 10 deployed rules. Decompile-proven that the flag is the gate — ELRuleEngine.executeRule
+    reads it into a local, calls injectCurrentRuleMonitoredIds() before evaluation, and after a TRUE result
+    calls buildSelectionEvaluation() to record the contributing ids; both branches are skipped when false.
+    The entity model fully supports it (TransactionAlert maps aggregatedTransactions / aggregatedOperations
+    / aggregatedContracts) and TransactionAlertService joins QAggregatedTransactionEntry — but only inside
+    prepareQueryAlerts, i.e. as a SEARCH FILTER. A grep of the deployed Angular bundle for ''aggregated''
+    returns ZERO consumer references, so enabling the flag buys DB-level auditability, a JRXML « détail
+    d''alerte » report and richer alert search — not an on-screen list. Say that plainly in the recette
+    book rather than letting the client infer a drill-down that does not exist.'
+  check: SELECT name, save_aggregated_entities FROM {schema}.rules WHERE type=3 AND is_expression_language
+    -- must match the intent recorded per indicator; if any is true, assert SELECT count(*) FROM {schema}.aggregated_transactions
+    > 0 after a scan that fired that rule
+  finding_here: '2026-08-31 — FIRES: save_aggregated_entities is false on all 13 indicators; aggregated_transactions
+    is empty.'
+- id: AML-43
+  rule: An XSL-FO report/declaration template MUST be named with a bare `.fo` extension — the template
+    upload screen rejects anything else, including `.fo.xml`. The check is client-side only, so a DB-injected
+    template with a wrong extension RENDERS PERFECTLY while being impossible to re-upload through the
+    supported path. Name the artifact `.fo` from the start and store that exact name in templates.file_name
+  provenance: decompile-proven
+  parts:
+  - aml-reports
+  why: 'Bundle-proven: the template form submits only when `this.template.fileBlob.name.endsWith(''.fo'')`
+    (KYC app, templates/list module) — a single hard gate, no dialog explaining it, and the file picker
+    offers no accept filter to warn you. Apache FOP itself is indifferent to the filename, so an injected
+    `.fo.xml` produces a correct PDF and every functional test passes; the defect surfaces only when a
+    human (typically the integrator, at handover, on another tenant) tries to load the same file through
+    the UI and is silently refused. Two further notes: template management lives in the KYC application
+    even for AML declarations, so the consultant looking for it in the AML menus will not find it; and
+    the `.formio.json` / `.fo` pairing is OUR naming convention for the form and its layout — only the
+    `.fo` half is platform-constrained. a prior delivery, caught 2026-08-26 by the client on a delivered,
+    working, PDF-proven DS declaration template.'
+  check: SELECT id, file_name FROM {schema}.templates WHERE file_name NOT LIKE '%.fo' -- must return 0
+    rows; and the staged artifact on disk carries the identical name (a repo file called *.fo.xml is a
+    defect even when the deployed blob works)
+  verified: 2026-08-31 NOT VERIFIED — no XSL-FO template exists on this install yet — the 0 result is
+    vacuous, not a verification.
+- id: AML-44
+  rule: '« The PDF renders » is NOT validation for an XSL-FO template. Apache FOP treats an invalid property
+    value and an unavailable font as NON-FATAL — it logs an ERROR, substitutes, and still produces a complete
+    document. Gate every .fo through a FOP run and REQUIRE zero ERROR, zero font substitution and zero
+    missing glyph. ⚠ CORRECTED 2026-08-27 — this trap first said to normalise font-family to the PDF base-14
+    families and the generics. That is WRONG on REIS and causes an HTTP 500: the platform renders PDF/A-1b,
+    which demands that EVERY font be embedded, and base-14 families are referenced rather than embedded.
+    Restrict font-family to the families carrying an embed-url in the platform''s own FOP config, and
+    see AML-47'
+  provenance: observed-elsewhere
+  parts:
+  - aml-reports
+  why: 'a prior delivery, found by the CLIENT on a delivered, PDF-proven the national FIU declaration
+    (2026-08-26). One file carried FOUR defect classes, none of which stopped the render or changed the
+    page count: `text-align="rignt"` (a FOP ERROR, silently ignored, so the signature was never right-aligned);
+    `font-family="Sans cerif"` on 96 runs and `SCalibri` on one (typos -> unresolvable -> substituted);
+    Calibri on 221 runs and Cambria on one (real Microsoft fonts, absent from any FOP install, so every
+    run was re-rendered in a fallback face with different metrics — the validated PDF was not typographically
+    the designed document); and four Word bullets encoded at U+F0B7 in the private-use area, which have
+    no glyph coverage and simply vanished. Root cause of the whole family: these files are Word->FO exports
+    (tell-tales: a `bd:` BDoc namespace, master-name="section1", A4 expressed as 8.268x11.693in, Calibri/Cambria,
+    PUA bullets) with hand-edits layered on top. TWO SECONDARY TRAPS worth their own check: (a) block-level
+    properties placed on `fo:inline` are silently INERT — a correctly-spelled text-align on an inline
+    does nothing, so fixing only the spelling does not fix the layout; the attribute must move to the
+    enclosing fo:block; (b) rendering an UNSUBSTITUTED template emits overflow warnings on the placeholder
+    tokens themselves (they are longer than real values) — do not chase those, re-check after generation
+    instead.'
+  check: run .claude/validators/validate-fo.sh on every .fo before promotion — it enforces the .fo extension
+    (AML-43), XML well-formedness, an enumerated-value whitelist per FO property, a base-14/generic font
+    whitelist, PUA-glyph absence, block-properties-on-inline detection, and a FOP render gate failing
+    on any ERROR / 'not found' / 'Glyph'. Never accept a template on the evidence of a produced PDF alone.
+- id: AML-45
+  rule: 'A case report reached through « Paramètres de screening > Modèles de rapports » is an XSLT over
+    the case DTO — NOT a literal FO with placeholders. `CasePDFProvider` prefers the `search_report_configuration`
+    row flagged `is_default` for that `report_type` and falls back to `WEB-INF/classes/templates/case-{type}.fo`
+    only when none exists, so the DB row wins and no server file needs touching. There is NO `<vneuron_KEY>`
+    substitution on this path: values must be bound in XPath. Form fields arrive keyed `<taskName with
+    spaces as underscores>__<fieldKey>` — so RENAMING the form task silently breaks every binding in the
+    template'
+  provenance: observed-elsewhere
+  parts:
+  - aml-queues
+  - aml-reports
+  why: 'Two mechanisms coexist and are easy to confuse, with opposite contracts. (1) `{schema}.templates`
+    + `<vneuron_KEY>` + POST /templates/generate/{id}: per-tenant, form-driven, substitution-based. (2)
+    `search_report_configuration` (report_type e.g. DS_CASE_REPORT) + XSLT over the DTO: drives the download
+    button on the case itself. Uploading a literal-FO template into (2) yields the right layout with EVERY
+    FIELD EMPTY — it renders, so it looks like a layout problem rather than a wiring one. Conversely uploading
+    an XSLT into (1) cannot work at all. Node shape in the DTO XML: <formSubmission><key/><type/>{stringValue|booleanValue|intValue}<children/></formSubmission>,
+    where objects and array items become nested <children>; array items carry NO key (address them positionally).
+    The key prefix is the case_config_task `taskName`, not the form name or code — measured on a prior
+    delivery: taskName « Déclaration de soupçon » produced keys `Déclaration_de_soupçon__libelleDeLorganisme`.
+    Also note `is_default` is a per-report_type flag with no uniqueness constraint, so stacking uploads
+    leaves several enabled rows and only the flagged one is used.'
+  check: 'SELECT id, name, report_type, is_default FROM {schema}.search_report_configuration ORDER BY
+    report_type, id -- exactly one is_default per report_type in use; then confirm the shape matches the
+    slot: an is_default row whose content starts with ''<xsl:stylesheet'' for a case report, or a {schema}.templates
+    row whose content starts with ''<fo:root'' for a form-driven document. Cross-check the key prefix
+    against the live taskName: SELECT parameters ->> ''taskName'' FROM {schema}.case_config_task WHERE
+    parameters ? ''formCode'''
+  verified: 2026-08-31 NOT VERIFIED — no XSLT case-report template exists yet — vacuous.
+- id: AML-46
+  rule: 'An XSLT report template is compiled to Java bytecode by XSLTC, where a single string constant
+    is capped at 65535 bytes. An embedded base64 image larger than that kills the whole template at load
+    time with `UTFDataFormatException: encoded string ... too long`. Split the data URI across two or
+    more xsl:variable constants and reassemble with an attribute value template — never recompress the
+    client''s logo to work around it'
+  provenance: observed-elsewhere
+  parts:
+  - aml-reports
+  why: 'a prior delivery, 2026-08-26: converting the the national FIU layout to XSLT failed instantly
+    on a 71 608-byte base64 the national FIU logo — 0 pages, and the error names the translet class (`This
+    Templates does not contain a class with the name ''die.verwandlung.…''`) rather than the image, so
+    it reads as a corrupt stylesheet. The same image is harmless in a LITERAL FO template, because nothing
+    compiles it — which is why a layout can work in one slot and be fatal in the other (AML-45). Fix that
+    preserves the artwork byte-for-byte: two variables under the limit plus `src="{concat($IMG1,$IMG2)}"`.
+    Watch the quoting when generating this — an XPath string literal inside an XML attribute needs SINGLE
+    quotes (`select="''data:…''"`); double-wrapping produces `select=""data:…""` and a SAXParseException
+    that looks unrelated.'
+  check: 'for every XSLT template: extract each data: URI and assert len(base64) < 65535, or that it is
+    assembled from multiple variables; then load the stylesheet once (fop -xml sample.xml -xsl template.fo)
+    and require a non-zero page count — a template that never compiles reports 0 pages, not an error per
+    page'
+- id: AML-47
+  rule: 'REIS renders case reports as **PDF/A-1b**, and that profile is strict where plain FOP is permissive.
+    Three consequences, each an HTTP 500 on /cases/print/{caseId} rather than a warning: (1) TRANSPARENCY
+    IS FORBIDDEN — an RGBA/LA PNG in a data: URI kills the render, so flatten every image onto white;
+    (2) EVERY FONT MUST BE EMBEDDED, base-14 included — only the families declared with an embed-url in
+    WEB-INF/classes/foParserConfig/USERCONFIG2.XML are usable (Calibri normal+bold and the Noto stack
+    on 5.3); (3) NO ITALIC FACE IS REGISTERED for any family, so font-style="italic" falls back to a base-14
+    oblique and is rejected. Validate with `fop -pdfprofile PDF/A-1b -c <config>` or the gate proves nothing'
+  provenance: observed-elsewhere
+  parts:
+  - aml-reports
+  why: 'a prior delivery, 2026-08-27, found by the client after the template had been validated locally:
+    `TransparencyDisallowedException: PDF/A-1b does not allow the use of transparency` on a the national
+    FIU logo with an alpha channel. A plain `fop -fo … -pdf` run renders it happily — PDF/A is OFF by
+    default in the CLI and ON in the product — so local verification passed a template that 500s live.
+    Fixing the image then surfaced `PDFConformanceException … Offending font: /Times-Bold`, which had
+    been INTRODUCED by normalising fonts to base-14 (see the correction on AML-44): the generics serif/sans-serif
+    resolve to Times/Helvetica, which FOP references instead of embedding. Confirmation that this is the
+    platform''s intent, not a local quirk: all three shipped templates (case-ds.fo, case-aml.fo, customer_card_template.fo)
+    use only Calibri and the Noto stack and contain ZERO italic, and USERCONFIG2.XML carries the comment
+    « Required because PDF/A-1b refuses base-14 fallback (Times-Bold) ». Flattening the logo also cut
+    its base64 from 71 608 to 54 528 bytes, incidentally clearing the XSLTC limit of AML-46. To reproduce
+    the gate off-server, copy USERCONFIG2.XML and rewrite its embed-url values from `classpath:` to `file:///`
+    — the classpath protocol is resolved only by REIS''s ClasspathAwareResourceResolver, and FOP CLI fails
+    with « unknown protocol: classpath ».'
+  check: 'run .claude/validators/validate-fo.sh with FOP_CONF pointing at a file:///-rewritten copy of
+    USERCONFIG2.XML: it renders with -pdfprofile PDF/A-1b and statically rejects non-embedded font families,
+    any font-style="italic", RGBA/LA images in data: URIs, and base64 constants over 65535. Keep the SAFE
+    font list in the validator in step with the embed-url entries in USERCONFIG2.XML — a platform upgrade
+    can change them'

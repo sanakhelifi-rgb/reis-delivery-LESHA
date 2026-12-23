@@ -1,0 +1,62 @@
+# Personal working documents (not part of template)
+.dev/
+LIMITATIONS.md
+projects
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/*
+# ...but DO ship the workspace font/encoding settings. Without them the
+# box-drawing and emoji in these docs render as squares on a stock Windows
+# VS Code, which reads as corrupted files when nothing is wrong.
+!.vscode/settings.json
+*.swp
+*.swo
+
+# Claude Code local settings (machine-specific paths)
+.claude/settings.local.json
+
+# Sensitive data -- NEVER commit client PII or production credentials
+modules/*/config/data-integration/schemas/*.sample-data.*
+*.env
+*.secret
+credentials/
+
+# MCP server binaries (download separately)
+.claude/bin/*.jar
+
+# Project-specific manifest (generated per-project, not part of template)
+project-manifest.json
+
+# Build artifacts
+*.pyc
+__pycache__/
+node_modules/
+project-dashboard.html
+
+# Temporary files
+tmp/
+*.tmp
+*.bak
+
+# Playwright MCP runtime data
+.playwright-mcp/
+
+# MCP plugin progress files
+.reis-config-progress-*.json
+.reis-quality-progress-*.json
+
+# Excel/Word lock files, created whenever a workbook is open. They are binary
+# scratch and must never be committed alongside a spec.
+~$*
+
+# Extracted vendor bytecode. `aggjar/` is an unzip of the REIS product JAR
+# (kyc-aml-aggregation), read once to establish how the aggregation engine
+# builds its SQL. It is Vneuron's compiled product, not delivery configuration —
+# it does not belong in a client repository.
+aggjar/
+dom/

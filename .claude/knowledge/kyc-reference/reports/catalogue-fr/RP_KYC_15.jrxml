@@ -1,0 +1,405 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 6.19.1.final using JasperReports Library version 6.19.1-867c00bf88cd4d784d404379d6c05e1b419e8a4c  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RP_KYC_7" pageWidth="1120" pageHeight="842" whenNoDataType="AllSectionsNoDetail" columnWidth="1080" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" isIgnorePagination="true" uuid="e2691379-38a0-463f-9bf9-28cb9dd46cdf">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="New Data Adapter"/>
+	<property name="net.sf.jasperreports.export.xlsx.one.page-per-sheet" value="true"/>
+	<property name="net.sf.jasperreports.export.xlsx.exclude.origin.band.1" value="pageFooter"/>
+	<property name="net.sf.jasperreports.export.xlsx.detect.cell.type" value="true"/>
+	<property name="net.sf.jasperreports.export.xlsx.ignore.pagination" value="true"/>
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<parameter name="begin_date" class="java.util.Date"/>
+	<parameter name="end_date" class="java.util.Date"/>
+	<queryString>
+		<![CDATA[SELECT  
+    c.id AS customer_id,
+    c.first_name, 
+    c.last_name,
+    c.business_name,
+     c.whole_name,
+    c.entity_type,
+    eri.created_on AS date_execute,
+    eri.id AS executed_rule_info_id,
+    eoi.system_,
+    eoi.sys_id_,
+    array_to_string(array_agg(CONCAT('-', r.name)), E'\n') AS rules_executed
+FROM 
+    customers c 
+LEFT JOIN 
+    eai_outbound_id eoi  ON eoi.customer_id = c.id
+INNER JOIN 
+    executed_rule_info eri ON eri.customer_id = c.id 
+INNER JOIN 
+    executed_rule_info_rule erir ON erir.executed_rule_info_id = eri.id
+INNER JOIN 
+    rules r ON r.id = erir.rule_id
+ WHERE  
+    eri.created_on::date >= $P{begin_date}
+    AND eri.created_on::date <= $P{end_date}      
+GROUP BY 
+    c.id, eri.id, c.first_name, c.last_name, c.business_name, c.entity_type, eri.created_on, 
+    eoi.system_, eoi.sys_id_
+ORDER BY 
+    eri.id;]]>
+	</queryString>
+	<field name="customer_id" class="java.lang.Long">
+		<property name="com.jaspersoft.studio.field.name" value="customer_id"/>
+		<property name="com.jaspersoft.studio.field.label" value="customer_id"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="customers"/>
+	</field>
+	<field name="system_" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="system_"/>
+		<property name="com.jaspersoft.studio.field.label" value="system_"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value=""/>
+	</field>
+	<field name="sys_id_" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="sys_id_"/>
+		<property name="com.jaspersoft.studio.field.label" value="sys_id_"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value=""/>
+	</field>
+	<field name="first_name" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="first_name"/>
+		<property name="com.jaspersoft.studio.field.label" value="first_name"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="customers"/>
+	</field>
+	<field name="last_name" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="last_name"/>
+		<property name="com.jaspersoft.studio.field.label" value="last_name"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="customers"/>
+	</field>
+	<field name="business_name" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="business_name"/>
+		<property name="com.jaspersoft.studio.field.label" value="business_name"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="customers"/>
+	</field>
+	<field name="entity_type" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="entity_type"/>
+		<property name="com.jaspersoft.studio.field.label" value="entity_type"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="customers"/>
+	</field>
+	<field name="executed_rule_info_id" class="java.lang.Integer">
+		<property name="com.jaspersoft.studio.field.label" value="executed_rule_info_id"/>
+		<property name="com.jaspersoft.studio.field.name" value="executed_rule_info_id"/>
+	</field>
+	<field name="rules_executed" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="rules_executed"/>
+		<property name="com.jaspersoft.studio.field.label" value="rules_executed"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value=""/>
+	</field>
+	<field name="date_execute" class="java.sql.Timestamp">
+		<property name="com.jaspersoft.studio.field.name" value="date_execute"/>
+		<property name="com.jaspersoft.studio.field.label" value="date_execute"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value=""/>
+	</field>
+	<field name="whole_name" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.label" value="whole_name"/>
+		<property name="com.jaspersoft.studio.field.name" value="whole_name"/>
+	</field>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<title>
+		<band height="115" splitType="Stretch">
+			<staticText>
+				<reportElement mode="Opaque" x="0" y="0" width="1081" height="59" forecolor="#FFFFFF" backcolor="#5F90CB" uuid="b87bbe60-19ca-4e81-8bfb-df86136f98e5"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle" markup="none">
+					<font fontName="SansSerif" size="22"/>
+				</textElement>
+				<text><![CDATA[Historique des règles executées]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="0" y="65" width="446" height="19" forecolor="#030303" uuid="63bb0eb3-fd09-416b-9bb9-1d05592e2dcc"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="&#xD;&#xA;Calibri"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Rapport généré le: " +new SimpleDateFormat("dd/MM/yyyy").format(new java.util.Date())]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="0" y="84" width="446" height="19" forecolor="#030303" uuid="cba9fbac-d986-4406-a942-edcda3148c8b"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="&#xD;&#xA;Calibri"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Période d'exécution de la règle métier : DU " +new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{begin_date}) + "AU" + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{end_date})]]></textFieldExpression>
+			</textField>
+		</band>
+	</title>
+	<columnHeader>
+		<band height="30">
+			<staticText>
+				<reportElement mode="Opaque" x="0" y="0" width="60" height="30" backcolor="#E3F0FE" uuid="4158434b-2739-47fb-8e46-4ee7d516396f">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="12"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<text><![CDATA[ID KYC]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="60" y="0" width="96" height="30" backcolor="#E3F0FE" uuid="2498dc30-4332-4985-a52e-ebd54dfa8588">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="12"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<text><![CDATA[ID système]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="156" y="0" width="290" height="30" backcolor="#E3F0FE" uuid="6041400b-227c-4a8d-b112-d2647ae5baa4">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="12"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<text><![CDATA[Client]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="446" y="0" width="70" height="30" backcolor="#E3F0FE" uuid="859d76fa-b1c0-4ef2-9f5f-6ca07634afd4">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="12"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<text><![CDATA[Type]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="708" y="0" width="194" height="30" backcolor="#E3F0FE" uuid="de9f23bd-1dd5-4964-a472-321a0de6f561">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="12"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<text><![CDATA[Date d'exécution de la règle métier]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="902" y="0" width="179" height="30" backcolor="#E3F0FE" uuid="e2a48563-10bb-4187-a413-5b96187c4ea4">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="12"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<text><![CDATA[Liste des règles executées]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="516" y="0" width="192" height="30" backcolor="#E3F0FE" uuid="813f8ccb-ecb5-40b1-85b9-e6f921122fc0">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="12"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<text><![CDATA[ID historique des règles executées]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="30" splitType="Stretch">
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToTallestObject" x="0" y="0" width="60" height="30" uuid="8d704bd0-b008-4320-9444-dd44125d14eb">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="11"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{customer_id}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToTallestObject" x="60" y="0" width="96" height="30" uuid="ef740ebc-2041-4fb9-91b1-57ec8b3ee897">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="11"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{system_}+": "+$F{sys_id_}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToTallestObject" x="156" y="0" width="290" height="30" uuid="2bfc770d-b058-4710-9394-1bc3f9333902">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="11"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{entity_type}.equals("PP") 
+    ? (
+        $F{whole_name} != null && !$F{whole_name}.isEmpty()
+            ? $F{whole_name}
+            : $F{first_name} + " " + $F{last_name}
+      )
+    : $F{business_name}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToTallestObject" x="446" y="0" width="70" height="30" uuid="da0684cb-1d9f-493a-8337-6b79dd68260b">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="11"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{entity_type}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToTallestObject" x="708" y="0" width="194" height="30" uuid="9b3973c8-5521-4602-a211-dec7ad009bc2">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="11"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{date_execute}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToTallestObject" x="902" y="0" width="179" height="30" uuid="a4dbb9c3-ce6c-4e2d-84e8-c3b2b4a23280">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="11"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{rules_executed}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToTallestObject" x="516" y="0" width="192" height="30" uuid="ee4fe7e4-7cae-4290-9fa9-23bbdb3d5454">
+					<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<box padding="0">
+					<pen lineWidth="0.5"/>
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="11"/>
+					<paragraph leftIndent="5"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{executed_rule_info_id}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="60" splitType="Stretch">
+			<staticText>
+				<reportElement x="0" y="30" width="250" height="30" forecolor="#6B6B6B" uuid="34e215ab-0378-4867-9db9-f0b5e5d37e54"/>
+				<textElement>
+					<font fontName="Calibri" size="11"/>
+				</textElement>
+				<text><![CDATA[Powered by Reis™ RCS © Vneuron]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="978" y="30" width="30" height="30" forecolor="#6B6B6B" uuid="f4b985e9-b280-4a70-b7ff-9b5cadb845f6"/>
+				<textElement>
+					<font fontName="Calibri" size="11" isBold="false"/>
+				</textElement>
+				<text><![CDATA[Page]]></text>
+			</staticText>
+			<line>
+				<reportElement x="2" y="20" width="1079" height="1" uuid="4830d5f4-e5df-4f72-9517-208977f78fb6"/>
+			</line>
+			<textField>
+				<reportElement x="1008" y="30" width="20" height="30" forecolor="#030303" uuid="8978ec78-9512-4044-8cef-2b68f9410788"/>
+				<textElement>
+					<font fontName="Calibri" size="11"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement x="1049" y="30" width="30" height="30" forecolor="#030303" uuid="f5e5db49-a878-4e05-af46-0c34490e51db"/>
+				<textElement>
+					<font fontName="Calibri" size="11"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="1028" y="30" width="20" height="30" forecolor="#6B6B6B" uuid="1cc31c4a-db2d-4513-b6c1-663ee48c8a86"/>
+				<textElement>
+					<font fontName="Calibri" size="11" isBold="false"/>
+				</textElement>
+				<text><![CDATA[sur]]></text>
+			</staticText>
+		</band>
+	</pageFooter>
+</jasperReport>

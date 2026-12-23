@@ -1,0 +1,29 @@
+metadata:
+  code: Grd_U_NewAccount
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Opération unitaire supérieure à un seuil fixe sur un compte récent
+  description_fr: Opération unitaire supérieure à un seuil fixe sur un compte récent
+  entity_type: TRANSACTION
+  product_scope: All
+thresholds:
+- name: MaxUnitAmount_Grd_U_NewAccount
+  default_value: 1000000
+  type: AMOUNT
+- name: MinPeriodMonths_Grd_U_NewAccount
+  default_value: 3
+  type: PERIOD
+rule:
+  condition: "(#MaxUnitAmount_Grd_U_NewAccount != null) and (#MaxUnitAmount_Grd_U_NewAccount >0)\nand \n(#MinPeriodMonths_Grd_U_NewAccount!= null) and (#MinPeriodMonths_Grd_U_NewAccount>=0)\nand\n(contract.openedDate\
+    \ != null) \nand\n(contract.openedDate != '')\nand\nage(#today,contract.openedDate,'MONTH')< #MinPeriodMonths_Grd_U_NewAccount\nand\nabs(transaction.amountNationalCurrency)> #MaxUnitAmount_Grd_U_NewAccount"
+alert:
+  severity: MEDIUM
+  message_template: Opération unitaire supérieure à un ${MaxUnitAmount_Grd_U_NewAccount} sur un compte créé avant ${MinPeriodMonths_Grd_U_NewAccount} mois.
+testing:
+  test_customer_ids:
+  - 385
+  - 386

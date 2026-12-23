@@ -1,0 +1,7 @@
+name,type,application_type,data_admin,technical,priorite
+COMPLIANCE_OFFICER,Default,KYC,false,false,2
+ANALYST,Default,KYC,false,false,3
+REVIEWER,Default,KYC,false,false,4
+MANAGER,Default,KYC,false,false,5
+AML_ANALYST,Default,AML,false,false,3
+AML_REVIEWER,Default,AML,false,false,4

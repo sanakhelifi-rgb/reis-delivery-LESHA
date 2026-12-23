@@ -1,0 +1,8 @@
+name,label,coef
+citizenship,Citizenship/Nationality,1.0
+pays,Country of Residence,1.0
+profession,Profession,1.0
+activity_sector,Activity Sector,1.0
+activity_country,Activity Country,1.0
+distribution_channel,Distribution Channel,1.0
+product,Product Type,1.0

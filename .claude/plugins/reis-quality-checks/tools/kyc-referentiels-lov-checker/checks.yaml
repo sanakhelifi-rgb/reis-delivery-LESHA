@@ -1,0 +1,69 @@
+# checks.yaml — expected values and criticality for `kyc-referentiels-lov-checker`
+# Per-project overrides live in `projects/<client>/expected-values.yaml`.
+# Note: each check is evaluated *per resolved LOV*, then aggregated to a
+# single status per check_id (highest-criticality finding wins).
+phase: BUILD
+
+checks:
+  - id:          C1a
+    label:       Complétude — code référentiel absent de Reis
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Toute valeur active dans le fichier projet doit avoir un code correspondant
+      dans la source Reis résolue (`lov_tags` ou table dédiée).
+
+  - id:          C1b
+    label:       Complétude — code Reis actif absent du référentiel (stray)
+    criticality: mineur
+    expected:    OK
+    description: >
+      Toute valeur active en DB doit être documentée dans le fichier projet ;
+      sinon, candidate au nettoyage.
+
+  - id:          C2a
+    label:       Libellés — divergent sur un code apparié
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Pour une paire (référentiel, Reis) appariée par code, les libellés
+      normalisés doivent matcher.
+
+  - id:          C2b
+    label:       Libellés — code divergent (paire établie par libellé seul)
+    criticality: majeur
+    expected:    OK
+    description: >
+      Une valeur a été appariée par libellé (pas par code) → discrepancy de
+      code à corriger côté Reis ou côté référentiel.
+
+  - id:          C3a
+    label:       Intégrité — source Reis vide alors que référentiel non vide
+    criticality: majeur
+    expected:    OK
+
+  - id:          C3b
+    label:       Intégrité — doublon de code en Reis
+    criticality: mineur
+    expected:    OK
+
+  - id:          C3c
+    label:       Intégrité — code ou libellé vide sur une ligne active Reis
+    criticality: mineur
+    expected:    OK
+
+  - id:          C4a
+    label:       Activation — code référentiel désactivé en Reis
+    criticality: majeur
+    expected:    OK
+    description: >
+      Une valeur est documentée dans le fichier projet mais marquée
+      `is_enabled = FALSE` côté Reis.
+
+  - id:          C4b
+    label:       Activation — code Reis désactivé non couvert par le référentiel
+    criticality: info
+    expected:    OK
+    description: >
+      Information cosmétique : Reis a un code désactivé qui n'est pas dans
+      le référentiel. Pas d'action automatique requise.

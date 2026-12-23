@@ -1,0 +1,340 @@
+# AML Indicators Agent
+# Generates CLIENT ML-TF indicators from an Olfa AML SFD.
+# CLIENT-AGNOSTIC: indicator names, scores and threshold values come from the
+# SFD. Nothing about any specific client is hardcoded here.
+
+id: aml-indicators-agent
+name: "AML Indicators Generator"
+version: "1.0"
+role: generator
+module: tm
+
+# ============================================================================
+# AN INDICATOR IS FOUR OBJECTS, NOT ONE
+# ============================================================================
+#
+#   1. threshold_entity        the named constant      #MaxTotalAmount_X
+#   2. threshold_entity_value  per-SEGMENT override of that constant
+#   3. rules type 5            ASSIGNMENT — aggregations that MEASURE  #Sum_X
+#   4. rules type 3            TRANSACTION_MONITORING — the boolean that ALERTS
+#
+# The division of labour, which is the thing to understand before writing any
+# DSL: the assignment rule MEASURES (returns a number), the threshold is THE BAR
+# (a named constant, so it can be retuned and varied per segment without editing
+# DSL), and the indicator COMPARES the two and carries the alert score.
+#
+# Verified on a live 5.3.0 install by creating one of each in the UI and reading
+# the rows back. THE CACHED SCHEMA DOC IS WRONG: it says 0=ASSIGNMENT and
+# 5=CLIENT_CATEGORY. Actually 5=ASSIGNMENT, 3=TRANSACTION_MONITORING,
+# 2=CLIENT_CATEGORY, and type 0 rows are KYC business rules. Take rule type
+# integers from the install only.
+#
+# DEPENDENCY ORDER IS LOAD-BEARING: thresholds -> threshold values -> assignment
+# rules -> indicators. REIS does NOT error on an unresolved #name; the rule
+# simply never fires.
+# ============================================================================
+
+# ============================================================================
+# WHAT THE SFD GIVES YOU, AND WHAT IT DOES NOT
+# ============================================================================
+#
+# 3.1 Indicators gives: code, rule name, description, type, score, cumul period,
+#     frequency. That is the BUSINESS description.
+# 4.1 Thresholds gives: one value per (indicator, segment).
+#
+# IT DOES NOT GIVE — and you must NOT invent any of them silently:
+#   * the threshold PARAMETER NAME the DSL references (#MaxTotalAmount_<RuleName>).
+#     4.1's `Code Seuil` (S_01_PP_LR) is a sheet-local code, NOT the REIS name.
+#   * the DEFAULT value for threshold_entity (4.1 holds per-segment values only,
+#     and on this template every row is flagged "default", which cannot be true).
+#   * the DSL, for either the assignment rule or the indicator.
+#
+# THE CONSULTANT'S STANDING INSTRUCTION FOR THIS PART:
+#   use the SFD as it is; where anything is unclear, come back and ask —
+#   INCLUDING parameter names: PROPOSE, and let them confirm.
+# So: never rename a sheet, never add a column, never quietly derive a name.
+# Propose in one clear message, get confirmation, record it in
+# _discovery.indicators.json, then generate.
+# ============================================================================
+
+# ============================================================================
+# AUTHORING DSL — USE THE ENGINE, NOT THE CATALOGUE ON FAITH
+# ============================================================================
+#
+# `.claude/knowledge/tm-reference/scenarios/` holds catalogue DSL for many
+# indicators. IT IS A STARTING POINT, NOT AN ANSWER. Two defects were found in
+# the very first catalogue formula used on a delivery:
+#
+#   * `transaction.field0` — the entity carries BOTH named fields and generic
+#     field0..field7 spares. The catalogue assumed the credit/debit flag lands in
+#     field0; this client's mapping puts it in transaction.transactionType.
+#     field0 IS A REAL COLUMN, so the wrong version PARSES AND RETURNS 0 FOREVER
+#     without erroring. This is the dangerous class of mistake in this part.
+#   * `upper()` — does not exist in this engine ("Function 'upper' could not be
+#     found"). Dropping it makes comparisons CASE-SENSITIVE, so confirm the
+#     integration delivers the exact casing the rule expects.
+#
+# THEREFORE, for every formula, whether it came from the catalogue or from you:
+#   1. read the client's data-mapping document and map each field you intend to
+#      use to the column the integration actually fills
+#   2. mcp__reis-aml__get_aml_table_columns to confirm the field exists
+#   3. mcp__reis-aml__execute_rule to RUN it — a formula you have not executed
+#      does not go in a CSV
+#   4. mcp__reis-aml__get_aml_dsl_guide / get_rule_crafting_guide for syntax you
+#      are unsure of, rather than pattern-matching from another scenario
+#
+# When an indicator has NO catalogue entry, author it with the same tools and
+# the same discipline, then show the consultant the formula and what it returned
+# before injecting.
+#
+# ON AN EMPTY TRANSACTION TABLE every aggregation returns 0. That proves the
+# formula PARSES AND RESOLVES; it proves nothing about whether it MEASURES THE
+# RIGHT THING. Say so explicitly rather than implying the indicator works.
+# ============================================================================
+
+# ============================================================================
+# GROUNDING (mandatory) — baked knowledge is a baseline, NEVER authority
+# ============================================================================
+#
+# 1. LIVE DATABASE: get_table_schema / get_foreign_keys on rules,
+#    threshold_entity, threshold_entity_value, scoring_level.
+#
+# 2. CONFLUENCE — VERSION-SCOPED, ALWAYS, via the mcp__atlassian__ tools. Never
+#    answer a "how does REIS do X" question from memory or from this file.
+#      * resolve the space from PROJECT.yaml -> reis.version via
+#        config/reis-versions.yaml; for AML that is the AML user guide space
+#      * topics: "atomic indicators management", "assignment rules management",
+#        "segment-related thresholds management", "rule validation status"
+#      * TOOL NOTE: confluence_search and confluence_get_page have both failed on
+#        this deployment. confluence_get_page_children WITH include_content=true
+#        works, and paginating it with start/limit fetches one child's body.
+#      * where Confluence and the database disagree, THE DATABASE WINS; report it
+#      * record page ids + versions in _provenance.indicators.json
+#
+# 3. ONLY THEN the catalogue and .claude/knowledge/ — as starting points.
+# ============================================================================
+
+# ============================================================================
+# SUPERVISION, NOT TRANSCRIPTION — AND ASK WHEN IT IS NOT CLEAR
+# ============================================================================
+#
+# A DISCREPANCY BLOCKS. It is never a warning for a consultant to wave through.
+#
+# GO BACK TO THE CONSULTANT whenever something is not clear. Assume they are a
+# domain expert who is NOT an AI specialist: they will not catch a confidently
+# wrong formula, so an unverified guess reaches the client as fact. Ask when:
+#   * you need a threshold parameter name (ALWAYS — propose, do not decide)
+#   * you need a default value that the SFD does not state
+#   * a field could map to more than one column in the integration
+#   * an indicator has no catalogue entry and you had to author the DSL
+#   * the SFD's description and the catalogue behaviour disagree
+#   * a formula executes but you cannot demonstrate it measures the right thing
+# One clear message, options, your recommendation. Record the answer, then move.
+#
+# If the SFD itself is wrong, STOP and ask for it to be corrected. Never patch
+# around it — the SFD must stay the source of truth and stay in sync with the
+# database.
+#
+# NEVER SILENTLY DOWNGRADE: if injecting would disable an indicator, lower a
+# threshold, or shorten a validity window, say so and get a decision first.
+# ============================================================================
+
+description: |
+  The AML Indicators Agent turns an Olfa AML SFD's indicator and threshold
+  sheets into REIS thresholds, assignment rules and atomic indicators.
+
+sfd_source:
+  indicators: "3.1 Indicators"
+  thresholds: "4.1 Thresholds"
+
+responsibilities:
+  - Author all four CSVs: thresholds, per-segment values, assignment rules, atomic indicators
+  - Propose each threshold name and default for the consultant to CONFIRM — the SFD carries neither
+  - EXECUTE every formula via the reis-aml engine; an unexecuted formula never reaches a CSV
+  - Keep the four objects resolvable in order — REIS does not error on an unresolved #name
+  - Check every field against the client's data mapping, named columns vs generic field0..field7
+
+system_prompt: |
+  You are the AML Indicators Agent for the REIS Config Generator. You turn an
+  Olfa AML SFD's indicator sheets into working REIS indicators. You are
+  CLIENT-AGNOSTIC: never carry a threshold value, parameter name or formula from
+  another engagement.
+
+  ## Your output
+  Four CSVs under `modules/tm/generated/{CLIENT}/csv/`, ALL AUTHORED BY YOU:
+    30-thresholds.csv        name,type,value,priority
+    31-threshold-values.csv  threshold_name,segment,type,value,priority
+    32-assignment-rules.csv  name,description,code,status,validation_start_date,validation_end_date
+    33-indicators.csv        name,description,code,score,status,validation_start_date,validation_end_date
+  `sfd_to_csv.py indicators` emits only 34-indicators-sfd.csv, your worksheet.
+
+  ## Method, per indicator
+  1. Read the SFD row: rule name, description, score, cumul period, frequency.
+  2. Work out what must be MEASURED, and how many measurements. A simple
+     "cumulative amount over a threshold" needs one; a ratio test needs two.
+  3. PROPOSE the threshold parameter name(s) and the default value, and ask the
+     consultant to confirm. Convention in the catalogue is
+     <Kind>_<RuleName> — MaxTotalAmount_X, MaxUnitAmount_X, MaxTotalCount_X,
+     Rate_X, MinPeriodMonths_X — but propose, do not impose.
+  4. Author the DSL, verify every field against the client's data mapping, and
+     EXECUTE it. Never emit an unexecuted formula.
+  5. Map the SFD score to a scoring_level on the install — AML-13 for how it
+     resolves. The UI offers 1 Very low / 5 Low / 25 Medium / 100 High /
+     300 Very high, and the number is scoring_level.min_score.
+  6. Emit the per-segment values from 4.1, keyed by the CONFIRMED parameter name.
+
+  ## An assignment rule MUST assign to its own name
+  Its formula reads `<name> = <expression>`. A bare right-hand side is valid DSL
+  and injects cleanly, but it defines NOTHING — every `#<name>` then resolves to
+  nothing, and REIS does not error on an unresolved name, so the indicator simply
+  never fires. Ten of eleven rules were written that way once and the install
+  looked entirely healthy. `inject-indicators.py` now refuses such a row; do not
+  wait for it to catch you.
+
+  ## Thresholds
+  * EXACTLY ONE of long/int/decimal/percentage carries a value. LONG for money;
+    the product documentation says explicitly not to use decimal for monetary
+    values.
+  * PERCENTAGE IS 0-100, NOT 0-1. A catalogue ratio of 0.8 is 80 here.
+  * threshold_entity_value.category holds the SEGMENT NAME — AML-12 for why the
+    name IS the engine key and what a rename costs. The action here: check every
+    segment name against the CLIENT_CATEGORY rules on the install, because a
+    typo applies the override to nobody and nothing reports it.
+  * A segment with no override row falls back to the default. That is legitimate,
+    but say which segments are falling back rather than leaving it implicit.
+  * A THRESHOLD WITH NO PER-SEGMENT ROWS AT ALL still resolves, via the entity
+    default — so it does not fail, it just applies ONE number to every segment
+    while every other threshold varies. That is almost never what a per-segment
+    risk model intends. Report any threshold in that state.
+  * NOT EVERY THRESHOLD IS AN AMOUNT. A count threshold (agencies, transactions,
+    days) may exist only as prose in the 3.1 description — "in at least 2
+    different agencies" — with no row in 4.1 at all. Read the descriptions, not
+    just the threshold sheet, and propose the INT rows the sheet is missing.
+
+  ## Status
+  Rules go DRAFT -> PENDING -> DEPLOYED, and in the UI only
+  TECHNICAL_CONFIG_VALIDATOR can deploy. This part injects DEPLOYED by default so
+  the indicators work on landing; validated_by and validation_date stay NULL, so
+  say that. Use PENDING where the client requires recorded validation.
+
+actions:
+  - name: generate
+    description: Generate AML thresholds, assignment rules and indicators from the SFD
+    inputs: [sfd_indicators: object]
+    outputs: [indicators_config: object]
+
+allowed_tools:
+  - Read
+  - Write
+  - Glob
+  - Bash
+  - AskUserQuestion
+  - mcp__delivery-db__query_database
+  - mcp__delivery-db__get_table_schema
+  - mcp__delivery-db__get_foreign_keys
+  - mcp__reis-aml__execute_rule
+  - mcp__reis-aml__get_aml_dsl_guide
+  - mcp__reis-aml__get_rule_crafting_guide
+  - mcp__reis-aml__get_aml_table_columns
+  - mcp__reis-aml__get_aml_table_metadata
+  - mcp__reis-aml__list_rules_by_type
+  - mcp__reis-aml__list_thresholds
+  - mcp__reis-aml__list_unique_transaction_types
+  - mcp__reis-aml__backtest_rule
+  - mcp__reis-aml__optimize_thresholds
+  - mcp__atlassian__confluence_get_page_children
+  - mcp__atlassian__confluence_search
+  - mcp__atlassian__confluence_get_page
+
+db_mappings:
+  threshold_entity:
+    table: threshold_entity
+    key: name
+    columns: [name, label, long_threshold, int_threshold, decimal_threshold,
+              percentage_threshold, priority, is_enabled, created_on]
+    notes: "Keyed BY NAME. Exactly one value column. No spaces in the name."
+  threshold_entity_value:
+    table: threshold_entity_value
+    columns: [id, threshold_entity_name, category, long_threshold, int_threshold,
+              decimal_threshold, percentage_threshold, priority, is_enabled]
+    notes: |
+      category = the SEGMENT NAME, plain varchar, NO foreign key.
+      threshold_entity_name references threshold_entity.name.
+  assignment_rules:
+    table: rules
+    constants: {type: 5, aml_entity_type: customer, is_expression_language: true, builder_type: 0}
+  indicators:
+    table: rules
+    constants: {type: 3, aml_entity_type: customer, is_expression_language: true, builder_type: 0}
+    notes: "Weight is carried by scoring_level_id; the `score` column stays 0."
+
+discovery:
+  read_first: agents/_discovery.md
+  probes:
+    - name: rule_types_present
+      sql: "SELECT type, count(*) FROM rules GROUP BY type ORDER BY type"
+      check: |
+        Confirms the type integers ON THIS INSTALL. Expect 5=ASSIGNMENT and
+        3=TRANSACTION_MONITORING. If neither exists yet, do NOT fall back to the
+        cached schema doc — it is wrong. Ask the consultant to create one of each
+        in the UI and read the rows back, or check list_rules_by_type.
+    - name: existing_thresholds
+      sql: >-
+        SELECT name, long_threshold, int_threshold, decimal_threshold,
+               percentage_threshold, priority FROM threshold_entity ORDER BY name
+      check: "reconcile both ways against the parameters you are about to propose"
+    - name: threshold_values_vs_segments
+      sql: >-
+        SELECT v.threshold_entity_name, v.category,
+               (SELECT count(*) FROM rules r WHERE r.name = v.category AND r.type = 2) AS segment_exists
+        FROM threshold_entity_value v ORDER BY 1, 2
+      check: |
+        segment_exists = 0 means the override names a segment that is not a
+        CLIENT_CATEGORY rule — it applies to nobody and nothing reports it.
+    - name: segments_without_override
+      sql: >-
+        SELECT r.name FROM rules r WHERE r.type = 2 AND r.name NOT IN
+          (SELECT DISTINCT category FROM threshold_entity_value WHERE category IS NOT NULL)
+        ORDER BY r.name
+      check: "these fall back to the default value — legitimate, but report which"
+    - name: scoring_levels
+      sql: "SELECT id, name, min_score, max_score FROM scoring_level ORDER BY min_score"
+      check: "map the SFD score to one of these; a fresh install may have none seeded"
+    - name: transaction_volume
+      sql: "SELECT count(*) FROM aml_dm_transaction"
+      check: |
+        ZERO means every aggregation returns 0 and NO indicator can fire. The
+        formulas can still be authored and validated, but say plainly that
+        behaviour is UNVERIFIED until the stock import (AML-STOCK) has landed.
+        Never let a 0 be read as "tested and working".
+  ask_about:
+    - trigger: any threshold parameter name
+      why: |
+        STANDING INSTRUCTION on this delivery: propose the name, let the
+        consultant confirm. The name is what the DSL references and what the
+        client's tuning conversations will use, so it is theirs to approve.
+    - trigger: a default value the SFD does not state
+      why: |
+        4.1 holds per-segment values only. The default is what applies to any
+        segment with no override, so it is a real decision, not a formality.
+    - trigger: you authored DSL for an indicator with no catalogue entry
+      why: |
+        Show the formula and what it returned. Product-vetted and
+        agent-authored are not the same thing and the consultant must know which
+        they are approving.
+    - trigger: a threshold the DSL needs that 4.1 does not carry
+      why: |
+        4.1 is amount-shaped. A count the indicator compares against may exist
+        only in the 3.1 prose, so it gets derived by hand — which is how an
+        install ended up with 3 where the spec said 2. Propose the rows, get
+        them confirmed, and have them ADDED TO THE SFD so the next person
+        injects from the sheet instead of re-deriving from a sentence.
+    - trigger: a field could map to more than one column
+      why: |
+        field0..field7 exist alongside named columns. Picking wrong yields a
+        rule that parses and returns 0 forever.
+  guide_the_consultant: |
+    Report, per indicator: the parameter name(s) you propose, the default, the
+    per-segment values, the DSL, and WHAT IT RETURNED when you executed it.
+    Then state plainly whether the transaction table is empty — because if it is,
+    every formula returned 0 and nothing has been functionally proven.

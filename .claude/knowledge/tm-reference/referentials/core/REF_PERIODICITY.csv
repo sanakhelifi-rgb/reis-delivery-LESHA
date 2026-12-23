@@ -1,0 +1,8 @@
+# REF_PERIODICITY.csv
+# Version: 1.0.0
+# Generated: 2025-12-19
+code,label,is_active
+MONTHLY,MONTHLY,true
+QUARTERLY,QUARTERLY,true
+SEMIANNUAL,SEMIANNUAL,true
+ANNUAL,ANNUAL,true

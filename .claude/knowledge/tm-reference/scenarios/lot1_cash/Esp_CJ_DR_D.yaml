@@ -1,0 +1,48 @@
+metadata:
+  code: Esp_CJ_DR_D
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Cumul journalier des dépôts d'espèces supérieur à un seuil fixe (Déclaration systématique)
+  description_fr: Client ayant effecuté des versements d'espèces supérieur à un seuil fixe au cours de la  dernière journée
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: MaxTotalAmount_Esp_CJ_D
+  default_value: 500000
+  type: AMOUNT
+indicators:
+- name: Sum_Control_Esp_CJ_D
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('DAY', 1)
+        .where(
+            equal('transaction.is_cash', true)
+            .and(equal(upper('transaction.field0'), 'CREDIT'))
+        )
+    )
+rule:
+  condition: |-
+    (#MaxTotalAmount_Esp_CJ_D!= null) and (#MaxTotalAmount_Esp_CJ_D> 0)
+        and (#Sum_Control_Esp_CJ_D != null) and (#Sum_Control_Esp_CJ_D > 0)
+        and (#Sum_Control_Esp_CJ_D >= #MaxTotalAmount_Esp_CJ_D)
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+        .backTo('DAY', 1)
+        .where(
+            equal('transaction.is_cash', true)
+            .and(equal(upper('transaction.field0'), 'CREDIT'))
+        )
+alert:
+  severity: MEDIUM
+  message_template: Client ayant effecuté des versements d'espèces ${Sum_Control_Esp_CJ_D} supérieur à ${MaxTotalAmount_Esp_CJ_D} au cours de la  dernière journée
+testing:
+  test_customer_ids:
+  - 1048
+  - 1049

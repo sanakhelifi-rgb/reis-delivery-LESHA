@@ -1,0 +1,120 @@
+# manifest.yaml — `kyc-risk-entity-config-checker`
+id: kyc-risk-entity-config-checker
+name: Risk Entity KYC (DB vs SFD)
+description: >
+  Verifies the conformity of the Reis KYC risk-entity configuration
+  (`risk_entity` + `risk_value` in DB) against the KYC SFD. Covers 2
+  quality criteria (CQ-1 entities/weights/labels/lists; CQ-2 no active
+  entity with a null weighting), broken down into 7 controls C1–C7.
+  Two-pass matching algorithm (code -> label) with an optional human-review
+  workflow (Tier 1 mapping JSON or Tier 2 CLI prompt). Read-only on the DB.
+
+phase:   BUILD
+modules: [KYC]
+version: 0.1.0
+
+# DPS-CQ checklist refs this tool automates parts of.
+covers:
+  - DPS05-CONST-KYC-C          # KYC Configuration review — risk_entity / risk_value section
+
+inputs:
+  db-mode:
+    type:        choice
+    choices:     [db, csv]
+    required:    true
+  db-url:
+    type:        string
+    required:    false
+    required_if: { db-mode: db }
+    description: >
+      Full PostgreSQL URL (`db` mode). When omitted, the URL is built from
+      the `db:` block in project.yaml + `DATABASE_PASSWORD` from .env, or
+      overridden by the broken-down flags
+      `--db-host/--db-port/--db-name/--db-user/--db-password/--db-schema`
+      (priority: CLI > URL > project.yaml). A `--db-snapshot` JSON
+      alternative (extracted via MCP delivery-db) is also supported.
+  db-schema:
+    type:        string
+    default:     public
+    required:    false
+    required_if: { db-mode: db }
+    description: >
+      Target PostgreSQL schema. Templated directly into the SQL queries.
+      Overrides `db.schema` from project.yaml.
+  db-snapshot:
+    type:        file
+    extensions:  [.json]
+    required:    false
+    description: JSON snapshot via MCP delivery-db (`db` mode).
+  risk-entity-csv:
+    type:        file
+    extensions:  [.csv]
+    required:    false
+    required_if: { db-mode: csv }
+    description: CSV export of `risk_entity` (required in `csv` mode).
+  risk-value-csv:
+    type:        file
+    extensions:  [.csv]
+    required:    false
+    required_if: { db-mode: csv }
+    description: CSV export of `risk_value` (required in `csv` mode).
+  risk-level-csv:
+    type:        file
+    extensions:  [.csv]
+    required:    false
+    required_if: { db-mode: csv }
+    description: CSV export of `risk_level` (required in `csv` mode; otherwise heuristic fallback).
+  sfd-mode:
+    type:        choice
+    choices:     [xlsx, pdf]
+    required:    true
+  sfd-xlsx:
+    type:         file
+    extensions:   [.xlsx]
+    required:     true
+    module_input: kyc_sfd      # auto-fill from project.yaml:inputs.kyc_sfd
+    description:  KYC SFD xlsx file. The risk entity / value sheets are read from here.
+    extract:
+      profile: kyc_sfd
+      as:      sfd_data
+  annex:
+    type:        file
+    extensions:  [.xlsx]
+    required:    false
+    description: Annex LOV-Risk xlsx (required for C5/C6/C7 in xlsx mode).
+  sfd-pdf:
+    type:        file
+    extensions:  [.pdf]
+    required:    false
+    description: KYC SFD PDF (sfd-mode `pdf`).
+  output:
+    type:        string
+    extensions:  [.xlsx]
+    required:    false
+    description: Output Excel report path. If omitted, auto-written to outputs/<tool-id>/report_<timestamp>.xlsx.
+  project-name:
+    type:        string
+    required:    false
+  emit-mapping:
+    type:        file
+    extensions:  [.json]
+    required:    false
+    description: Write a pre-filled mapping template (Tier 1 pass 1).
+  mapping:
+    type:        file
+    extensions:  [.json]
+    required:    false
+    description: Mapping validated by human review (Tier 1 pass 2).
+  interactive:
+    type:        boolean
+    required:    false
+    description: Activate the Tier 2 CLI prompt (CLI-only, not exposed via the dashboard).
+  reviewer:
+    type:        string
+    required:    false
+    description: Reviewer name recorded in the produced mapping.
+
+output_kinds:
+  - json_verdict
+  - excel_report
+  - mapping_json

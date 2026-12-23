@@ -1,0 +1,49 @@
+metadata:
+  code: Grd_CM_C
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Cumul mensuel des opérations créditrices supérieur à un pourcentage des mouvements créditeurs habituels
+  description_fr: Client dont le cumul mensuel des opérations créditrices dépasse un pourcentage des mouvements créditeurs mensuels habituels calculés sur un historique défini
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: Rate_Grd_CM_C
+  default_value: 8
+  type: RATIO
+- name: MinPeriodMonths_Grd_CM_C
+  default_value: 12
+  type: PERIOD
+indicators:
+- name: Sum_Control_Grd_CM_C
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('MONTH', 1)
+        .where(
+            equal(upper('transaction.field0'), 'CREDIT')
+        )
+    )
+rule:
+  condition: "#Rate_Grd_CM_C != null and #Rate_Grd_CM_C > 0\nand #MinPeriodMonths_Grd_CM_C != null and #MinPeriodMonths_Grd_CM_C > 0\nand #Sum_Control_Grd_CM_C != null and #Sum_Control_Grd_CM_C > 0\nand\
+    \ (\n    #Sum_Control_Grd_CM_C >= \n    aggregate(\n        query('transaction.amountNationalCurrency')\n        .abs()\n        .avg()\n       .from(minusMonths(#today, 1))\n        .backTo('MONTH',\
+    \ #MinPeriodMonths_Grd_CM_C)\n        .where(\n            equal(upper('transaction.field0'), 'CREDIT')\n        )\n        .groupByTimeUnit('MONTH', 'SUM')\n    ) * #Rate_Grd_CM_C\n)"
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+            .backTo('MONTH', 1)
+            .where (
+               equal(upper('transaction.field0'),'CREDIT')
+                )
+alert:
+  severity: MEDIUM
+  message_template: Client dont le cumul mensuel des opérations créditrices ${Sum_Control_Grd_CM_C} dépasse le pourcentage ${Rate_Grd_CM_C} des mouvements créditeurs mensuels habituels calculés sur ${MinPeriodMonths_Grd_CM_C}
+    mois
+testing:
+  test_customer_ids:
+  - 1026
+  - 1027

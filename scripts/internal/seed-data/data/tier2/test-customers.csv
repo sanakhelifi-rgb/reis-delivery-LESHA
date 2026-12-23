@@ -1,0 +1,21 @@
+eai_id,customer_type,first_name,last_name,business_name,nationality,citizenship,birth_date,profession,activity,gender,risk_value,is_pep,entity_type
+TEST-IND-001,0,Ahmed,Benali,,TN,TN,1985-03-15,Employé,Banque,M,15,false,INDIVIDUAL
+TEST-IND-002,0,Fatima,Trabelsi,,TN,TN,1990-07-22,Fonctionnaire,Administration,F,12,false,INDIVIDUAL
+TEST-IND-003,0,Jean,Dupont,,FR,FR,1978-11-03,Retraité,Retraite,M,10,false,INDIVIDUAL
+TEST-IND-004,0,Omar,Diallo,,SN,SN,1982-05-10,Commerçant,Import/Export,M,45,false,INDIVIDUAL
+TEST-IND-005,0,Amina,Keita,,ML,ML,1988-09-18,Commerçant,Commerce,F,42,false,INDIVIDUAL
+TEST-IND-006,0,Ibrahim,Ouedraogo,,BF,BF,1975-01-25,Artisan,Artisanat,M,50,false,INDIVIDUAL
+TEST-IND-007,0,Chen,Wei,,US,US,1992-12-08,Profession libérale,Avocat,M,48,false,INDIVIDUAL
+TEST-IND-008,0,Nikolai,Petrov,,RU,RU,1970-04-30,Commerçant,Mining,M,75,false,INDIVIDUAL
+TEST-IND-009,0,Ali,Hassan,,LB,LB,1980-06-14,Commerçant,Money Services,M,82,false,INDIVIDUAL
+TEST-IND-010,0,Moussa,Konaté,,ML,ML,1965-08-20,Fonctionnaire,Gouvernement,M,88,true,INDIVIDUAL
+TEST-IND-011,0,Abdelkader,Bensalah,,DZ,DZ,1960-02-11,Fonctionnaire,Diplomatie,M,90,true,INDIVIDUAL
+TEST-IND-012,0,Marie,Leclerc,,FR,FR,1995-10-05,Étudiant,Université,F,5,false,INDIVIDUAL
+TEST-IND-013,0,Kwame,Asante,,GH,GH,1987-03-28,Employé,Technologie,M,25,false,INDIVIDUAL
+TEST-IND-014,0,Sophia,Mueller,,DE,DE,1983-07-17,Employé,Santé,F,8,false,INDIVIDUAL
+TEST-IND-015,0,Yusuf,Osman,,NG,NG,1991-11-30,Commerçant,Import/Export,M,55,false,INDIVIDUAL
+TEST-CORP-001,1,,,Test Corp Alpha,TN,TN,,Commerce,RETAIL,,20,false,ORGANIZATION
+TEST-CORP-002,1,,,Test Corp Beta,SN,SN,,Import/Export,IMPORT_EXP,,55,false,ORGANIZATION
+TEST-CORP-003,1,,,Test Corp Gamma,CI,CI,,Mining,MINING,,65,false,ORGANIZATION
+TEST-CORP-004,1,,,Test Corp Delta,ML,ML,,Money Transfer,MONEY_SVC,,78,false,ORGANIZATION
+TEST-CORP-005,1,,,Test Corp Epsilon,FR,FR,,Technology,TECH,,12,false,ORGANIZATION

@@ -1,0 +1,167 @@
+# ============================================================
+# Vneuron REIS Delivery -- GitHub Actions CI Pipeline
+# ============================================================
+# Validates configuration artifacts on push and enforces
+# quality gates on pull requests.
+# ============================================================
+
+name: Validate Configuration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'modules/*/config/**'
+      - 'PROJECT.yaml'
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ──────────────────────────────────────────────────────────
+  # Artifact validators -- run on config file changes
+  # ──────────────────────────────────────────────────────────
+
+  validate-formio:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' ||
+      contains(toJSON(github.event.commits.*.modified), '.formio.json') ||
+      contains(toJSON(github.event.commits.*.added), '.formio.json')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: Validate FormIO configs
+        run: |
+          chmod +x .claude/validators/*.sh
+          EXIT_CODE=0
+          for f in $(find modules/*/config/forms -name "*.formio.json" 2>/dev/null); do
+            echo "Validating: $f"
+            .claude/validators/validate-formio.sh "$f" || EXIT_CODE=1
+          done
+          exit $EXIT_CODE
+
+  validate-bpmn:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' ||
+      contains(toJSON(github.event.commits.*.modified), '.bpmn20.xml') ||
+      contains(toJSON(github.event.commits.*.added), '.bpmn20.xml')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate BPMN workflows
+        run: |
+          chmod +x .claude/validators/*.sh
+          EXIT_CODE=0
+          for f in $(find modules/*/config/workflows -name "*.bpmn20.xml" 2>/dev/null); do
+            echo "Validating: $f"
+            .claude/validators/validate-bpmn.sh "$f" || EXIT_CODE=1
+          done
+          exit $EXIT_CODE
+
+  validate-dsl:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' ||
+      contains(toJSON(github.event.commits.*.modified), '.dsl') ||
+      contains(toJSON(github.event.commits.*.added), '.dsl')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate DSL rules and scenarios
+        run: |
+          chmod +x .claude/validators/*.sh
+          EXIT_CODE=0
+          for f in $(find modules/*/config/scenarios modules/*/config/rules -name "*.dsl" 2>/dev/null); do
+            echo "Validating: $f"
+            .claude/validators/validate-dsl.sh "$f" || EXIT_CODE=1
+          done
+          exit $EXIT_CODE
+
+  validate-mappings:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' ||
+      contains(toJSON(github.event.commits.*.modified), '.mapping.yaml') ||
+      contains(toJSON(github.event.commits.*.added), '.mapping.yaml')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate data integration mappings
+        run: |
+          chmod +x .claude/validators/*.sh
+          EXIT_CODE=0
+          for f in $(find modules/*/config/data-integration/mappings -name "*.mapping.yaml" 2>/dev/null); do
+            echo "Validating: $f"
+            .claude/validators/validate-mapping.sh "$f" || EXIT_CODE=1
+          done
+          exit $EXIT_CODE
+
+  validate-jrxml:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' ||
+      contains(toJSON(github.event.commits.*.modified), '.jrxml') ||
+      contains(toJSON(github.event.commits.*.added), '.jrxml')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Jasper report templates
+        run: |
+          chmod +x .claude/validators/*.sh
+          EXIT_CODE=0
+          for f in $(find modules/*/config/reports -name "*.jrxml" 2>/dev/null); do
+            echo "Validating: $f"
+            .claude/validators/validate-jrxml.sh "$f" || EXIT_CODE=1
+          done
+          exit $EXIT_CODE
+
+  validate-yaml:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' ||
+      contains(toJSON(github.event.commits.*.modified), '.yaml') ||
+      contains(toJSON(github.event.commits.*.added), '.yaml') ||
+      contains(toJSON(github.event.commits.*.modified), '.yml') ||
+      contains(toJSON(github.event.commits.*.added), '.yml')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate YAML configs
+        run: |
+          chmod +x .claude/validators/*.sh
+          EXIT_CODE=0
+          for f in $(find modules/*/config -not -path "*/data-integration/mappings/*" \( -name "*.yaml" -o -name "*.yml" \) 2>/dev/null); do
+            echo "Validating: $f"
+            .claude/validators/validate-yaml.sh "$f" || EXIT_CODE=1
+          done
+          exit $EXIT_CODE
+
+  validate-project-config:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' ||
+      contains(toJSON(github.event.commits.*.modified), 'PROJECT.yaml') ||
+      contains(toJSON(github.event.commits.*.added), 'PROJECT.yaml')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PROJECT.yaml initialization
+        run: |
+          if grep -q '\${CLIENT_NAME}' PROJECT.yaml; then
+            echo "ERROR: PROJECT.yaml still contains template placeholders."
+            echo "Run ./scripts/run/init-project.sh to initialize the project."
+            exit 1
+          fi
+          echo "PROJECT.yaml is properly initialized."
+
+  # ──────────────────────────────────────────────────────────
+  # Quality gate -- runs on pull requests only
+  # ──────────────────────────────────────────────────────────
+
+  quality-gate:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run quality gate checks
+        continue-on-error: true
+        run: python3 scripts/internal/check-quality-gates.py

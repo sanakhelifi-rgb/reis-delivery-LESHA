@@ -1,0 +1,33 @@
+list_sources:
+  - name: "OFAC SDN"
+    type: "sanctions"
+    source_url: "${ofac_feed_url}"
+    update_frequency: "daily"
+    format: "XML"
+    enabled: true
+
+  - name: "EU Consolidated"
+    type: "sanctions"
+    source_url: "${eu_feed_url}"
+    update_frequency: "daily"
+    format: "XML"
+    enabled: true
+
+  - name: "UN Consolidated"
+    type: "sanctions"
+    source_url: "${un_feed_url}"
+    update_frequency: "daily"
+    format: "XML"
+    enabled: true
+
+  - name: "Internal PEP List"
+    type: "pep"
+    source: "database"
+    table: "pep_list"
+    enabled: true
+
+  - name: "Internal Blacklist"
+    type: "blacklist"
+    source: "database"
+    table: "internal_blacklist"
+    enabled: true

@@ -1,0 +1,71 @@
+# Queues — Structure Template (CLIENT-AGNOSTIC)
+# Source: Olfa SFD sheets "2.5 Queues" + "2.6 QueueRules" (raw French headers;
+#         the generator maps them). See _index.yaml -> parts[queues].sfd_sheets.
+# Target: batch_queues + batch_queue_in_roles.
+#
+# This file describes the SHAPE and DB mapping only. It is NOT client data — read
+# the queue chain, statuses, roles and exit rules from the SFD.
+#
+# FLOW (no matter the client):  SFD -> queues-agent -> CSV -> inject-queues.py
+#
+# batch_queues columns (verified): name, description, case_type
+#   (KYC_SCREENING_ALERT|TRANSACTION_MONITORING_ALERT|TFS_ALERT|DS_ALERT),
+#   type (0=KYC,1=TM,2=TFS,4=DS), next_queue (NEXT queue's name — chain),
+#   exit_rule (rules.id — decides the case on finish), expiration_rule,
+#   exiting_alert_status, exiting_alert_sub_status, finish_button_mode
+#   (1=finish,2=move-to-next), finish_action_confirmation, exclude_user,
+#   validity (days), is_enabled.
+# batch_queue_in_roles(queue_id, role_id): role(s) that work the queue.
+#
+# Only CUSTOM queues are client config; REIS seeds a "Default" queue per case_type.
+
+project: "{{PROJECT_NAME}}"
+version: "{{SFD_VERSION}}"
+
+# One entry per custom queue (in chain order).
+queues:
+  - name: "{{queue_name}}"
+    description: "{{desc}}"
+    case_type: "{{KYC_SCREENING_ALERT|...}}"
+    type: "{{0_1_2_or_4}}"
+    next_queue: "{{next_queue_name_or_blank}}"   # chain hand-off (by name)
+    exit_rule: "{{rule_name_or_blank}}"          # rule that decides the case on finish
+    exiting_alert_status: "{{n}}"
+    exiting_alert_sub_status: "{{n}}"
+    finish_button_mode: "{{1_or_2}}"               # 1=finish, 2=move-to-next
+    finish_action_confirmation: "{{0_or_1}}"
+    exclude_user: "{{true|false}}"                 # hide raiser from working it
+    validity: "{{days}}"
+
+# Which role works each queue.
+queue_roles:
+  - { queue: "{{queue_name}}", role: "{{business_role}}" }
+
+# -----------------------------------------------------------------------------
+# SHAPE ONLY — no queue name, role or rule name here is a default. A post-scan
+# chain for one case_type usually looks like:
+#   "{{review_queue}}"    finish_button_mode 2, next_queue "{{decision_queue}}",
+#                         exclude_user true so the raiser cannot self-review
+#                         -> worked by role "{{reviewer_role}}"
+#   "{{decision_queue}}"  terminal: finish_button_mode 1 and exit_rule
+#                         "{{decision_rule}}", the rule that accepts or blocks
+#                         -> worked by role "{{decider_role}}"
+# How many queues, their names, their roles and which rule decides all come from
+# the SFD.
+# -----------------------------------------------------------------------------
+
+# CSVs the queues-agent emits for inject-queues.py:
+#   09-queues.csv       name,description,case_type,type,next_queue,exit_rule,expiration_rule,
+#     exiting_alert_status,exiting_alert_sub_status,finish_button_mode,
+#     finish_action_confirmation,exclude_user,user_can_move_to_any_queue,
+#     user_can_choose_any_sub_status,validity
+#   10-queue-roles.csv  queue,role[,case_type]
+
+db_mapping:
+  queues_table: batch_queues
+  queue_roles_table: batch_queue_in_roles
+  columns:
+    name: name
+    case_type: case_type
+    next_queue: next_queue
+    exit_rule: exit_rule        # rules.id (resolved from rule name)

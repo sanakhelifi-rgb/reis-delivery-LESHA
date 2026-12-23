@@ -1,0 +1,21 @@
+metadata:
+  code: IB_MURABAHA_CUMUL
+  version: 1.0.0
+  lot: IB
+  status: DRAFT
+  created_date: '2025-12-19'
+  source: Generated from Investment Banking indicators
+definition:
+  name_fr: Cumul Murabaha élevé
+  description_fr: Cumul des contrats Murabaha supérieur à 1M USD sur 14 jours
+  entity_type: CUSTOMER
+  product_scope: INVESTMENT_BANKING
+thresholds:
+- name: MaxTotalAmount_IB_MURABAHA_CUMUL
+  default_value: 1000000
+  type: AMOUNT
+rule:
+  condition: 'TODO: Implement DSL for IB_MURABAHA_CUMUL'
+alert:
+  severity: HIGH
+  message_template: Cumul des contrats Murabaha supérieur à 1M USD sur 14 jours

@@ -1,0 +1,141 @@
+# REIS version -> Confluence coordinates
+# =============================================================================
+# WHY THIS FILE EXISTS
+#
+# REIS behaviour changes between versions, and Confluence documents each module
+# version in its OWN SPACE. Reading the 5.2 space for a 5.3 install returns
+# confidently wrong answers — same page titles, different behaviour.
+#
+# So: the project declares WHICH version it runs (PROJECT.yaml -> reis.version)
+# and this file says WHERE to read for that version. Agents must resolve their
+# Confluence lookups through here, never by guessing a space key.
+#
+# This file is CLIENT-AGNOSTIC and reusable — it describes Vneuron's Confluence,
+# not any client. Only the chosen version lives in PROJECT.yaml.
+#
+# MAINTENANCE: when Vneuron publishes a new REIS version, add a block here.
+# If a version is missing, agents must FALL BACK to `search_all` (below) and
+# say so in their output — never silently use a neighbouring version.
+# =============================================================================
+
+confluence_base: https://vneuron.atlassian.net/wiki
+
+# -----------------------------------------------------------------------------
+# Version-independent spaces (same regardless of reis.version)
+# -----------------------------------------------------------------------------
+common:
+  config_guide:
+    space: RCG
+    pages:
+      reis_configuration_guide: 894305054
+      about_reis_configuration: 894239124
+    covers: "How Reis is configured — the primary reference for config work"
+
+  rcs_config_guide:
+    space: RSKB
+    pages:
+      rcs_configuration_guide: 828276737
+    covers: "Risk & Compliance Suite front-end/back-end configuration"
+
+  install:
+    space: DDA
+    pages:
+      install_reis_5x_windows: 1234599937
+      install_reis_52_redhat: 1247051798
+    covers: "Installation, environment layout, list paths, install reports"
+
+  goaml:
+    space: goAML
+    pages:
+      goaml_user_guide: 2227831587
+    covers: "goAML reporting module"
+
+  tfs_agent:
+    space: TAIG
+    pages:
+      tfs_webhook_configuration: 2218426398
+      tfs_agent_installation: 2218197738
+    covers: "TFS Agent + webhook wiring"
+
+# -----------------------------------------------------------------------------
+# Per-version module spaces
+# `lang` marks the language of that space; prefer `en` unless the consultant
+# is working in French. Both are authoritative for their version.
+#
+# SHAPE: a module key holds EITHER one {space, page, lang, title} mapping OR a
+# LIST of them when that version is documented in more than one language. Any
+# reader must accept both — treat a bare mapping as a one-element list:
+#     entry = versions[v][module]
+#     for e in (entry if isinstance(entry, list) else [entry]): ...
+# -----------------------------------------------------------------------------
+versions:
+  "5.3":
+    kyc: {space: RK6UG, page: 1465942518, lang: en, title: "Reis™ KYC 5.3 - User Guide"}
+    aml:
+      - {space: UGA5, page: 1290633539, lang: en, title: "Reis™ AML 5.3 - User Guide"}
+      - {space: GUA5, page: 1290305822, lang: fr, title: "Reis™ AML 5.3 - Guide Utilisateur"}
+    tfs: {space: TFS60, page: 1593148541, lang: en, title: "Reis™ TFS 5.3 - User Guide"}
+
+  "5.2":
+    kyc: {space: CBI, page: 1937965666, lang: en, title: "Reis™ KYC 5.2 - User Guide"}
+    aml: {space: RA5UG, page: 1939997355, lang: en, title: "Reis™ AML 5.2 - User guide"}
+    tfs: {space: RTUG, page: 1012859216, lang: en, title: "Reis™ TFS 5.2 - User Guide"}
+
+  "5.0":
+    kyc:
+      - {space: RKYC5, page: 851181882, lang: en, title: "Reis™ KYC 5.0 - User Guide"}
+      - {space: RK5GU, page: 894304460, lang: fr, title: "Reis™ KYC 5.0 - Guide Utilisateur"}
+    aml:
+      - {space: AML5UG, page: 883785791, lang: en, title: "Reis™ AML 5.0 - User Guide"}
+      - {space: GU5AML, page: 893354032, lang: fr, title: "Reis™ AML 5.0 - Guide Utilisateur"}
+
+  "4.x":
+    kyc:
+      - {space: EngRK4UG, page: 565478175, lang: en, title: "Reis™ KYC 4.X - User Guide"}
+      - {space: RK4GU, page: 515245662, lang: fr, title: "Reis™ KYC 4.X - Guide Utilisateur"}
+    aml: {space: RAGU, page: 463733066, lang: fr, title: "Reis™ AML - Guide Utilisateur"}
+
+# -----------------------------------------------------------------------------
+# KNOWN GAP — versions newer than 5.3
+#
+# As of 2026-07-28 Confluence documents up to 5.3; there is NO 6.0 space. But
+# installs already carry Flyway migrations from a `6.0/` script branch (e.g.
+# schema_version 5.22 with script "6.0/V5.22__report_type_enum_value.sql").
+#
+# So an install can be AHEAD of the published documentation. When that happens:
+#   - use the 5.3 spaces as the closest published reference,
+#   - treat the LIVE DATABASE as authoritative for anything they disagree on,
+#   - and say in the output that documentation for this version does not exist yet.
+# Never present 5.3 docs as if they described a newer install.
+# -----------------------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
+# Fallback when reis.version is missing from PROJECT.yaml or absent above.
+# Agents MUST report that they fell back, so a wrong-version answer is never
+# mistaken for an authoritative one.
+# -----------------------------------------------------------------------------
+search_all:
+  spaces: [RCG, RSKB, RK6UG, UGA5, TFS60, CBI, RA5UG, RTUG, DDA]
+  on_use: |
+    State plainly: "PROJECT.yaml has no reis.version (or it is not in
+    reis-versions.yaml), so this answer is not version-scoped — confirm against
+    the installed version before relying on it."
+
+# -----------------------------------------------------------------------------
+# How agents use this
+# -----------------------------------------------------------------------------
+usage: |
+  1. Read reis.version from PROJECT.yaml.
+  2. Look it up under `versions:`; take the entry for the module you configure
+     (kyc / aml / tfs) plus everything under `common:`.
+  3. Pass those space keys as `spaces_filter` to
+     mcp__atlassian__confluence_search, or fetch the page id directly with
+     mcp__atlassian__confluence_get_page.
+  4. Record every page consulted (id + Confluence version number) in the part's
+     _provenance.json, so a later reader can tell whether the config was built
+     against current documentation.
+
+  Confluence describes INTENDED behaviour. The live database is the authority on
+  actual columns, enums and constraints — always cross-check with the
+  delivery-db MCP before generating. Where they disagree, the DB wins and the
+  divergence is reported, never silently resolved.

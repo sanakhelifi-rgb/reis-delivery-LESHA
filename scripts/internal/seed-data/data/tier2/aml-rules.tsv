@@ -1,0 +1,11 @@
+name	description	type	aml_entity_type	score	code
+Large Cash Deposit	Detects single cash deposits exceeding threshold	3	TRANSACTION	70.0	aggregate(query('transaction').from('amountNationalCurrency').where(equal('is_cash', true)).backTo(1, 'MONTHS').sum()) >= #MaxTotalAmount_Esp_CH_D
+Structured Cash Deposits	Detects multiple cash deposits just below reporting threshold within 7 days	3	TRANSACTION	80.0	and(aggregate(query('transaction').from('amountNationalCurrency').where(equal('is_cash', true)).backTo(7, 'DAYS').count()) >= #MinCount_Structuring, aggregate(query('transaction').from('amountNationalCurrency').where(equal('is_cash', true)).backTo(7, 'DAYS').sum()) >= #MaxTotalAmount_Structuring)
+Rapid Fund Movement	Detects large credit followed by rapid debit within 7 days	3	TRANSACTION	75.0	and(aggregate(query('transaction').from('amountNationalCurrency').where(equal('operationDirection', 'C')).backTo(7, 'DAYS').sum()) >= #MaxTotalAmount_Rapid, aggregate(query('transaction').from('amountNationalCurrency').where(equal('operationDirection', 'D')).backTo(7, 'DAYS').sum()) >= #MaxTotalAmount_Rapid)
+International Transfer High Risk	Detects transfers to/from high-risk countries	3	TRANSACTION	65.0	and(different('counterpartyCountry', customer.nationality), getRiskEntityValue('pays', 'counterpartyCountry') >= 60)
+Amount Exceeds Profile	Single transaction exceeds customer maximum historical amount	3	TRANSACTION	55.0	transaction.amountNationalCurrency > customer.maximum_credit_transaction_amount * 3
+PEP Customer Rule	Flag customers identified as PEP for enhanced due diligence	0		0.0	customer.is_pep == true
+High Risk Workflow	Start enhanced workflow for high-risk customers	0		0.0	customer.risk_value >= 67
+Retail Individual	Classify individual customers as retail segment	5		0.0	customer.customer_type == 0 and customer.risk_value < 50
+Corporate Customer	Classify corporate customers	5		0.0	customer.customer_type == 1
+High Risk Segment	Classify high-risk customers for enhanced monitoring	5		0.0	customer.risk_value >= 67

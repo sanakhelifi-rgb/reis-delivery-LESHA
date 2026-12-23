@@ -1,0 +1,1323 @@
+# reis-config — plugin wiring spine
+# =============================================================================
+# THIS FILE IS THE SINGLE SOURCE OF WIRING.
+#
+# Commands, agents, the validator and /config:status all read their part
+# definitions from here. If a part moves, changes its CSV headers, or gains a
+# dependency, change it HERE — do not duplicate the fact into an agent or a
+# command file.
+#
+# PIPELINE (no matter the client, no matter the module):
+#
+#   client spec .xlsx
+#        │  /to-sfd-template  (separate skill, upstream of this plugin)
+#        ▼
+#   Olfa SFD .xlsx  ──qcheck clean──►  THE SOURCE OF TRUTH
+#        │
+#        │  /config:<part>   one part at a time, in `order`
+#        ▼
+#   CSV / FormIO JSON / JRXML   under modules/{module}/generated/{CLIENT}/
+#        │
+#        │  scripts/inject-<part>.py   (--dry-run first, always)
+#        ▼
+#   REIS database
+#
+# There is NO YAML intermediate. The SFD is already structured; nothing
+# re-parses it except scripts/sfd_read.py.
+# =============================================================================
+
+plugin:
+  name: reis-config
+  version: "2.0.0"
+  description: |
+    Configure a REIS installation from an Olfa SFD, one part at a time, with
+    supervision and verification at every step. Client-agnostic: no client
+    value lives in this plugin — values come from the SFD and land in the
+    generated artifacts.
+  supersedes: |
+    v1.x generated per-domain YAML and 01..06_*.sql applied with psql. Both are
+    gone, and so are the files — removed 2026-07-30. `removed_with_v1:` at the
+    bottom of this file records what existed and what replaced each item, so an
+    old run remains readable. Nothing routes there.
+
+# -----------------------------------------------------------------------------
+# Where things live. {module} and {CLIENT} are RESOLVED, never typed by hand:
+#   module  <- the module being configured (kyc | tm | ts)
+#   CLIENT  <- PROJECT.yaml project.short_code (see project_context.reads below
+#              for the fallback chain, which is reported, never silent)
+# A client name must never be hardcoded anywhere in this plugin.
+# -----------------------------------------------------------------------------
+paths:
+  generated:  "modules/{module}/generated/{CLIENT}"
+  csv:        "modules/{module}/generated/{CLIENT}/csv"
+  forms:      "modules/{module}/generated/{CLIENT}/forms"
+  reports:    "modules/{module}/generated/{CLIENT}/reports"
+  workflows:  "modules/{module}/generated/{CLIENT}/workflows"
+  status:     "modules/{module}/generated/{CLIENT}/.config-status.json"
+  provenance: "modules/{module}/generated/{CLIENT}/_provenance.{part}.json"
+  scripts:    ".claude/plugins/reis-config/scripts"
+
+# -----------------------------------------------------------------------------
+# MODULE SCOPE — read this before running anything on a non-KYC module.
+#
+# The paths, settings and lifecycle are module-parameterised, which makes this
+# plugin LOOK module-agnostic. It is not, yet: all 8 parts read KYC sheets and
+# carry KYC-CONFIG WBS codes. On a TM or TFS delivery there are ZERO runnable
+# parts — the commands exist and the sheets they name are not in that SFD.
+#
+# So a consultant on an AML-only engagement must be TOLD that, not left to
+# discover it when a part reads an empty sheet and generates nothing.
+# -----------------------------------------------------------------------------
+module_scope:
+  implemented: [kyc]
+  partially_implemented:
+    tm:
+      parts: [aml-roles, aml-segments, aml-indicators, aml-queues, aml-reports]  # see parts_tm
+      note: |
+        AML is being built part by part. ONLY the parts listed here exist; every
+        other /config:<part> command still reads KYC sheets and will find nothing
+        in an AML SFD. Check parts_tm before telling a consultant a part is
+        available.
+  parameterised_but_not_implemented: [ts]
+  precheck: |
+    Every part's Step 0 resolves the module from PROJECT.yaml and STOPS with a
+    plain message if the module has no implementation for that part — `implemented`
+    for KYC, `partially_implemented.<module>.parts` otherwise. Not a warning: the
+    part cannot do anything useful, and generating an empty artifact is worse than
+    refusing.
+  what_reuse_actually_looks_like: |
+    aml-roles is the worked example, and it turned out SMALLER than expected:
+    the parser, emitter and injector were all reusable unchanged, because the
+    roles sheet has the same SHAPE in both templates and the injector resolves
+    everything by name. What was NOT reusable was the AGENT — the KYC one names
+    KYC personas and the 10.x sheets, and AML carries a decision KYC does not.
+    Expect the opposite balance for indicators, thresholds and segments: those
+    have no KYC counterpart and need their own parser, emitter and injector.
+  what_adding_a_module_takes: |
+    Not a rename. Per part: its sheets in that module's SFD, the live tables for
+    that module, an emitter slice, an injector, an agent with real probes, and a
+    command. AML also needs the DSL grammar, which is a DIFFERENT LANGUAGE from
+    KYC rules (SpEL aggregate/query/backTo vs the French `si ... alors ...`) —
+    see discovery.intel_sources.reis_aml. Reuse the LIFECYCLE, not the parts.
+  do_not: |
+    Do not make a KYC part "work" for tm/ts by renaming sheets. The parts encode
+    KYC semantics (risk entities bound to customer form fields, EER decision
+    levels, post-scan queues). A part pointed at an AML sheet would inject
+    perfectly and mean nothing — the exact failure this plugin exists to prevent.
+
+project_context:
+  file: PROJECT.yaml
+  reads:
+    # short_code names the generated-artifact folder and MUST be stable — if it
+    # changes once artifacts exist, a second folder appears and the config splits.
+    # Fallbacks (project.code, then a slug of project.name) are reported as
+    # fallbacks, never used silently: `code` is an engagement reference, and a
+    # slugged name gives the bank's full legal name where the delivery used a
+    # short form of it — two folders, one split configuration.
+    client:            project.short_code   # fallback: project.code -> slug(project.name)
+    modules_enabled:   modules.*.enabled
+    reis_version:      reis.version
+    db_schema_version: reis.db_schema_version
+  version_map: config/reis-versions.yaml
+
+# -----------------------------------------------------------------------------
+# Cross-part tooling — what no single part can see
+# -----------------------------------------------------------------------------
+cross_part:
+  command: commands/config-status.md
+  agent: agents/validator-agent.yaml
+  script: scripts/config_check.py
+  subcommands:
+    status:   "what is generated / injected per part, plus provenance"
+    validate: "artifact headers against this spine + the invariants below"
+    drift: |
+      Every artifact that declares `verify` against the live install: rows that
+      never landed, values that differ, and THE SECOND HALF of each two-step part
+      (a form not published, a workflow not deployed, a rule not compiled).
+      Generic by design — a part gets drift detection by declaring `verify`, not
+      by someone writing another script. Needs DATABASE_URL.
+    mapping: |
+      schemas/db_mapping.yaml against the live schema. The cache is only useful
+      if divergence is detectable; nothing checked it automatically before, and
+      it has been wrong and shipped. Also reports tables a part writes that the
+      cache does not describe at all.
+  regression_check:
+    script: tests/check_plugin.py
+    what: |
+      The plugin checking ITSELF: no database, no client, no SFD required. Every
+      invariant here was broken by an ordinary edit at some point — a README
+      listing 7 of 8 commands, two gap lists contradicting each other, three
+      files describing one CSV header three ways, client names accumulating in
+      agents that warn against hardcoding. Run it after editing the plugin.
+      `--sfd <path>` adds the reader/emitter smoke test when an SFD is at hand.
+  options:
+    --check-db:   "also run the checks needing the live install (DATABASE_URL)"
+    --generated:  "check another artifact folder (validate a regression run)"
+  run_when:
+    - "after any /config:<part> — to confirm it did not break an earlier part"
+    - "before a review gate — as the evidence the configuration is coherent"
+    - "after a platform upgrade — reis.version moved, so the schema may have too"
+    - "after editing THE PLUGIN — tests/check_plugin.py, not the config checks"
+
+# -----------------------------------------------------------------------------
+# Grounding — mandatory for every part before it generates anything.
+# See skills/config-generation.md for the full doctrine.
+# -----------------------------------------------------------------------------
+grounding:
+  order:
+    - "delivery-db MCP: get_table_schema + get_foreign_keys on this part's `tables`"
+    - "atlassian MCP: confluence_search on this part's `confluence_topics`,
+       spaces_filter resolved from reis.version via config/reis-versions.yaml"
+    - "only then: .claude/knowledge/ and templates/ — as FORMAT anchors only"
+  on_divergence: |
+    If the live DB disagrees with schemas/db_mapping.yaml, STOP. Report the
+    difference and propose the db_mapping.yaml correction. Never generate
+    against an assumption.
+  record: "every part writes _provenance.{part}.json — see paths.provenance"
+
+# -----------------------------------------------------------------------------
+# DISCOVERY — the step between grounding and generating
+# -----------------------------------------------------------------------------
+# Getting the ARTIFACT right is the whole job: injection is mechanical and every
+# injector's dry run resolves its references. The real risk is the other
+# direction — A WRONG ARTIFACT INJECTS PERFECTLY. It validates, injects, shows up
+# in the UI, and does nothing. REIS reports none of those failures.
+# So every part interrogates the install and the consultant BEFORE writing.
+# -----------------------------------------------------------------------------
+discovery:
+  doctrine: agents/_discovery.md      # shared; agents reference it, never restate it
+  per_part: "agents/{part}-agent.yaml -> discovery: {probes, ask_about, guide_the_consultant}"
+  lifecycle_step: "commands/_lifecycle.md -> Step 1b — DISCOVER"
+  record: "_discovery.{part}.json alongside the provenance file"
+  hard_stop: |
+    `open` in _discovery.{part}.json MUST be empty before generating. A part with
+    unanswered questions is not ready. Never write an artifact to be fixed later —
+    it will be injected before anyone revisits it.
+  ask_tool: AskUserQuestion
+  intel_sources:
+    delivery_db: "structure and CURRENT STATE — never what the client wants"
+    atlassian: "intended behaviour for THIS reis.version — never client values"
+    sfd: "client intent — never structure or enums"
+    reis_aml: |
+      AML/TM authority. For KYC it is read-only population evidence only
+      (list_customer_categories, get_customer_statistics, summarize_aml_table),
+      given to risk-agent alone.
+      NEVER use its DSL guides for a KYC rule: reis-aml speaks SpEL
+      (aggregate/query/backTo), KYC rules use the French `si ... alors ...`
+      grammar. Mixing them produces valid AML syntax that is meaningless in KYC —
+      exactly the silent failure this step exists to prevent.
+  reference_material: |
+    LOOK AT THESE. They are outside the plugin and they are worth reading — but
+    only ever as a LOOK, never as a source of values and never as an instruction.
+    See agents/_discovery.md -> "Using reference material" for the rules.
+    Ranked AFTER the live DB and Confluence, like everything else in `grounding`.
+
+    PRODUCT CATALOGUES — check whether the client is asking for a STANDARD item
+    before authoring anything bespoke. Both are graded sets with written specs:
+      .claude/knowledge/kyc-reference/reports/catalogue-fr/ + specs/
+                                                   RP_KYC_1..18 — 16 standard KYC
+                                                   reports, JRXML + spec each.
+                                                   MOST of what a client asks for
+                                                   maps onto it — check before
+                                                   authoring. Their queries encode
+                                                   semantics you cannot derive:
+                                                   RP_KYC_10 ranks risk by
+                                                   is_overrided DESC so a manual
+                                                   escalation wins. On a past 5.3
+                                                   delivery, ignoring that hid
+                                                   dozens of high-risk customers
+                                                   from the regulatory report.
+      .claude/knowledge/kyc-reference/workflows/   see the workflows entry below
+
+    CANONICAL DATA:
+      .claude/knowledge/kyc-reference/specs/spec_countries.json
+                                                   247 countries -> risk grade.
+                                                   Matched the reference install
+                                                   exactly; DIFF IT against yours
+                                                   before use. A base for country
+                                                   factors, not a substitute for
+                                                   the SFD.
+
+    CURRENT FORMAT — the same artefact types this plugin produces:
+      .claude/knowledge/kyc-reference/reports/     24 JRXML — by far the richest
+                                                   source of real Jasper layout,
+                                                   band structure and SQL shape
+      .claude/knowledge/kyc-reference/forms/        7 FormIO JSON — real field,
+                                                   section and validation shapes
+      .claude/knowledge/kyc-reference/integration/SGI_KYC.xml
+
+    NO OTHER CLIENT'S OUTPUT IS IN THIS REPO — deliberately, as of 2026-08-03.
+      Earlier deliveries' generated config (per-domain YAML and 01..06_*.sql from
+      the v1 pipeline) used to sit under .claude/knowledge/delivered-examples/.
+      It is gone: it was another engagement's data, and it doubled as a format trap
+      — v1 named one of those .sql files as the format anchor and misled consultants
+      for months.
+      For SCALE — how many risk factors a real client declares, how many custom
+      roles, how many reports ship — query THIS install. That is real data, current,
+      and legitimately comparable. Recover the old examples from git history only if
+      you have a specific reason.
+
+    DOCUMENTATION, NOT ARTEFACTS:
+      .claude/knowledge/kyc-reference/workflows/   VNEURON'S PRODUCT CATALOGUE of
+                                                   standard KYC workflows — 19 .docx,
+                                                   each giving one pattern's tasks,
+                                                   forms, roles and mail templates,
+                                                   graded by decision levels:
+                                                   EER_1/2/3/5, INIT_1/2,
+                                                   PVAL_0..4, PVER_0..4, RECRT_1..3.
+                                                   ASK WHICH PATTERN FITS before
+                                                   authoring anything bespoke —
+                                                   the pattern is a PER-INSTALL
+                                                   fact, so read it off the live
+                                                   workflows_def rows and the
+                                                   install's decision forms rather
+                                                   than assuming. A two-decision-
+                                                   level EER (e.g. WF_KYC_EER_2)
+                                                   is the common shape, not a
+                                                   default. Contains no BPMN XML;
+                                                   for structure read the live
+                                                   workflows_def rows.
+      .claude/knowledge/kyc-reference/business-rules/kyc-business-rules.md
+                                                   THE BEST REFERENCE FOR RULES —
+                                                   ~66 documented variables,
+                                                   functions and actions with their
+                                                   arguments, plus worked examples.
+                                                   Synced from Confluence UGK5,
+                                                   which is NOT a space this
+                                                   version map knows (5.3 -> RK6UG),
+                                                   and it omits names this install
+                                                   uses (<a client action>, <decision workflow key>,
+                                                   has_matches, isWS). Candidate
+                                                   vocabulary, not authority.
+      .claude/knowledge/{tm,ts}-reference/          AML / TFS, out of scope for KYC
+      .claude/knowledge/api-reference/              REIS RCS OpenAPI v4.1.1 — 81
+                                                   paths, integration-facing
+                                                   (search, customers, onboarding,
+                                                   tfs). Note v4.1.1 against a 5.3
+                                                   install, and it documents NEITHER
+                                                   /lov/fetch/ nor
+                                                   /risk-value-items/ — the form
+                                                   select endpoints are not in it.
+      .claude/knowledge/regulatory-sources/         the CLIENT's own AML/KYC policy
+                                                   PDFs. Confidential source
+                                                   material for the risk model —
+                                                   never quote or copy into an
+                                                   artifact.
+
+    CARRIES WRONG ENUMS — DO NOT TRUST ITS VALUE TABLES:
+      .claude/knowledge/db-reference/database-schema.md
+        Useful for the ER overview and table purposes. But verified 2026-07-30
+        against the live install, two of its enums are WRONG and they are the two
+        that matter most:
+          forms.entity_type  it says "0=Customer, 1=Alert"   -> actually
+                             0=non-customer, 1=individual, 2=organization
+          roles.type         it says "'Default','Composite'" -> actually
+                             'Default' and 'Custom'; there is no 'Composite'
+        That makes THREE conflicting versions of forms.entity_type in this repo
+        (v1 plugin said 0=PP/1=PM, this says 0=Customer/1=Alert, the install says
+        something else again). Take structure from it if you like; take enum
+        values only from get_table_schema and the live rows.
+
+  divergence_is_the_consultants_call: |
+    SFD vs install disagreements are genuinely ambiguous: the SFD may be
+    incomplete, or the install may hold something to retire. ASK. Never silently
+    prefer either side, and never delete or disable anything on your own
+    initiative.
+
+# -----------------------------------------------------------------------------
+# THE PARTS
+# `order` is dependency order. A part may not run before everything in
+# `depends_on` is present IN THE DATABASE (verified by query, not by status file).
+# -----------------------------------------------------------------------------
+parts:
+
+  - id: risk
+    order: 1
+    label: "Risk model — levels, entities, values"
+    command: commands/config-risk.md
+    agent: agents/risk-agent.yaml
+    templates: [templates/risk_levels.yaml, templates/risk_entities.yaml, templates/risk_values.yaml]
+    sfd_sheets: ["3.1 RiskLevels", "3.2 RiskEntities", "RSK_Lists"]
+    generator: {mode: script, entry: "sfd_to_csv.py risk"}
+    review:
+      mode: agent
+      must_audit:
+        - "level count == 3.1 row count; entity count == distinct names in 3.2"
+        - "bands contiguous half-open: level[N].end == level[N+1].start"
+        - "every risk_value.risk_level resolves to a declared level"
+        - "every entity name is bound to a form field key (invariant 1)"
+        - "coef read as coefficient, NOT percentage — must not be forced to sum to 100"
+    artifacts:
+      - {file: "csv/01-risk-levels.csv",   header: "name,label,risk_level_start,risk_level_end,risk_level_value,color",
+         verify: {table: risk_level, key: name,
+                  compare: [label, risk_level_start, risk_level_end, risk_level_value, color]}}
+      - {file: "csv/02-risk-entities.csv", header: "name,label,coef,format",
+         verify: {table: risk_entity, key: name, compare: [label, coef, format]}}
+      # 03 declares no `verify`: risk_value has no single natural key (a value is
+      # unique only WITHIN its entity, and `entity` is a name resolved to an FK).
+      # Invariant "risk values resolve" already covers it artifact-side.
+      - {file: "csv/03-risk-values.csv",   header: "name,value,entity,risk_level,risk_entity_type"}
+    injector: "inject-risk.py all {csv}"
+    tables: [risk_level, risk_entity, risk_value]
+    confluence_topics: ["risk scoring", "risk matrix", "risk level", "risk entity"]
+    depends_on: []
+    wbs_task: KYC-CONFIG-02
+
+  - id: lov
+    order: 2
+    label: "Lists of values"
+    command: commands/config-lov.md
+    agent: agents/lov-agent.yaml
+    templates: [templates/lov.yaml]
+    sfd_sheets: ["LOV_Lists", "4.2 KYC_Forms"]
+    generator: {mode: script, entry: "sfd_to_csv.py lov"}
+    review:
+      mode: agent
+      must_audit:
+        - "every tag a form fetches via /lov/fetch/<tag> exists as a tag (invariant 3)"
+        - "for enumerations that are also risk entities, lov.value == risk_value.value (invariant 2)"
+        - "no duplicate value within a tag"
+    artifacts:
+      # presence only: the same `value` may legitimately appear under several tags,
+      # so drift checks that the value EXISTS, not that it is unique.
+      - {file: "csv/04-lov.csv", header: "tag,name,value,translate",
+         verify: {table: lov, key: value}}
+    injector: "inject-lov.py {csv}"
+    tables: [lov_tags, lov, lov_in_tag]
+    confluence_topics: ["list of values", "LOV", "referential"]
+    depends_on: [risk]
+    wbs_task: KYC-CONFIG-06
+
+  - id: roles
+    order: 3
+    label: "Roles and permissions"
+    command: commands/config-roles.md
+    agent: agents/roles-agent.yaml
+    templates: [templates/roles.yaml]
+    sfd_sheets: ["10.1 Roles", "10.2 SectionsAccess"]
+    generator:
+      mode: mixed
+      entry: "sfd_to_csv.py roles"
+      agent_does: "map 10.2 SectionsAccess to the default roles each custom role aggregates"
+    review:
+      mode: agent
+      must_audit:
+        - "only CUSTOM roles are emitted — REIS ships hundreds of Default RCS_*/SUBMENU_*/TECHNICAL_*; never recreate them"
+        - "every composite child_role resolves by name to a role in the target install (invariant 6)"
+        - "roles are injected before composites"
+    artifacts:
+      - {file: "csv/05-roles.csv",           header: "name,type,technical,data_admin,home_page,priorite,application_type",
+         verify: {table: roles, key: name,
+                  compare: [type, technical, data_admin, home_page, priorite, application_type]}}
+      # 06 / 07 are link tables keyed by two resolved names — invariant 6 covers them.
+      # 06 is AGENT-AUTHORED: sfd_to_csv.py deliberately does not emit it, because
+      # deciding which REIS Default roles a custom role aggregates is judgement, not
+      # transcription (see emit_roles, which warns about exactly this). Declaring it
+      # script-generated made /config:status report roles as `partial` forever.
+      - {file: "csv/06-role-composites.csv", header: "composite,child_role", authored_by: agent}
+      - {file: "csv/07-role-denied.csv",     header: "role,denied_role", optional: true, authored_by: agent}
+    injector: "inject-roles.py all {csv}"
+    tables: [roles, composite_roles, denied_roles]
+    confluence_topics: ["roles", "permissions", "habilitations", "access rights"]
+    depends_on: []
+    wbs_task: KYC-CONFIG-09
+
+  - id: forms
+    order: 4
+    label: "Customer forms and calculated-value bindings"
+    command: commands/config-forms.md
+    agent: agents/forms-agent.yaml
+    templates: [templates/forms.yaml]
+    sfd_sheets: ["4.2 KYC_Forms", "4.3 CustomerFieldMapping", "5.2 WF_EER_Forms",
+                 "6.3 WF_Scan_Forms", "7.4 WF_Recertification_Forms", "9.3 Report_Forms"]
+    generator:
+      mode: mixed
+      entry: "sfd_to_csv.py forms"        # the two manifests
+      agent_does: "author the FormIO JSON, one file per manifest `file`"
+    review:
+      mode: agent
+      must_audit:
+        - "entity_type is 0=non-customer, 1=individual, 2=organization — NOT the old 0=PP/1=PM"
+        - "REACHABILITY: every scored field is either a real `customers` column or has a
+           calculated_form_value row for that form — otherwise it silently scores nothing
+           and REIS raises no error (invariant 1)"
+        - "form `code` is the upsert key: a code differing from an existing form CREATES a
+           duplicate. Diff against SELECT code FROM forms and stop on a same-purpose clash."
+        - "content and jsonbcontent both populated with the same JSON; status = 1"
+        - "fetching selects have dataSrc=url + valueProperty; template only for /lov/fetch/"
+        - "forms declared in 4.2 but never built are reported as a coverage gap"
+    artifacts:
+      - {file: "forms/*.formio.json", authored_by: agent}
+      - {file: "forms/forms-manifest.csv",         header: "file,code,name,entity_type,type",
+         verify: {table: forms, key: code, compare: [name, entity_type, type],
+                  published_via: {table: form_def, fk: form_id,
+                                  note: "a form with no form_def row is INJECTED BUT NOT PUBLISHED"}}}
+      - {file: "forms/form-calculated-values.csv", header: "form_code,name,calculated_value,priority"}
+    injector: "inject-forms.py all {generated}"
+    tables: [forms, calculated_form_value, customers]
+    confluence_topics: ["customer form", "form builder", "formio", "customer card"]
+    depends_on: [risk, lov]
+    wbs_task: KYC-CONFIG-06
+    notes: |
+      Publishing forms -> form_def (the runtime copy) is a SEPARATE REIS action,
+      not part of injection. Say so at the verify step.
+      `customers` is in `tables` for grounding only — this part never writes it,
+      but its real column list is what makes the reachability check possible.
+
+  - id: workflows
+    order: 5
+    label: "Decision workflow (BPMN) and recertification frequencies"
+    command: commands/config-workflows.md
+    agent: agents/workflows-agent.yaml
+    templates: [templates/workflows.yaml]
+    sfd_sheets: ["5.1 WF_EER", "6.2 WF_Scan", "7.3 WF_Recertification",
+                 "5.3 Mail_Templates", "7.1 Recertification"]
+    generator:
+      mode: mixed
+      entry: "sfd_to_csv.py workflows"
+      agent_does: "author the BPMN 2.0 process definitions"
+    review:
+      mode: agent
+      must_audit:
+        - "candidateGroups reference roles that exist (part `roles` already injected)"
+        - "task forms referenced by the BPMN exist (part `forms` already injected)"
+        - "recertification frequencies map to declared risk levels"
+    artifacts:
+      # `deployed_via` is what makes step 2 of the two-step deploy CHECKABLE: the
+      # BPMN <process id> must appear as a deployed Activiti definition, or the row
+      # in workflows_def is a stored definition the engine has never run.
+      - {file: "workflows/*.bpmn20.xml", authored_by: agent,
+         verify: {table: workflows_def, key: name,
+                  deployed_via: {table: act_re_procdef, key_column: key_,
+                                 tenant_column: tenant_id_,
+                                 process_id_from: "the BPMN <process id=...>, not the file name",
+                                 note: "no act_re_procdef row = INJECTED BUT NEVER DEPLOYED"}}}
+      - {file: "csv/08-recertification.csv",
+         header: "name,description,first_recertification,first_recertification_unit,periodic_recertification,periodic_recertification_unit,reconciliation_time,reconciliation_time_unit,client_type,is_constant,risk_level",
+         verify: {table: recertification_frequency, key: name,
+                  compare: [first_recertification, first_recertification_unit,
+                            periodic_recertification, periodic_recertification_unit,
+                            reconciliation_time, reconciliation_time_unit, client_type]}}
+    injector: "inject-workflows.py all {generated}"
+    tables: [workflows_def, recertification_frequency, recertification_frequency_risk_levels]
+    two_step_deploy:
+      step_1_inject: |
+        inject-workflows.py APPENDS the BPMN to workflows_def as a NEW ROW named
+        WF_<process>_<YYYY-MM-DD>_<HH:MM:SS>, keyed on the <process id> read from
+        the file (NOT the file name). Recertification frequencies inject in the
+        same run. It never rewrites an existing row.
+      step_2_deploy: |
+        The consultant DEPLOYS the workflow through the REIS engine so Activiti
+        picks it up. Until then the row is the definition and running instances
+        keep using the previously deployed version.
+      tenants: |
+        tenancy_id = THE MODULE BEING CONFIGURED: kyc -> 'kyc', tm -> 'aml',
+        ts -> 'tfs'. NOT 'public' — this file said 'public' for a long time and
+        was wrong (corrected 2026-07-29 against the live install).
+      versions: |
+        Every save is a new row and THE LATEST ROW IS THE WORKING DEFINITION —
+        always. Older rows are history; never read one and compare against it.
+        And never compare BPMN by SIZE: the deployed process is usually hand-built
+        in the REIS editor while the generated file comes from the SFD, so the
+        structures differ for reasons unrelated to correctness.
+    confluence_topics: ["workflow", "process", "recertification", "activiti"]
+    depends_on: [roles, forms]
+    wbs_task: KYC-CONFIG-03
+
+  - id: rules
+    order: 6
+    label: "Business, scan and queue rules"
+    command: commands/config-rules.md
+    agent: agents/rules-agent.yaml
+    templates: []
+    sfd_sheets: ["3.3 BusinessRules", "2.6 QueueRules"]
+    generator:
+      mode: mixed
+      entry: "sfd_to_csv.py rules"        # the specifications, family-tagged
+      agent_does: "draft the DSL formula (`code`) for each rule"
+    review:
+      mode: agent
+      must_audit:
+        - "FAMILY is correct: business=0, scan_during=11, scan_post=12, queue=13. A rule
+           filed under the wrong family NEVER FIRES and nothing reports it."
+        - "every variable name is spelled exactly as the workflow/form that SETS it —
+           `<name>_decision` vs `<name>__decision` parsed, deployed and never fired"
+        - "every action is valid for that family (move_to() is queue-rules only)"
+        - "every queue / risk level / workflow key named by a formula exists"
+        - "rule names unique (other config resolves by name); priorities unique within a family"
+        - "near-duplicate conditions reported as a pair — one of them is usually dead"
+        - "ANY ambiguity is put to the consultant, never guessed: an unnamed business rule, a
+           blank family, a variable that cannot be verified. A rule in the wrong family or with
+           the wrong variable fails SILENTLY."
+        - "after injecting, `verify` shows which rules still await compilation in REIS — the
+           part is not complete while any remain"
+    artifacts:
+      # presence only, plus the compilation check: `family`->`type` and
+      # `priority`->`rule_priority` are translations, and `code` legitimately
+      # differs once REIS has compiled and the consultant has edited in the editor.
+      - {file: "csv/11-rules.csv",
+         header: "name,family,type,priority,score,condition,action,code",
+         verify: {table: rules, key: name,
+                  compiled_via: {table: branch_version, fk: object_id,
+                                 note: "no branch_version row = SEEDED BUT NEVER COMPILED, so it cannot fire"}}}
+    injector: "inject-rules.py all {csv}"
+    tables: [rules, branch_version]
+    confluence_topics: ["business rule", "queue rule", "scan rule", "rule editor", "baseline"]
+    depends_on: [risk, workflows]
+    wbs_task: KYC-CONFIG-02
+    two_step_deploy:
+      step_1_inject: |
+        inject-rules.py seeds the row (name, code, type, priority, score) as
+        status=DRAFT, is_enabled=false, with parsed_rule and branch_id NULL.
+      step_2_compile: |
+        The consultant opens the rule in the REIS editor FOR ITS FAMILY and saves.
+        REIS compiles the formula into `parsed_rule` and creates a baseline in
+        `branch_version`; it is then deployed and enabled.
+      why_seeded_disabled: |
+        An enabled rule with no compiled form is one the engine is asked to run
+        and cannot. DRAFT + disabled makes the pending work visible instead of
+        producing a live rule that silently does nothing.
+      never_overwrite_compiled: |
+        Changing `code` on an already-compiled rule would leave the engine running
+        the OLD parsed_rule while the UI shows the NEW text — a divergence nothing
+        reports. Those are skipped unless --force, which also clears parsed_rule
+        so stale bytecode cannot run.
+    notes: |
+      Runs BEFORE queues: batch_queues.exit_rule is a hard FK into rules. The
+      reverse link (a rule's move_to("<queue>")) is by name and resolved at run
+      time, so it does not force the opposite order.
+      GAP: 3.3 BusinessRules has no `Nom` column, so business rules arrive unnamed.
+      REIS requires a name and other config resolves rules by name, so they cannot
+      be reconciled against the install by name.
+      DO NOT ADD THE COLUMN: it was tried on 2026-07-28 and qcheck REJECTS it —
+        C2:RegleForçage  "Partiel — Structure conforme. Colonnes supplémentaires : ['Nom']."
+        verdict Bloquant, score 26/27.
+      The checker's contract for 3.3 forbids extra columns, so this can only be
+      fixed in Olfa's template itself. Until then rules-agent proposes a name per
+      business rule and confirms it against the live `rules` table.
+
+  - id: queues
+    order: 7
+    label: "Post-scan alert queues and routing"
+    command: commands/config-queues.md
+    agent: agents/queues-agent.yaml
+    templates: [templates/queues.yaml]
+    sfd_sheets: ["2.5 Queues", "2.6 QueueRules"]
+    generator: {mode: script, entry: "sfd_to_csv.py queues"}
+    review:
+      mode: agent
+      must_audit:
+        - "next_queue resolves by name to another queue in the same case_type (invariant 5)"
+        - "exit_rule resolves to an existing rules.id, or is explicitly empty"
+        - "every queue role exists (part `roles` already injected)"
+        - "the REIS-seeded Default queue per case_type is not recreated"
+    artifacts:
+      # `exit_rule` is deliberately NOT compared: the CSV holds a rule NAME and the
+      # column holds the resolved rules.id. Invariant 5 checks that resolution.
+      - {file: "csv/09-queues.csv",
+         header: "name,description,case_type,type,next_queue,exit_rule,expiration_rule,exiting_alert_status,exiting_alert_sub_status,finish_button_mode,finish_action_confirmation,exclude_user,user_can_move_to_any_queue,user_can_choose_any_sub_status,validity",
+         verify: {table: batch_queues, key: name,
+                  compare: [case_type, type, next_queue, exiting_alert_status,
+                            exiting_alert_sub_status, finish_button_mode, validity]}}
+      - {file: "csv/10-queue-roles.csv", header: "queue,role"}   # link table — invariant 5 covers it
+    injector: "inject-queues.py all {csv}"
+    tables: [batch_queues, batch_queue_in_roles]
+    confluence_topics: ["queue", "alert routing", "case management", "balayage", "scan"]
+    depends_on: [roles, rules]
+    wbs_task: KYC-CONFIG-08
+    notes: "The 2.5/2.6 sheets come through with raw French headers — the generator maps them."
+
+  - id: reports
+    order: 8
+    label: "Jasper reports"
+    command: commands/config-reports.md
+    agent: agents/reports-agent.yaml
+    templates: [templates/jasper]
+    sfd_sheets: ["9.1 Reports", "9.2 Report_Fields"]
+    generator:
+      mode: mixed
+      entry: "sfd_to_csv.py reports"       # the manifest
+      agent_does: "author the JRXML, one per manifest `file`"
+    review:
+      mode: agent
+      must_audit:
+        - "report SQL references only tables that exist — verify each against the live DB"
+        - "no invented tables (there is no customer_relations / relation_type / watchlist / search_history)"
+        - "each query EXECUTES (LIMIT 1) — one that compiles but throws at run time looks configured"
+        - "JRXML is well-formed and compiles"
+        - "date-filtered reports name an input form via form_code; snapshot reports leave it blank"
+        - "report names are unique — `report` is upserted BY NAME, so a duplicate overwrites"
+    artifacts:
+      - {file: "reports/*.jrxml", authored_by: agent}
+      # `roles` decides WHO CAN SEE the report — a manifest without it cannot
+      # recreate an install's visibility, and every report lands ungranted, i.e.
+      # invisible to everyone. `form_code` (not a literal form_id) keeps the input
+      # form resolvable on any install.
+      - {file: "reports/reports-manifest.csv", header: "file,name,type,form_code,roles",
+         verify: {table: report, key: name, compare: [type]}}
+    injector: "inject-reports.py {reports}"
+    tables: [report, report_in_roles]
+    confluence_topics: ["report", "jasper", "reporting", "edition"]
+    depends_on: [risk, forms]
+    wbs_task: KYC-CONFIG-07
+    notes: |
+      JRXML is stored as a POSTGRES LARGE OBJECT: report.binary_content holds an
+      oid, not text. inject-reports.py creates a new LO, repoints binary_content
+      and unlinks the old one.
+      The manifest names the input form by `form_code`, resolved per install — a
+      literal form_id is not portable (<date-range input form code> is id 13 on one database
+      and could be anything on the next). A legacy form_id column still works but
+      warns.
+      STORING THE SOURCE IS THE COMPLETE OPERATION. REIS compiles the JRXML at
+      run time, so there is no .jrxml -> .jasper step to add. This file used to
+      call that a gap; it never was.
+      report_in_roles IS written, and the dry run names every report that would
+      land with NO roles — such a report injects cleanly and is then invisible to
+      every user, which REIS does not warn about. Roles come from 10.2.
+
+# -----------------------------------------------------------------------------
+# AML / TM parts.
+#
+# SEPARATE LIST, not extra entries in `parts`. config_check.py iterates `parts`
+# to report KYC configuration status; folding AML entries into it would make
+# every KYC delivery report itself as incomplete.
+#
+# A part appears here only once it has: its sheets in the AML SFD, a parser, an
+# emitter slice, an injector, an agent with real probes, and a command. Listing
+# one before that is how a consultant ends up running a command that silently
+# emits nothing.
+# -----------------------------------------------------------------------------
+parts_tm:
+  - id: aml-roles
+    order: 1
+    module: tm
+    label: "AML roles and permissions"
+    command: commands/config-aml-roles.md
+    agent: agents/aml-roles-agent.yaml
+    # The PLATFORM layer for this part, generated from the traps register.
+    # The agent holds the METHOD; this holds what REIS does. Different axes,
+    # so neither repeats the other and neither can drift from the other.
+    skill: skills/aml-roles.md
+    # Platform traps governing this part — see schemas/platform-traps.yaml.
+    # READ THE PROVENANCE: `observed-elsewhere` means measured on ANOTHER
+    # 5.3.0 install and NOT verified here, so it is a thing to check, never
+    # a thing to assert to a client.
+    traps: [AML-14, AML-19, AML-30]
+    sfd_sheets: ["8.1 Roles", "8.2 SectionsAccess"]
+    generator:
+      mode: mixed
+      entry: "sfd_to_csv.py roles --module tm"
+      agent_does: "map 8.2 SectionsAccess to the AML default roles each custom role aggregates"
+    review:
+      mode: agent
+      must_audit:
+        - "only CUSTOM roles are emitted — never recreate a Default RCS_*/SUBMENU_*/TECHNICAL_*"
+        - "every composite child_role resolves by name to a role in the target install (invariant 6)"
+        - "AML sections aggregate AML defaults (AgentAML, AnalystAML, SUBMENU_*_AML, RCS_Aml*) — a KYC persona on an AML role is a silent over-grant"
+        - "every role named in 5.1 WF_AML, 5.4 Queues and 6.1 Reports exists in 8.1"
+        - "reuse-vs-separate decided and recorded BEFORE generating, when the install already holds custom roles for the same people"
+    artifacts:
+      - {file: "csv/05-roles.csv",           header: "name,type,technical,data_admin,home_page,priorite,application_type",
+         verify: {table: roles, key: name,
+                  compare: [type, technical, data_admin, home_page, priorite, application_type]}}
+      - {file: "csv/06-role-composites.csv", header: "composite,child_role", authored_by: agent}
+      - {file: "csv/07-role-denied.csv",     header: "role,denied_role", optional: true, authored_by: agent}
+    injector: "inject-roles.py all {csv}"
+    tables: [roles, composite_roles, denied_roles]
+    confluence_topics: ["roles", "habilitations", "AML permissions"]
+    depends_on: []
+    wbs_task: AML-CONFIG-05
+    shares_with_kyc:
+      parser: "sfd_read.py _part_roles — same sheet shape, different sheet numbers"
+      emitter: "sfd_to_csv.py emit_roles — reads data['roles'], module-agnostic"
+      injector: "inject-roles.py — resolves everything by name, knows nothing about modules"
+      not_shared: |
+        The AGENT is separate. The KYC agent's guidance names KYC personas and
+        the 10.x sheets, and AML carries a question KYC does not: this install
+        may already hold custom roles for the same humans.
+
+  - id: aml-segments
+    order: 2
+    module: tm
+    label: "AML customer segments"
+    command: commands/config-aml-segments.md
+    agent: agents/aml-segments-agent.yaml
+    # The PLATFORM layer for this part, generated from the traps register.
+    # The agent holds the METHOD; this holds what REIS does. Different axes,
+    # so neither repeats the other and neither can drift from the other.
+    skill: skills/aml-segments.md
+    # Platform traps governing this part — see schemas/platform-traps.yaml.
+    # READ THE PROVENANCE: `observed-elsewhere` means measured on ANOTHER
+    # 5.3.0 install and NOT verified here, so it is a thing to check, never
+    # a thing to assert to a client.
+    traps: [AML-02, AML-04, AML-07, AML-09, AML-12, AML-23, AML-24, AML-25, AML-40, AML-41]
+    sfd_sheets: ["2.1 Segments", "2.2 SegmentCriteria"]
+    generator:
+      mode: script
+      entry: "sfd_to_csv.py segments --module tm"
+    review:
+      mode: agent
+      must_audit:
+        - "every formula EXECUTED against the engine on a customer that should match AND one that should not — SpEL short-circuits, so a bad field returns a clean false instead of an error"
+        - "customer.riskLevel does NOT exist; risk level comes from the getRiskLevel() function"
+        - "customer.riskValue reads customers.risk_value, which may be NULL for the whole base and then evaluates to 0 — it cannot tell unrated from low-risk"
+        - "every segment in 2.1 has a formula in 2.2 and vice versa — the two sheets are halves of one rules row"
+        - "coverage: entityType and risk levels the formulas assume vs what the base holds; on an empty base report UNVERIFIED rather than passing"
+        - "somebody holds TECHNICAL_CONFIG_VALIDATOR, or nothing can ever be deployed"
+        - "no segment expired on creation (the UI prefills both validation dates to today)"
+    artifacts:
+      - {file: "csv/20-segments.csv",
+         header: "name,description,code,status,validation_start_date,validation_end_date",
+         verify: {table: rules, key: name, compare: [description, code, status]}}
+    injector: "inject-segments.py all {csv}"
+    tables: [rules]
+    confluence_topics: ["segmentation rules", "segmentation scan", "rule validation status"]
+    depends_on: []
+    blocks: [aml-thresholds]
+    wbs_task: AML-CONFIG-02
+    critical_notes: |
+      A SEGMENT IS A RULE — there is no standalone segment entity. The rule's
+      NAME is the segment name; customers_categories rows appear only when a
+      segmentation SCAN runs. INJECTING ASSIGNS NOBODY.
+
+      rules.type for CLIENT_CATEGORY is 2, verified on a live 5.3.0 install by
+      reading back a UI-created rule. The cached schema doc says 5 and is wrong;
+      that same table calls type 0 ASSIGNMENT while the live type-0 rows are KYC
+      business rules. See known_gaps[db-reference-enums-unreliable].
+
+      MUST RUN BEFORE THRESHOLDS: threshold_entity_value.category is a plain
+      varchar holding the segment NAME with no foreign key, so a threshold
+      naming a missing segment injects cleanly and applies to nobody.
+
+      Rules inject as DEPLOYED so they are operational on landing; validated_by
+      and validation_date stay NULL. Set status=PENDING in the CSV where the
+      client requires a recorded human validation.
+
+  - id: aml-indicators
+    order: 3
+    module: tm
+    label: "AML ML-TF indicators, assignment rules and thresholds"
+    command: commands/config-aml-indicators.md
+    agent: agents/aml-indicators-agent.yaml
+    # The PLATFORM layer for this part, generated from the traps register.
+    # The agent holds the METHOD; this holds what REIS does. Different axes,
+    # so neither repeats the other and neither can drift from the other.
+    skill: skills/aml-indicators.md
+    # Platform traps governing this part — see schemas/platform-traps.yaml.
+    # READ THE PROVENANCE: `observed-elsewhere` means measured on ANOTHER
+    # 5.3.0 install and NOT verified here, so it is a thing to check, never
+    # a thing to assert to a client.
+    traps: [AML-01, AML-02, AML-03, AML-04, AML-05, AML-06, AML-08, AML-09, AML-10, AML-12, AML-13, AML-14, AML-15, AML-16, AML-18, AML-22, AML-23, AML-24, AML-25, AML-26, AML-31, AML-32, AML-33, AML-34, AML-38, AML-39, AML-40, AML-41, AML-42]
+    sfd_sheets: ["3.1 Indicators", "4.1 Thresholds"]
+    generator:
+      mode: mixed
+      entry: "sfd_to_csv.py indicators --module tm"
+      agent_does: |
+        Authors ALL FOUR injector CSVs. The SFD carries neither the threshold
+        parameter name (4.1's `Code Seuil` is a sheet-local code, not the REIS
+        name the DSL resolves), nor the default value, nor any DSL. The agent
+        PROPOSES each name and default for the consultant to CONFIRM, and
+        authors every formula against the reis-aml engine. The script emits only
+        34-indicators-sfd.csv as the agent's worksheet.
+    review:
+      mode: agent
+      must_audit:
+        - "every formula EXECUTED via mcp__reis-aml__execute_rule — an unexecuted formula never goes in a CSV"
+        - "every ASSIGNMENT rule assigns to its own name (`<name> = ...`); a bare expression defines no variable, every #name resolves to nothing, and the indicator never fires"
+        - "every threshold the DSL references exists in 30-thresholds.csv — 31 can name an entity 30 forgot, and the per-segment values then hang off nothing"
+        - "count thresholds stated only in the 3.1 prose are proposed as INT rows and ADDED TO THE SFD, not derived by hand each time"
+        - "every field checked against the client's data mapping; the entity has named columns AND generic field0..field7, and the wrong one parses and returns 0 forever"
+        - "upper() does not exist in this engine; removing it makes comparisons case-sensitive"
+        - "PERCENTAGE thresholds are 0-100, not 0-1"
+        - "exactly one of long/int/decimal/percentage carries each threshold value; LONG for money"
+        - "every segment named in a threshold value exists as a CLIENT_CATEGORY rule (category has no FK)"
+        - "segments with no override are reported as falling back to the default"
+        - "if aml_dm_transaction is empty, say that every aggregation returned 0 and nothing is functionally proven"
+    artifacts:
+      - {file: "csv/34-indicators-sfd.csv",
+         header: "indicator_code,rule_name,description,indicator_type,score,cumul,cumul_period,frequency,threshold_rows"}
+      - {file: "csv/30-thresholds.csv", header: "name,type,value,priority", authored_by: agent,
+         verify: {table: threshold_entity, key: name, compare: [priority]}}
+      # Composite key, and the CSV names differ from the columns — written
+      # "csv:db". Value is NOT compared: it lives in one of four typed columns
+      # chosen by `type`, which no declarative compare can follow. Key existence
+      # is the check that matters anyway: 17 rows once went in by hand and the
+      # artifact stopped describing the install, which is how a later consultant
+      # re-injects and silently reverts a fix.
+      - {file: "csv/31-threshold-values.csv", header: "threshold_name,segment,type,value,priority",
+         authored_by: agent,
+         verify: {table: threshold_entity_value,
+                  key: ["threshold_name:threshold_entity_name", "segment:category"]}}
+      # `entity_type` is LOAD-BEARING and was missing from this contract: it is the
+      # reference base the rule evaluates against, and inject-indicators.py writes it
+      # to rules.aml_entity_type. Omitted from the CSV, the injector falls back to its
+      # DEFAULT_AML_ENTITY_TYPE and the rule silently measures the wrong base. The
+      # header was also the only description of the column an agent authoring these
+      # files would ever see, so leaving it out taught the omission.
+      - {file: "csv/32-assignment-rules.csv",
+         header: "name,description,code,entity_type,status,validation_start_date,validation_end_date", authored_by: agent,
+         verify: {table: rules, key: name, compare: [description, code, status]}}
+      - {file: "csv/33-indicators.csv",
+         header: "name,description,code,score,entity_type,status,validation_start_date,validation_end_date", authored_by: agent,
+         verify: {table: rules, key: name, compare: [description, code, status]}}
+    injector: "inject-indicators.py all {csv}"
+    tables: [threshold_entity, threshold_entity_value, rules]
+    confluence_topics: ["atomic indicators management", "assignment rules management",
+                        "segment-related thresholds management", "rule validation status"]
+    depends_on: [aml-segments]
+    wbs_task: AML-CONFIG-03
+    critical_notes: |
+      AN INDICATOR IS FOUR OBJECTS: threshold_entity -> threshold_entity_value ->
+      assignment rule (rules type 5) -> atomic indicator (rules type 3). The
+      order is load-bearing because REIS does NOT error on an unresolved #name —
+      the rule simply never fires.
+
+      rules.type verified live 2026-08-19 by creating one of each in the UI:
+      5=ASSIGNMENT, 3=TRANSACTION_MONITORING, 2=CLIENT_CATEGORY. The cached
+      schema doc says 0=ASSIGNMENT and 5=CLIENT_CATEGORY; both are wrong, and
+      type 0 rows are KYC business rules.
+
+      Indicator weight is carried by scoring_level_id, NOT the `score` column,
+      which stays 0.
+
+      THE CATALOGUE IS A STARTING POINT, NOT AN ANSWER. Two defects were found in
+      the first catalogue formula used here: `transaction.field0` (this client
+      maps the credit/debit flag to transactionType, and field0 is a real column
+      so the wrong version parses and returns 0 silently) and `upper()` (absent
+      from this engine).
+
+  - id: aml-queues
+    order: 4
+    module: tm
+    label: "AML alert queues, case types, task forms and access modes"
+    command: commands/config-aml-queues.md
+    agent: agents/aml-queues-agent.yaml
+    # The PLATFORM layer for this part, generated from the traps register.
+    # The agent holds the METHOD; this holds what REIS does. Different axes,
+    # so neither repeats the other and neither can drift from the other.
+    skill: skills/aml-queues.md
+    # Platform traps governing this part — see schemas/platform-traps.yaml.
+    # READ THE PROVENANCE: `observed-elsewhere` means measured on ANOTHER
+    # 5.3.0 install and NOT verified here, so it is a thing to check, never
+    # a thing to assert to a client.
+    traps: [AML-19, AML-20, AML-21, AML-25, AML-28, AML-29, AML-30, AML-35, AML-36, AML-37, AML-45]
+    sfd_sheets: ["5.4 Queues", "5.5 QueueRules", "5.6 CaseConfigurations",
+                 "5.7 CaseTaskAccessModes", "5.2 WF_AML_Forms"]
+    generator:
+      mode: mixed
+      entry: "sfd_to_csv.py aml-queues --module tm"
+      agent_does: |
+        Authors 42-case-configs, 43-access-modes, 44-forms, 45-case-tasks and the
+        FormIO JSON. 5.6/5.7 need the live `case_task` catalogue to resolve task
+        labels — task types cannot be created, only used — and the SFD carries no
+        FormIO. The script emits 40-queues.csv only.
+    review:
+      mode: agent
+      must_audit:
+        - "every queue resolved by (name, case_type) — names are NOT unique, every case type seeds a queue called Default"
+        - "every chained queue has an exit_access_mode, or is reported: the case hops but arrives in the PREVIOUS queue's mode and the permissions invert"
+        - "every chained queue has exclude_user, or is reported: the four-eyes control silently does not exist"
+        - "every task label in 5.7 resolves to a case_task on the install — a wrong match is silent, no match is at least reported"
+        - "exactly one enabled case_config per case type, and it carries its full task list (task rows belong to ONE version)"
+        - "the access-mode matrix stated in full, mode by task, BEFORE injection"
+        - "somebody holds the checker role — otherwise the chain cannot be exercised and it reads as a queue bug"
+        - "every form code referenced by a task exists; a mismatch injects fine and the task opens nothing"
+        - "an exit rule OVERRIDES the queue: set_status / set_alert_sub_status / move_to beat the queue's configured status, sub-status and next_queue, and no database read shows that conflict"
+        - "exit_access_mode reported as INSTALL-VERIFIED ONLY — Confluence documents it nowhere, and the chain depends on it"
+        - "where a newly created case LANDS, decided and recorded — there is no initial-queue setting"
+        - "the TM->DS trigger stated with BOTH conditions: the AML case FINALIZED *and* an alert at 'Requires-ds'. Either alone raises nothing, and an alert sitting at 'Requires-ds' in an unfinalised case looks like a broken chain while being correct"
+        - "DS volumes never sized one-per-TM-case: alerts merge into an existing unactioned DS case for the same customer"
+        - "every product behaviour and status integer verified against version-scoped Confluence, with page id + version in provenance; anything Confluence does not cover is reported UNVERIFIED, never asserted from install observation"
+    artifacts:
+      - {file: "csv/40-queues.csv",
+         header: "name,case_type,roles,description,finish_button_mode,exiting_alert_status,exiting_alert_sub_status,exclude_user,validity,next_queue,exit_rule,exit_access_mode,is_enabled",
+         # COMPARE ONLY WHAT IS STORED VERBATIM. The CSV carries the SFD's own
+         # tokens — case_type "TM", finish_button_mode "Enable Button After
+         # Processing All Alerts", status "Pending" — which the injector maps to
+         # 'TRANSACTION_MONITORING_ALERT', 1 and 0. Comparing those raw reported
+         # 23 differences on a correctly injected install, and a check that cries
+         # wolf teaches consultants to skip the output that matters.
+         # `key: name` is deliberately NOT composite here: several case types
+         # seed a queue called "Default", so a same-named queue in another case
+         # type will read as a difference. Until drift can key on (name,
+         # case_type), read a Default row's diff before believing it.
+         verify: {table: batch_queues, key: name,
+                  compare: [description, exclude_user, next_queue, is_enabled]}}
+      - {file: "csv/42-case-configs.csv", header: "case_type,version,description,status", authored_by: agent}
+      - {file: "csv/43-access-modes.csv",
+         header: "case_type,version,mode_name,start_mode,task_order,task_name,access_mode", authored_by: agent}
+      - {file: "csv/44-forms.csv", header: "code,name,type,entity_type,status,content_file",
+         authored_by: agent, optional: true,
+         verify: {table: forms, key: code, compare: [name, type, entity_type, status]}}
+      - {file: "csv/45-case-tasks.csv", header: "case_type,task_type,display_order,form_code,task_name",
+         authored_by: agent, optional: true}
+    injector: "inject-aml-queues.py all {csv}"
+    tables: [batch_queues, batch_queue_in_roles, case_config, case_config_task,
+             case_access_mode, case_config_task_permission_level, forms]
+    confluence_topics: ["queues management", "About a DS case", "case types management",
+                        "access modes", "alert handling"]
+    depends_on: [aml-roles]
+    wbs_task: AML-CONFIG-07
+    critical_notes: |
+      QUEUE NAMES ARE NOT UNIQUE. Every case type seeds a queue called "Default",
+      so name-only resolution returns the lowest id. Configuring the DS "Default"
+      once rewrote the TFS one — case_type and type overwritten, the real TFS
+      default queue destroyed, and every diff line looking plausible. Resolve by
+      (name, case_type), and key the diff on the id you resolved so it cannot
+      describe a different row than the UPDATE writes.
+
+      A NEW CASE LANDS IN THE SEEDED "Default" QUEUE FOR ITS CASE TYPE. When a TM
+      director confirms, REIS creates the DS case itself and puts it there. There
+      is NO setting that redirects it — `initial_queue` exists in no table, and
+      the column that used to appear in this CSV contract was never read. Either
+      that Default queue becomes the first step of the chain, or new cases never
+      reach a custom queue. This is the consultant's decision, not the agent's.
+
+      exit_access_mode IS THE QUIET ONE. Without it the case still hops, so the
+      chain looks correct — but it arrives carrying the previous queue's mode, so
+      the checker gets EDIT on the maker's form and VIEW on their own. It is an FK
+      into case_access_mode, so it can only be set after the access modes exist:
+      the injector applies it in a final `queue-exit-modes` stage.
+
+      PERMISSIONS ARE PER (MODE, TASK). A mode that already exists still needs its
+      rows reconciled when a task is added — and adding a task to a live case
+      config is the normal way this configuration grows.
+
+      batch_queues.description is varchar(255) and raises only at write time, so
+      a dry run passes and the real run aborts the stage part-way. The injector
+      checks the length up front; shorten the SFD rather than truncating.
+
+      A DECISION OPTION DOES NOTHING BY ITSELF. "Require additional information"
+      is a form value; the chain runs one way and there is no back-route. Confirm
+      whether it is recorded only, routed by an exit rule (which must read a form
+      FIELD KEY, not a product variable), or dropped.
+
+  - id: aml-reports
+    order: 5
+    module: tm
+    label: "AML regulatory and operational reports"
+    command: commands/config-aml-reports.md
+    agent: agents/aml-reports-agent.yaml
+    # The PLATFORM layer for this part, generated from the traps register.
+    # The agent holds the METHOD; this holds what REIS does. Different axes,
+    # so neither repeats the other and neither can drift from the other.
+    skill: skills/aml-reports.md
+    # Platform traps governing this part — see schemas/platform-traps.yaml.
+    # READ THE PROVENANCE: `observed-elsewhere` means measured on ANOTHER
+    # 5.3.0 install and NOT verified here, so it is a thing to check, never
+    # a thing to assert to a client.
+    traps: [AML-42, AML-43, AML-44, AML-45, AML-46, AML-47]
+    sfd_sheets: ["6.1 Reports", "6.2 Report_Fields", "8.2 SectionsAccess"]
+    generator:
+      mode: mixed
+      entry: "sfd_to_csv.py reports --module tm"
+      agent_does: |
+        Authors one JRXML per manifest `file`, from the RP_AML_n catalogue entry
+        that report maps to. The SFD carries no JRXML, and the catalogue's SQL is
+        the part that is hard to get right — so the catalogue file is the BASIS
+        and only labels and displayed SQL literals change.
+    review:
+      mode: agent
+      must_audit:
+        - "every report mapped to a catalogue entry and the mapping STATED — a close-sounding title is not a match"
+        - "any report with no catalogue entry flagged as AGENT-AUTHORED SQL, never presented as product-vetted"
+        - "every JRXML re-parsed as XML with queryString/field/staticText counts matching its catalogue source"
+        - "report.type confirmed against the install — it is the REIS module name ('aml'), NOT the module folder ('tm'), and a wrong value injects cleanly and never appears"
+        - "every report granted at least one role, AND somebody holds that role"
+        - "identical field lists across reports treated as an UNFILLED sheet, not a specification"
+        - "Source Données / Clé API Reis left empty for JRXML reports — they read SQL, not engine API keys"
+    artifacts:
+      - {file: "reports/reports-manifest.csv", header: "file,name,type,form_code,roles",
+         verify: {table: report, key: name, compare: [type]}}
+      - {file: "reports/*.jrxml", authored_by: agent}
+    injector: "inject-reports.py {reports}"
+    tables: [report, report_in_roles]
+    confluence_topics: ["reporting", "scheduled reporting", "list of generated reports"]
+    depends_on: [aml-roles]
+    wbs_task: AML-CONFIG-08
+    shares_with_kyc:
+      parser: "sfd_read.py extract_reports — ONE reader, both templates. KYC numbers the sheets 9.1/9.2 and AML 6.1/6.2, and the two use different column vocabularies; aliasing is the whole difference."
+      emitter: "sfd_to_csv.py emit_reports — module-aware, derives report.type from the module"
+      injector: "inject-reports.py — writes the body AND report_in_roles, and knows nothing about modules"
+      not_shared: |
+        The AGENT is separate. AML reports come from the RP_AML catalogue and
+        carry AML semantics; the KYC agent names KYC reports and the 9.x sheets.
+    critical_notes: |
+      report.type IS THE REIS MODULE NAME, NOT THE FOLDER NAME. This repo says
+      `modules/tm`; REIS stores 'aml'. The emitter maps kyc->kyc, tm->aml,
+      ts->tfs and reports an unmapped module rather than passing the folder name
+      through, because passing it through is exactly the bug: 'tm' injects
+      perfectly and nothing in REIS answers to it, so the report is invisible in
+      the module. The value is undocumented — verify it on the install.
+
+      JRXML IS A POSTGRES LARGE OBJECT (report.binary_content is an oid), never
+      text in report.content.
+
+      A REPORT WITH NO ROLE GRANT IS INVISIBLE TO EVERYONE, which is why the
+      injector writes report_in_roles alongside the body. `Destinataire Export`
+      is NOT an access grant — it is where a scheduled export is sent. Access
+      comes from the SectionsAccess matrix, so every report goes to the roles
+      holding the Reports section. The day a client wants ONE report restricted,
+      6.1 needs a real Rôles column and that is a template change.
+
+      THE FIELDS SHEET SHIPS WITH A DEFAULT AND IS EASY TO RETURN UNTOUCHED.
+      Identical field lists across different reports mean unfilled, not
+      specified. Build from the catalogue specs and offer to back-fill.
+
+# -----------------------------------------------------------------------------
+# Cross-part invariants — checked by the validator after any part, because a
+# later part can break an earlier part's binding.
+# -----------------------------------------------------------------------------
+invariants:
+  1: "risk_entity.name == FormIO field key == calculated_form_value.calculated_value (scored fields)"
+  2: "lov.value codes == risk_value.value codes for the same enumeration"
+  3: "lov_tags.name == the <tag> in a form's data.url /lov/fetch/<tag>"
+  4: "risk bands contiguous half-open: level[N].risk_level_end == level[N+1].risk_level_start"
+  5: "batch_queues.next_queue / exit_rule resolve by name to an existing queue / rules.id"
+  6: "composite_roles.child_role resolves by name to an existing role"
+
+# -----------------------------------------------------------------------------
+# Consultant safety rails. These are not advisory.
+# -----------------------------------------------------------------------------
+safety:
+  - "Failed precheck is a HARD STOP. No override flag in the consultant path."
+  - "A review-stage discrepancy BLOCKS. It is never a warning to wave through."
+  - "--dry-run always runs first and its diff is shown before any write."
+  - "No --auto-approve in the consultant path."
+  - "If the SFD itself is wrong: stop, and ask the consultant to fix the SFD and
+     re-run qcheck. Never silently patch around it — the SFD must stay the source
+     of truth and stay in sync with what lands in the DB."
+  - "Never hand-write INSERTs. Always go through scripts/inject-*.py."
+
+# -----------------------------------------------------------------------------
+# KNOWN GAPS — real, tracked, and not to be discovered again the hard way.
+# -----------------------------------------------------------------------------
+known_gaps:
+  - id: aml-sweeps-not-implemented
+    status: open
+    opened: 2026-08-31
+    detail: |
+      NO PART CONFIGURES SCAN SCHEDULING. Seven traps in the register carry
+      `parts: [aml-sweeps]` and there is no aml-sweeps part for them to govern:
+      job_plan / scheduled_tasks, the cron that drives every scan, is simply not
+      configured by this plugin. The AML config it does produce is therefore
+      inert until somebody schedules a scan by hand.
+
+      The traps say what such a part would have to get right: cron is evaluated
+      in SERVER-LOCAL time so business time and derived local time must both be
+      recorded (AML-17); one batch job per rule BASE TYPE plus dynamic
+      segmentation (AML-24); CUSTOMER-MONITORING has no watermark and alert
+      creation has no dedup, so a nightly re-run duplicates alerts inside the
+      same case (AML-25); contract- and transaction-base rules are one-shot per
+      row and cannot re-evaluate without a feed-side reset (AML-26); the sweep
+      job parameter key is `queue`, not `queueName`, and a plan's parameters
+      have no supported update path (AML-35).
+
+      AML-25 was corroborated on THIS install before the register arrived: a
+      case grew from 5 alerts to 11 when a second scan re-created every
+      still-true alert. Recorded here rather than left as a surprise.
+
+  - id: dry-run-reference-resolution
+    status: closed
+    closed: 2026-07-29
+    detail: |
+      CLOSED. All eight injectors now RESOLVE their name references during
+      --dry-run and report the rows that would fail. Verified by running each
+      dry run against a live install: forms resolves form_id for the 19
+      calculated values, lov reports new-vs-matching tags/values/links, queues
+      resolves next_queue / exit_rule / role, reports resolves form_code and
+      names every report that would land with no roles.
+      Kept here because the REASON still governs new injectors: an unresolvable
+      reference is usually SKIPPED rather than raised, so without resolution the
+      mistake is invisible at every stage and the dry run reads as success.
+      Pattern for any new injector: see inject_risk_values / inject_role_composites,
+      plus the `_PENDING` sets that stop a first-time install reporting false
+      alarms for rows the same run is about to create.
+
+  - id: reports-grants
+    status: closed
+    closed: 2026-07-29
+    detail: |
+      CLOSED. inject-reports.py now writes report_in_roles, and its dry run
+      names every report that would be INVISIBLE to every user because the
+      manifest grants it no role. Roles are derived from 10.2 SectionsAccess.
+      NOT A GAP, contrary to what this file said before: .jrxml -> .jasper
+      compilation. REIS compiles the JRXML at run time — every report on the
+      reference install stores JRXML source only and works. Storing the source IS
+      the complete operation. Do not reintroduce a compile step.
+
+  - id: sfd-sheets-no-part-reads
+    status: open
+    detail: |
+      Sheets carrying data that no config part consumes, per
+      `sfd_read.py --sheets`. They are NOT all the same kind of gap, and a
+      consultant seeing "no part reads this" must be able to tell which:
+
+      BY DESIGN — no part will ever read these; do not build one:
+        2.1-2.4, 2.7 screening / watchlists — configured MANUALLY in the REIS UI
+          right after installation, and dependent on the install's list files.
+          Install-time work, not configuration. This is the normal case: manual
+          UI configuration is how watchlists are delivered.
+        6.1 KYC_Scan — the scan jobs (stock + periodic). Configured MANUALLY in the
+          UI, and quick to do, so no part is planned. Confirmed 2026-08-04.
+          Where it lands, if you need to verify one by hand:
+            job_plan             one row per planned scan; cron_expr is a 6-field
+                                 Spring expression (sec min hour dom mon dow), and
+                                 time_zone_offset decides what "03:00" means
+            job_plan_parameters  queue, listConfig, calculateRisk / recalculateRisk,
+                                 fuzziness, beginDate, withoutSearch
+            list_config_management + list_config   which sanction lists it screens
+                                 against ('ALL' or named lists)
+            scheduled_tasks      proof it is actually firing: last_success,
+                                 execution_time, consecutive_failures
+          Nothing in the pipeline reads or checks any of that, so a scan that is
+          mis-scoped or pointed at the wrong list config will not be reported by
+          /config:status or by drift.
+        1.1 ProjectInfo — metadata, read by extract_project_info().
+        3.4 LOVs — catalogue sheet; the values live in LOV_Lists.
+        LQT_Lists — AML lookup values, out of scope for KYC.
+        10 integration mechanism — belongs to integration, not config.
+        09B case management views, 09C documentary requirements — done manually.
+
+      GENUINELY UNREAD — a part could read these and none does, so the data is
+      silently unused today:
+        4.1 RelationTypes, 6.1 KYC_Scan, 7.2 RecertificationRules,
+        7.5 RecertificationTriggers.
+        8.1 Initiation, 8.2 WF_Initiation, 8.3 WF_Initiation_Forms — REIS may
+          fold initiation into the EER decision process (one BPMN, how it was
+          delivered) or run it as a separate WF_KYC_INIT_* process from the
+          product catalogue. The SFD decides which, but the workflows part reads
+          5.1/6.2/7.3 only — so a SEPARATELY specified initiation process is
+          never read. workflows-agent must ask which shape applies at discovery.
+
+      MIRRORED IN sfd_read.KNOWN_GAPS, which is what `--sheets` actually prints.
+      The two drifted apart once and gave watchlists OPPOSITE verdicts (here
+      "out of scope", there "part not built yet"), and the reader is the copy the
+      consultant sees. Change both together.
+
+  - id: uneven-verify-coverage
+    status: closed
+    closed: 2026-07-31
+    detail: |
+      CLOSED by `config_check.py drift` plus artifacts[].verify in this file.
+      Before: forms had drift detection (verify-forms.py), reports had SQL
+      execution, rules had vocabulary checking, and the other FIVE parts had
+      nothing — you injected, read the printed counts and hoped. Worse, the
+      second half of every two-step part was unverified: a form injected but
+      never published, a BPMN stored but never deployed, a rule seeded but never
+      compiled all look complete and do nothing.
+      Now declared, not scripted: 10 artifacts carry `verify`, and drift checks
+      presence, per-column values (honouring blank_means_preserve so a blank
+      never reads as drift), and the published/deployed/compiled state via
+      form_def, act_re_procdef and branch_version.
+      KEEP IT DECLARATIVE. A new part gets coverage by adding `verify`; if the
+      next person writes verify-<part>.py instead, the asymmetry comes back.
+
+  - id: db-mapping-cache-never-refreshed
+    status: closed
+    closed: 2026-07-31
+    detail: |
+      CLOSED by `config_check.py mapping [--check-db]`. The cache was
+      hand-maintained, verified once against one install, and every part's
+      grounding step was supposed to diff it BY HAND. Nothing automated that, so
+      a stale entry survived until a part generated against it — which happened
+      twice and shipped both times.
+      Now: a column cached but absent from the install FAILS (a part grounding on
+      it would generate against a phantom); a column present but uncached WARNS.
+      Running it immediately found `rules` and `branch_version` missing entirely
+      while the rules part already wrote to them, and `report_in_roles` missing
+      while the reports part already wrote to it — all three added 2026-07-31.
+      The DATABASE IS STILL THE AUTHORITY. This makes divergence detectable; it
+      does not make the cache trustworthy.
+
+  - id: no-parts-for-tm-or-ts
+    status: open
+    detail: |
+      The plugin is module-PARAMETERISED and KYC-only in substance: all 8 parts
+      read KYC sheets and carry KYC-CONFIG WBS codes. On a TM or TFS delivery
+      there are zero runnable parts.
+      DECLARED, NOT HIDDEN, as of 2026-07-31: `module_scope` at the top of this
+      file states what is implemented, every part's Step 0 hard-stops on an
+      unimplemented module, and config_check says so in its header. A consultant
+      on an AML engagement is told, instead of discovering it when a part reads an
+      absent sheet and cheerfully generates nothing.
+      NOT a rename job — see module_scope.what_adding_a_module_takes. AML rules
+      are a DIFFERENT LANGUAGE (SpEL) from KYC rules (French si/alors), so the
+      rules part in particular cannot be pointed at AML sheets. Reuse the
+      lifecycle, author new parts.
+
+  - id: business-rules-arrive-unnamed
+    status: open
+    blocked_upstream: true
+    detail: |
+      Promoted here 2026-07-31 — it was only in parts[rules].notes, so it did not
+      show up to anyone looking for gaps.
+      Sheet 3.3 BusinessRules has no `Nom` column, so business rules arrive
+      unnamed. REIS requires a name and other config resolves rules BY NAME, so
+      they cannot be reconciled against the install by name.
+      DO NOT ADD THE COLUMN: tried 2026-07-28 and qcheck REJECTS it —
+        C2:RegleForçage "Partiel — Structure conforme. Colonnes supplémentaires :
+        ['Nom']." verdict Bloquant, score 26/27.
+      Only fixable in Olfa's template itself. Until then rules-agent proposes a
+      name per business rule and confirms it against the live `rules` table.
+
+  - id: bpmn-artifact-location
+    status: open
+    detail: |
+      Generated BPMN lands in modules/{module}/config/workflows/ while every
+      other artifact lands under generated/{CLIENT}/. That is why /config:status
+      shows workflows as `partial`.
+      DECIDED: generated BPMN belongs under generated/{CLIENT}/workflows/ with an
+      explicit promotion step, like every other part. Not yet implemented, so the
+      split is still what you will see. inject-workflows.py already accepts either
+      directory, so the move is a generator change, not an injector change.
+
+  - id: templates-not-machine-parseable
+    status: closed
+    closed: 2026-07-29
+    detail: |
+      CLOSED. Placeholders in templates/*.yaml are now quoted ("{{X}}"), so every
+      YAML file in the plugin parses. Keep it that way: a bare {{X}} in a value
+      position parses as a flow mapping, not a string.
+
+# -----------------------------------------------------------------------------
+# REMOVED on 2026-07-30 with the v1.x plugin. This is a record of what existed
+# and what replaced it, so an old run or an old document still makes sense.
+# The files are GONE from the working tree — recover from git history if needed.
+# -----------------------------------------------------------------------------
+removed_with_v1:
+  when: "2026-07-30"
+  why: |
+    v1.x read PDF/DOCX, emitted per-domain YAML then 01..06_*.sql, and expected a
+    human to run psql. None of that exists any more. It also taught enums that are
+    wrong against a live install — forms.entity_type as 0=PP/1=PM, the workflow
+    tenant as 'public', denied_roles as (role_id, denied_role_id) — so keeping it
+    readable alongside the working plugin was a hazard, not a courtesy.
+  agents:
+    document-analyzer:    "-> scripts/sfd_read.py"
+    xlsx-analyzer:        "-> scripts/sfd_read.py"
+    smart-xlsx-analyzer:  "-> scripts/sfd_read.py"
+    sql-agent:            "-> scripts/inject-*.py"
+    workflow-agent:       "-> agents/workflows-agent.yaml"
+    orchestrator:         "-> commands/_lifecycle.md"
+    testdata-agent:       "-> nothing; test-data generation is out of scope for config"
+  skills:   {config-generator.yaml: "-> skills/config-generation.md"}
+  schemas:  {output-checklist.yaml: "-> this file (artifact headers) + scripts/config_check.py"}
+  commands: {"generate-*": "-> config-<part>, one per part, in dependency order"}
+  config:   {"profiles/*": "-> per-part commands; a profile is just the part you run"}
+  repo_scripts:
+    deleted_2026_07_30: [extraction-to-csv.py, generate-sql-from-extraction.py,
+                         xlsx-to-yaml.py, smart-xlsx-to-yaml.py,
+                         compile-and-inject-reports.py]
+    still_present: |
+      scripts/internal/config-loader.py — NOT for configuration (the per-part injectors
+      replaced it), but scripts/internal/seed-data/load-seed.py imports it and
+      scripts/run/init-project.sh calls that during setup. Generic CSV->table loading,
+      not REIS config. Deleting it breaks project initialisation.
+  generated_examples_removed: |
+    The v1 generated examples (bni, spt) were kept for a while under
+    .claude/knowledge/delivered-examples/ and were REMOVED on 2026-08-03: another
+    client's config does not belong in this repo, and their dead-format *.yaml and
+    *.sql were a standing invitation to copy the wrong shape. They remain in git
+    history at .claude/plugins/reis-config/examples-generated/ if ever needed.
+

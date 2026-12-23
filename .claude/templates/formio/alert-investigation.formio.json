@@ -1,0 +1,74 @@
+{
+  "display": "wizard",
+  "components": [
+    {
+      "title": "Alert Details",
+      "type": "panel",
+      "key": "stepAlertDetails",
+      "components": [
+        {
+          "label": "Alert ID",
+          "key": "alertId",
+          "type": "textfield",
+          "disabled": true
+        },
+        {
+          "label": "Alert Type",
+          "key": "alertType",
+          "type": "textfield",
+          "disabled": true
+        },
+        {
+          "label": "Severity",
+          "key": "alertSeverity",
+          "type": "textfield",
+          "disabled": true
+        },
+        {
+          "label": "Customer Name",
+          "key": "customerName",
+          "type": "textfield",
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "title": "Investigation",
+      "type": "panel",
+      "key": "stepInvestigation",
+      "components": [
+        {
+          "label": "Investigation Notes",
+          "key": "investigationNotes",
+          "type": "textarea",
+          "validate": { "required": true },
+          "rows": 5
+        },
+        {
+          "label": "Decision",
+          "key": "decision",
+          "type": "select",
+          "validate": { "required": true },
+          "data": {
+            "values": [
+              { "label": "Dismiss - False Positive", "value": "DISMISS" },
+              { "label": "Escalate", "value": "ESCALATE" },
+              { "label": "File STR/SAR", "value": "FILE_STR" },
+              { "label": "Close - No Action", "value": "CLOSE" }
+            ]
+          }
+        },
+        {
+          "label": "Escalation Reason",
+          "key": "escalationReason",
+          "type": "textarea",
+          "conditional": {
+            "show": true,
+            "when": "decision",
+            "eq": "ESCALATE"
+          }
+        }
+      ]
+    }
+  ]
+}

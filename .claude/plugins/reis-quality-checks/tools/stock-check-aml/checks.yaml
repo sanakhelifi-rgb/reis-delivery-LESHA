@@ -1,0 +1,68 @@
+# checks.yaml — expected values and criticality for `stock-check-aml`
+# Per-project overrides live in `projects/<client>/expected-values.yaml`.
+# Tous les critères sont bloquants depuis octobre 2025 (DPS-CQ V4).
+phase: PREGL
+
+checks:
+  - id:          C1
+    label:       Nb contrats importés = nb attendus (fichier stock client)
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Comparaison `COUNT(*) FROM aml_dm_contract` vs `expected-contract-count`.
+      Critère de passage : écart = 0.
+
+  - id:          C2
+    label:       Nb transactions importées = nb attendues
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C2b
+    label:       Nb opérations importées = nb attendues
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Skippé si `expected-operation-count` n'est pas fourni.
+
+  - id:          C3
+    label:       Profondeur historique transactions ≥ PTH
+    criticality: bloquant
+    expected:    OK
+    description: >
+      MIN(operation_date) ≤ mep_date − pth_max_days. Stock trop court = KO.
+
+  - id:          C3b
+    label:       Profondeur historique opérations ≥ PTH
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Skippé si `expected-operation-count` n'est pas fourni.
+
+  - id:          C4a
+    label:       MONITORED=TRUE sur les contrats
+    criticality: bloquant
+    expected:    OK
+    description: >
+      `monitored` est NULLABLE sur cette table — les NULL comptent comme
+      distinct de TRUE et déclenchent KO.
+
+  - id:          C4b
+    label:       MONITORED=TRUE sur les transactions
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C4c
+    label:       MONITORED=TRUE sur les opérations
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Skippé si `expected-operation-count` n'est pas fourni.
+
+  - id:          C5
+    label:       Balayage AML exécuté + alertes clôturées
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Au moins 1 alerte présente dans `aml_transaction_alert` (preuve que le
+      balayage a tourné) ET toutes les alertes ont `alert_status = 4`
+      (clôturé). Filtre `is_simulation IS NULL OR is_simulation = FALSE`.

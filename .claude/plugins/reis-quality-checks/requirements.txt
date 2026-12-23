@@ -1,0 +1,16 @@
+# Third-party dependencies for the vendored REIS quality toolkit.
+# The toolkit ITSELF is not pip-installed — it lives in ./core, ./tools,
+# ./reference and runs via the repo-root `qcheck` launcher.
+#
+#   python -m pip install -r reis-quality-toolkit/requirements.txt
+#
+# Mirrors upstream pyproject.toml 1.2.2, minus google-genai and
+# cerebras_cloud_sdk: those are only used by `check-reports`, which is not
+# part of the consultant tool set vendored here.
+openpyxl>=3.1
+psycopg2-binary>=2.9
+pdfplumber>=0.10
+anthropic>=0.40
+pyyaml>=6.0
+python-dotenv>=1.0
+python-docx>=1.0

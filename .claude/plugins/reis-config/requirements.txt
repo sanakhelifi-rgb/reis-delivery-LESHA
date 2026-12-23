@@ -1,0 +1,11 @@
+# reis-config — Python dependencies
+#
+#   pip install -r .claude/plugins/reis-config/requirements.txt
+#
+# Python >= 3.9. Nothing here is optional: without openpyxl no SFD can be read,
+# without psycopg2 nothing can be injected or verified, and without PyYAML the
+# spine itself cannot be parsed.
+
+openpyxl>=3.1          # the ONLY SFD reader (scripts/sfd_read.py)
+PyYAML>=6.0            # _index.yaml, db_mapping.yaml, platform-traps.yaml, agents
+psycopg2-binary>=2.9   # every injector and every config_check subcommand

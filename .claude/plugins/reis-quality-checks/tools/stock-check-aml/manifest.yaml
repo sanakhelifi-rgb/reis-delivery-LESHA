@@ -1,0 +1,58 @@
+# manifest.yaml — `stock-check-aml`
+id: stock-check-aml
+name: Stock Check AML (pre go-live)
+description: >
+  Verifies the AML stock imported into the Reis PostgreSQL database before
+  production go-live. 8 SQL checks against 4 tables (`aml_dm_contract`,
+  `aml_dm_transaction`, `aml_dm_operation`, `aml_transaction_alert`).
+  Evaluates 5 blocker criteria: (C1) contract volume vs the client file,
+  (C2) transaction volume, (C2b) operation volume, (C3/C3b) historical
+  depth vs PTH, (C4a/b/c) MONITORED=TRUE, (C5) AML sweep executed +
+  alerts closed. Read-only on the DB.
+
+phase:   PREGL
+modules: [AML]
+version: 0.1.0
+
+# DPS-CQ checklist refs this tool automates parts of.
+covers:
+  - DPS17-PREGL-AML-S          # AML Stock Checkpoint — 6 criteria
+  - DPS18-PREGL-AML-C          # Pre Go-Live AML Checkpoint / Config — 23 criteria
+
+inputs:
+  db-url:
+    type:        string
+    required:    false
+    description: PostgreSQL URL, or via the REIS_DB_URL env var.
+  db-schema:
+    type:        string
+    default:     public
+    required:    false
+  expected-contract-count:
+    type:        integer
+    required:    true
+    description: Expected contract count (from the client's stock file).
+  expected-tx-count:
+    type:        integer
+    required:    true
+    description: Expected transaction count (from the client's stock file).
+  expected-operation-count:
+    type:        integer
+    required:    false
+    description: Expected operation count. When omitted, C2b/C3b/C4c are skipped.
+  mep-date:
+    type:        string
+    required:    true
+    description: Go-live date (YYYY-MM-DD).
+  pth-max-days:
+    type:        integer
+    required:    true
+    description: Maximum required historical depth (in days).
+  out:
+    type:        file
+    extensions:  [.xlsx]
+    required:    false
+
+output_kinds:
+  - json_verdict
+  - excel_report

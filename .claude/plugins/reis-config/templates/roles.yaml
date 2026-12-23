@@ -1,0 +1,75 @@
+# Roles — Structure Template (CLIENT-AGNOSTIC)
+# Source: Olfa SFD "10.1 Roles" (+ "10.2 SectionsAccess" for memberships).
+# Target: roles + composite_roles + denied_roles.
+#
+# This file describes the SHAPE and DB mapping only. It is NOT client data — do
+# NOT ship any market-specific role catalog. Read roles/memberships from the SFD.
+#
+# FLOW (no matter the client):  SFD  ->  roles-agent  ->  CSV  ->  inject-roles.py
+#
+# DEFAULT vs CUSTOM (the key rule)
+#   REIS ships HUNDREDS of default roles (RCS_* API perms, SUBMENU_* menu perms,
+#   TECHNICAL_*, AgentKYC/AnalystKYC/ComplianceAdmin/...). Those are NOT client
+#   config — never recreate/export them. Client config = the CUSTOM business
+#   roles + which existing default roles each one AGGREGATES (composite links).
+#
+# DB columns (verified against live schema):
+#   roles.name / type ('Custom'|'Default') / technical (bool) / data_admin (bool)
+#        / home_page / priorite (int) / application_type ('kyc'|'aml'|'') / is_enabled
+#   composite_roles(composite, child_role)   parent id -> child id (child by name, must exist)
+#   denied_roles(composite, child_role)      separation of duties — SAME columns as
+#                                            composite_roles, NOT (role_id, denied_role_id)
+
+project: "{{PROJECT_NAME}}"
+version: "{{SFD_VERSION}}"
+
+# One entry per CUSTOM business role from the SFD.
+roles:
+  - name: "{{role_name}}"
+    type: Custom
+    technical: false          # true only for service accounts
+    data_admin: false
+    home_page: "{{home_or_blank}}"
+    priorite: "{{priority}}"
+    application_type: "{{kyc|aml|blank}}"
+
+# Each custom role's composite memberships: the existing (default or custom)
+# roles it aggregates. child_role is resolved by name and MUST already exist.
+composites:
+  - { composite: "{{role_name}}", child_role: "{{existing_role_name}}" }
+  # ... one row per aggregated permission/menu bundle ...
+
+# Optional separation-of-duties pairs.
+denied: []   # - { role: "{{role_a}}", denied_role: "{{role_b}}" }
+
+# -----------------------------------------------------------------------------
+# SHAPE ILLUSTRATION — placeholder names only. Role names are ALWAYS the client's;
+# read them from the SFD. A delivery typically declares a handful of custom roles,
+# each aggregating one or more of the REIS default roles (AgentKYC, RCS_*,
+# SUBMENU_*, TECHNICAL_*), which are product, not config.
+# -----------------------------------------------------------------------------
+# roles:
+#   - { name: "{{business_role_a}}", type: Custom, technical: false, data_admin: false, priorite: 10 }
+#   - { name: "{{business_role_b}}", type: Custom, technical: false, data_admin: true,  priorite: 20 }
+# composites:
+#   - { composite: "{{business_role_a}}", child_role: "{{default_role_it_aggregates}}" }
+#   - { composite: "{{business_role_b}}", child_role: AgentKYC }
+#   # ... one row per aggregated default role ...
+
+# CSVs the roles-agent emits for inject-roles.py:
+#   05-roles.csv           name,type,technical,data_admin,home_page,priorite,application_type
+#   06-role-composites.csv composite,child_role
+#   07-role-denied.csv     role,denied_role   (optional)
+
+db_mapping:
+  roles_table: roles
+  composite_table: composite_roles
+  denied_table: denied_roles
+  columns:
+    name: name
+    type: type
+    technical: technical
+    data_admin: data_admin
+    priorite: priorite
+    home_page: home_page
+    application_type: application_type

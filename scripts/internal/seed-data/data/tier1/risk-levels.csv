@@ -1,0 +1,4 @@
+name,label,risk_level_start,risk_level_end,risk_level_value,color
+low,Low Risk,0,33,10,green
+medium,Medium Risk,34,66,50,orange
+high,High Risk,67,100,100,red

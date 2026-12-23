@@ -1,0 +1,56 @@
+metadata:
+  code: Esp_CM_DR_New
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Nouveau client avec un cumul mensuel important de dépôts ou retraits en espèces
+  description_fr: |-
+    Client ayant effectué des dépôts  ou  retraits d'espèces au-delà d'un seuil sur le mois échu
+    Date d'entrée en relation inférieure à un seuil d’ancienneté de l’entrée en relation
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: MaxTotalAmount_Esp_CM_DR_New
+  default_value: 3000000
+  type: AMOUNT
+- name: MinPeriodMonths_Esp_CM_DR_New
+  default_value: 6
+  type: PERIOD
+indicators:
+- name: Sum_Control_Esp_CM_DR_New
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('MONTH', 1)
+        .where(
+            equal('transaction.is_cash', true)
+        )
+    )
+rule:
+  condition: |-
+    (#MaxTotalAmount_Esp_CM_DR_New != null) and (#MaxTotalAmount_Esp_CM_DR_New > 0)
+        and (#MinPeriodMonths_Esp_CM_DR_New != null) and (#MinPeriodMonths_Esp_CM_DR_New > 0)
+        and (#Sum_Control_Esp_CM_DR_New != null) and (#Sum_Control_Esp_CM_DR_New > 0)
+        and (getVariable('dateEER') != null)   and (getVariable('dateEER') != '')
+        and (age(#today, toDate(getVariable('dateEER')), 'MONTH') < #MinPeriodMonths_Esp_CM_DR_New )
+        and (#Sum_Control_Esp_CM_DR_New >= #MaxTotalAmount_Esp_CM_DR_New)
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+            .backTo('MONTH',1)
+            .where (
+                equal('transaction.is_cash', true)
+                )
+alert:
+  severity: MEDIUM
+  message_template: |-
+    Client ayant effectué des dépôts  ou  retraits d'espèces ${Sum_Control_Esp_CM_DR_New} au-delà du  ${MaxTotalAmount_Esp_CM_DR_New}  sur le mois échu,
+    sa date d'entrée en relation ${Count_Control_Esp_CM_DR_New} mois est inférieure à ${MinPeriodMonths_Esp_CM_DR_New} mois .
+testing:
+  test_customer_ids:
+  - 1016
+  - 1017

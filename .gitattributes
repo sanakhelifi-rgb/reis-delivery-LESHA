@@ -1,0 +1,23 @@
+# Auto-detect text files
+* text=auto
+
+# Binary files -- do not diff or merge
+*.xlsx binary
+*.docx binary
+*.pdf binary
+*.vsdx binary
+*.jar binary
+*.whl binary
+*.png binary
+*.jpg binary
+
+# Ensure consistent line endings for config files
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.xml text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.dsl text eol=lf
+*.jrxml text eol=lf

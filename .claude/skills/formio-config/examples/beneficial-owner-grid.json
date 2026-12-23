@@ -1,0 +1,31 @@
+{
+  "label": "Beneficial Owners",
+  "key": "beneficialOwners",
+  "type": "datagrid",
+  "components": [
+    {
+      "label": "Full Name",
+      "key": "fullName",
+      "type": "textfield",
+      "validate": { "required": true }
+    },
+    {
+      "label": "Ownership %",
+      "key": "ownershipPct",
+      "type": "number",
+      "validate": { "required": true, "min": 0, "max": 100 }
+    },
+    {
+      "label": "PEP Status",
+      "key": "pepStatus",
+      "type": "select",
+      "data": {
+        "values": [
+          { "label": "Not a PEP", "value": "no" },
+          { "label": "PEP", "value": "yes" },
+          { "label": "RCA", "value": "rca" }
+        ]
+      }
+    }
+  ]
+}

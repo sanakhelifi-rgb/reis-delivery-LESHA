@@ -1,0 +1,76 @@
+# Risk Values — Structure Template (CLIENT-AGNOSTIC)
+# Source: Olfa SFD "RSK_Lists" — one value group per risk entity, each value
+#         carrying the risk level the client assigns it.
+# Target: risk_value table.
+#
+# This file describes the SHAPE only. It is NOT client data — do not ship any
+# country/sector/profession list from here. Read every value and its level from
+# the SFD's RSK_Lists group for the matching entity.
+#
+# DB columns (verified against live schema):
+#   value              varchar  code (SAME code space as the entity's LOV values)
+#   name               varchar  display name
+#   risk_entity_type   varchar  discriminator: 'enumerated' | 'interval'
+#   has_risk_score     boolean  false for enumerated, true for interval
+#   risk_score         numeric  interval score (enumerated leaves 0 / uses level value)
+#   start_interval     double   interval lower bound (interval only)
+#   end_interval       double   interval upper bound (interval only)
+#   risk_entity_id     bigint   FK -> risk_entity.id   (resolve by entity name)
+#   risk_level_id      bigint   FK -> risk_level.id    (resolve by level name; enumerated)
+#   is_enabled         boolean
+#
+# RULES
+#   - ENUMERATED entity: emit one row per value in its RSK_Lists group.
+#       value + name from the list; risk_level_id = the level the SFD assigns;
+#       risk_entity_type = 'enumerated'; has_risk_score = false.
+#       The numeric contribution is the level's risk_level_value at calc time.
+#       `value` codes must match the same entity's LOV codes (so the form
+#       selection resolves to a risk_value).
+#   - INTERVAL entity: emit rows describing numeric ranges.
+#       start_interval + end_interval + risk_score; has_risk_score = true;
+#       risk_entity_type = 'interval'; risk_level_id may be null.
+#   - Country entities: each country-typed entity gets the FULL country list
+#     (e.g. 247 rows) with per-country levels from the SFD. If the client split
+#     country into several entities, replicate the list under EACH entity (levels
+#     may differ per entity).
+
+project: "{{PROJECT_NAME}}"
+version: "{{SFD_VERSION}}"
+
+# Repeat this block for every entity that has a value list in the SFD.
+risk_values:
+  - entity: "{{entity_key}}"          # resolve risk_entity_id by this name
+    format: "{{enumerated|interval}}"
+    values:
+      # enumerated:
+      - { value: "{{code}}", name: "{{display}}", risk_level: "{{level_code}}" }
+      # interval:
+      # - { start_interval: {{lo}}, end_interval: {{hi}}, risk_score: {{score}} }
+
+# -----------------------------------------------------------------------------
+# EXAMPLE ONLY (real delivered rows — do NOT copy; read your SFD instead).
+# Enumerated 'employment_status', codes match its LOV, levels per SFD.
+# -----------------------------------------------------------------------------
+# risk_values:
+#   - entity: employment_status
+#     format: enumerated
+#     values:
+#       - { value: "001", name: "Full Time",   risk_level: LR }
+#       - { value: "004", name: "Self employed", risk_level: MR }
+#       - { value: "011", name: "Redundant",   risk_level: MR }
+#   # country entities (nationality, country_of_residence, ...) each carry the
+#   # full ~247-row country list with per-country levels from the SFD.
+
+db_mapping:
+  table: risk_value
+  columns:
+    value: value
+    name: name
+    risk_entity_type: risk_entity_type        # 'enumerated' | 'interval'
+    has_risk_score: has_risk_score
+    risk_score: risk_score
+    start_interval: start_interval
+    end_interval: end_interval
+    entity: risk_entity_id                     # FK resolved by entity name
+    risk_level: risk_level_id                  # FK resolved by level name (enumerated)
+    is_enabled: is_enabled

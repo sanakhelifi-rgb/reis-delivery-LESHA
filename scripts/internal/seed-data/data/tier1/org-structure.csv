@@ -1,0 +1,3 @@
+type,code,name,location,distribution_channel
+org_unit,HQ,Headquarters,Main Office,
+agency,HQ-001,Head Office,Main Office,BRANCH

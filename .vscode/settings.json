@@ -1,0 +1,24 @@
+{
+  // WHY THIS FILE EXISTS
+  //   Box-drawing characters (─ │ └), arrows (→) and emoji (🔒 📎) rendered as
+  //   empty or coloured squares. The files are fine — valid UTF-8, and the same
+  //   text pastes correctly elsewhere. The cause is the editor FONT: Consolas
+  //   has no emoji glyphs, and VS Code draws a box rather than falling back.
+  //
+  //   So this changes nothing about the content. It just gives the editor a
+  //   fallback chain: the first font that owns a glyph draws it.
+  //     Consolas         code, and box-drawing line art
+  //     Segoe UI Emoji   the colour emoji  (ships with Windows)
+  //     Segoe UI Symbol  arrows, ticks, triangles  (ships with Windows)
+  "editor.fontFamily": "Consolas, 'Segoe UI Emoji', 'Segoe UI Symbol', monospace",
+  "terminal.integrated.fontFamily": "Consolas, 'Segoe UI Emoji', 'Segoe UI Symbol', monospace",
+
+  // These repos are UTF-8 with no BOM. Stating it stops the editor guessing
+  // cp1252 and turning an em dash into "â€”".
+  "files.encoding": "utf8",
+  "files.autoGuessEncoding": false,
+
+  // .gitattributes declares eol=lf for md/sh/py/yaml/json. Match it, so editing
+  // a file does not rewrite every line ending and inflate the diff.
+  "files.eol": "\n"
+}

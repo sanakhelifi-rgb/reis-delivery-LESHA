@@ -1,0 +1,68 @@
+# LOV — Structure Template (CLIENT-AGNOSTIC)
+# Source: Olfa SFD sheet "LOV_Lists" (+ the client's forms, which declare the tag
+#         each select field fetches via data.url: /lov/fetch/<tag>).
+# Target: lov_tags + lov + lov_in_tag.
+#
+# This file describes the SHAPE and the DB mapping only. It is NOT client data —
+# do NOT ship any market-specific catalog (countries, professions, legal forms…)
+# from here. Read every tag, code and label from the SFD.
+#
+# FLOW (no matter the client):  SFD  ->  lov-agent  ->  CSV  ->  inject-lov.py
+#
+# DB columns (verified against live schema):
+#   lov_tags.name        tag / category (MUST match /lov/fetch/<tag> in the forms)
+#   lov_tags.is_enabled
+#   lov.name             display label (primary language)
+#   lov.value            code (must match same-enum risk_value codes)
+#   lov.translate        OPTIONAL secondary-language label (NULL if single-language)
+#   lov.is_enabled
+#   lov_in_tag(lov_id, tags_id)   junction (composite; NO id column)
+#
+# RULES
+#   - Emit only enumerations the forms actually fetch via /lov/fetch. Other enums
+#     may live with risk values, as inline form options, or come from the source
+#     system — do not force them into LOVs.
+#   - Tag names are the client's own strings; never translate/rename them.
+#   - LOVs are flat (no parent/child in this schema).
+
+project: "{{PROJECT_NAME}}"
+version: "{{SFD_VERSION}}"
+
+# Fill one block per tag from the SFD LOV_Lists sheet.
+lov_tags:
+  - name: "{{tag}}"                 # == /lov/fetch/<tag> in the forms
+    is_enabled: true
+    values:
+      - value: "{{code}}"           # matches same-enum risk_value code
+        name: "{{display_label}}"   # primary language
+        translate: "{{secondary_or_blank}}"   # optional; blank -> NULL
+      # ... repeat per value ...
+  # ... repeat per tag ...
+
+# -----------------------------------------------------------------------------
+# EXAMPLE ONLY (a real delivered tenant — do NOT copy; read your SFD instead).
+# 5 English tags, single-language (translate blank).
+# -----------------------------------------------------------------------------
+# lov_tags:
+#   - name: "{{tag_the_form_fetches}}"     # EXACTLY the <tag> in /lov/fetch/<tag>
+#     values:
+#       - { value: "{{code}}", name: "{{label}}" }
+#       - { value: "{{code}}", name: "{{label}}" }
+#
+# SHAPE ONLY. Tag names, codes and labels are the client's, and code spaces differ
+# wildly between installs — numeric ("001"), prefixed ("<PREFIX>_003"), bare
+# ids, or words. Take every one from the SFD, and take the tag names from the
+# /lov/fetch/<tag> URLs in THAT client's forms.
+
+# CSV the lov-agent emits for inject-lov.py:
+#   04-lov.csv   tag,name,value,translate      (translate blank -> NULL)
+
+db_mapping:
+  tags_table: lov_tags
+  values_table: lov
+  mapping_table: lov_in_tag
+  columns:
+    tag_name: name           # lov_tags.name
+    value_code: value        # lov.value
+    value_name: name         # lov.name
+    value_translate: translate

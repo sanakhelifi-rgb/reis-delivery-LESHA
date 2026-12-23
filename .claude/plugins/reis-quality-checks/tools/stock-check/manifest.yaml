@@ -1,0 +1,63 @@
+# manifest.yaml — `stock-check`
+id: stock-check
+name: Stock Check KYC (post-import DB)
+description: >
+  Verifies the integrity of the KYC client stock imported into the Reis
+  PostgreSQL database. Extended suite of ~104 SQL checks grouped into 13
+  criteria: customers missing from eai_outbound_id, duplicates (sys_id,
+  nid, tin, fiscal_no, trade_no), missing or invalid entity_type, required
+  fields per entity type (PP/PM, Front/Back), off-LOV values, customers
+  without a KYC form_instance, customers without a risk calculation,
+  control 104 (watchlist screening). Read-only on the DB.
+
+phase:   PREGL
+modules: [KYC]
+version: 0.1.0
+
+# DPS-CQ checklist refs this tool automates parts of.
+covers:
+  - DPS15-PREGL-KYC-S          # KYC Stock Checkpoint — 15 criteria
+
+inputs:
+  db-url:
+    type:        string
+    required:    false
+    description: >
+      Full PostgreSQL URL. When omitted, the URL is built from the `db:`
+      block in project.yaml + `DATABASE_PASSWORD` from .env, or overridden
+      by the broken-down flags `--db-host/--db-port/--db-name/--db-user/
+      --db-password/--db-schema` (priority: CLI > URL > project.yaml).
+  db-schema:
+    type:        string
+    required:    false
+    default:     public
+    description: >
+      PostgreSQL schema where the Reis tables live (`customers`,
+      `eai_outbound_id`, `form_instance`, …). Default: `public`.
+      Automatically inherited from `project.yaml:db:schema` when the
+      project declares one, otherwise passable via `--db-schema <name>`
+      on the command line. The runner executes
+      `SET search_path TO <name>, public` after the connection so that
+      unqualified SQL queries resolve in the right schema. Embedded into
+      the URL via `?options=-csearch_path=<schema>` by the engine.
+  output:
+    type:        file
+    extensions:  [.xlsx]
+    required:    false
+    description: Excel report path (CLI positional argv[2]).
+  non-unique-fields:
+    type:        string
+    required:    false
+    description: >
+      Comma-separated list of identifier fields whose uniqueness criterion
+      is NOT applicable for this project (per the client spec). Tokens:
+      `nid_tin` (check 3a — aliases: nid, tin, tin/nid), `fiscal_no` (3b),
+      `trade_no` (3c). The matching check is reported N/A and excluded from
+      the score; the duplicate count is still shown for information. Can
+      also be declared per project in expected-values.yaml
+      (`stock-check: {3a: N/A}`), or via the STOCK_CHECK_NON_UNIQUE env
+      variable in standalone mode.
+
+output_kinds:
+  - json_verdict
+  - excel_report

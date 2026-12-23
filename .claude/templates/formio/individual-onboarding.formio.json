@@ -1,0 +1,129 @@
+{
+  "display": "wizard",
+  "components": [
+    {
+      "title": "Personal Information",
+      "type": "panel",
+      "key": "stepPersonalInfo",
+      "components": [
+        {
+          "label": "First Name",
+          "key": "firstName",
+          "type": "textfield",
+          "validate": { "required": true, "maxLength": 100 }
+        },
+        {
+          "label": "Last Name",
+          "key": "lastName",
+          "type": "textfield",
+          "validate": { "required": true, "maxLength": 100 }
+        },
+        {
+          "label": "Date of Birth",
+          "key": "dateOfBirth",
+          "type": "datetime",
+          "validate": { "required": true },
+          "format": "yyyy-MM-dd",
+          "enableTime": false
+        },
+        {
+          "label": "Nationality",
+          "key": "nationality",
+          "type": "select",
+          "validate": { "required": true },
+          "data": { "values": [] },
+          "placeholder": "Select nationality"
+        },
+        {
+          "label": "Country of Residence",
+          "key": "countryOfResidence",
+          "type": "select",
+          "validate": { "required": true },
+          "data": { "values": [] },
+          "placeholder": "Select country"
+        }
+      ]
+    },
+    {
+      "title": "Identification",
+      "type": "panel",
+      "key": "stepIdentification",
+      "components": [
+        {
+          "label": "ID Document Type",
+          "key": "idDocumentType",
+          "type": "select",
+          "validate": { "required": true },
+          "data": {
+            "values": [
+              { "label": "Passport", "value": "PASSPORT" },
+              { "label": "National ID Card", "value": "ID_CARD" },
+              { "label": "Driving License", "value": "DRIVING_LICENSE" }
+            ]
+          }
+        },
+        {
+          "label": "ID Document Number",
+          "key": "idDocumentNumber",
+          "type": "textfield",
+          "validate": { "required": true }
+        },
+        {
+          "label": "ID Document",
+          "key": "doc_id_card",
+          "type": "file",
+          "validate": { "required": true },
+          "fileTypes": [
+            { "label": "PDF", "value": "pdf" },
+            { "label": "Image", "value": "jpg,png" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Risk Assessment",
+      "type": "panel",
+      "key": "stepRiskAssessment",
+      "components": [
+        {
+          "label": "PEP Status",
+          "key": "pepStatus",
+          "type": "select",
+          "validate": { "required": true },
+          "data": {
+            "values": [
+              { "label": "Not a PEP", "value": "NO" },
+              { "label": "PEP", "value": "YES" },
+              { "label": "Related to a PEP (RCA)", "value": "RCA" }
+            ]
+          }
+        },
+        {
+          "label": "Source of Funds",
+          "key": "sourceOfFunds",
+          "type": "select",
+          "validate": { "required": true },
+          "data": {
+            "values": [
+              { "label": "Salary", "value": "salary" },
+              { "label": "Business Income", "value": "business" },
+              { "label": "Investment", "value": "investment" },
+              { "label": "Inheritance", "value": "inheritance" },
+              { "label": "Other", "value": "other" }
+            ]
+          }
+        },
+        {
+          "label": "Risk Score",
+          "key": "risk_score",
+          "type": "hidden"
+        },
+        {
+          "label": "Risk Country",
+          "key": "risk_country",
+          "type": "hidden"
+        }
+      ]
+    }
+  ]
+}

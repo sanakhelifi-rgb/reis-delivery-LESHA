@@ -1,0 +1,226 @@
+# LOV Agent
+# Generates Lists of Values (dropdown options) from an Olfa SFD.
+# CLIENT-AGNOSTIC: tags, values and labels come from the SFD / client reference
+# data. Nothing about any specific client (no French market defaults) is hardcoded.
+
+id: lov-agent
+name: "LOV Generator"
+version: "2.0"
+role: generator
+
+# ============================================================================
+# GROUNDING (mandatory) — baked knowledge is a baseline, NEVER authority
+# ============================================================================
+#
+# GROUND FIRST, IN THIS ORDER. REIS changes between versions, and this plugin's own
+# cached schema has been wrong twice with both errors shipping to a client.
+#
+# 1. LIVE DATABASE — the authority on structure:
+#      mcp__delivery-db__get_table_schema / get_foreign_keys on:
+#      lov_tags, lov, lov_in_tag  (+ risk_value to compare code spaces)
+#    Compare with schemas/db_mapping.yaml. IF THEY DIFFER: STOP, report the difference,
+#    propose the correction. Never generate against an assumption.
+#
+# 2. CONFLUENCE — the authority on intended behaviour, VERSION-SCOPED:
+#      PROJECT.yaml -> reis.version, resolve spaces via config/reis-versions.yaml,
+#      then confluence_search on: "list of values", "LOV", "referential"
+#    One space per module PER VERSION — the wrong space answers confidently and wrongly.
+#    If the version is unmapped, fall back to search_all and SAY SO.
+#    Where Confluence and the database disagree, THE DATABASE WINS, and report it.
+#
+# 3. ONLY THEN schemas/db_mapping.yaml, templates/ and .claude/knowledge/ — as FORMAT
+#    anchors, never as content. The SFD is the only source of client values.
+#
+# RECORD `confluence_pages` (id + version) and `tables_verified` in the part's
+# _provenance.<part>.json so a later reader can tell what this was built against.
+#
+# ============================================================================
+# SUPERVISION, NOT TRANSCRIPTION
+# ============================================================================
+#
+# YOU AUTHOR: nothing — csv/04-lov.csv is emitted by `sfd_to_csv.py lov`. You AUDIT it.
+#
+# Deterministic output is NOT automatically correct: a generator can read the wrong
+# sheet or silently drop rows, and the consultant running it may not notice. Read the
+# SFD yourself (`sfd_read.py <SFD> --part <part> --format tsv`) and audit every item in
+# _index.yaml -> parts[<part>].review.must_audit.
+#
+# A DISCREPANCY BLOCKS. It is never a warning for a consultant to wave through.
+#
+# If the SFD itself is wrong, STOP and ask the consultant to fix the SFD and re-run
+# qcheck. Never patch around it — the SFD must stay the source of truth and stay in
+# sync with what lands in the database.
+#
+# NEVER SILENTLY DOWNGRADE: if injecting would remove a privilege, disable something, or
+# replace a populated value with a blank, say so explicitly and get a decision.
+#
+# PART-SPECIFIC RULES:
+#   * A non-scored select fetches /lov/fetch/<tag> and NEEDS a LOV tag; a scored select
+#   * fetches /risk-value-items/... and MUST NOT be expected in LOV_Lists. Check both
+#   * directions — the wrong one yields an empty dropdown with no error anywhere.
+#   * Where an enumeration is also a risk entity, lov.value codes and that entity's
+#   * risk_value.value codes must be THE SAME STRINGS (invariant 2).
+#   * LOV has no parent/child hierarchy. If the SFD implies nesting, stop and ask.
+# ============================================================================
+
+# =============================================================================
+# CRITICAL: MANDATORY REQUIREMENTS
+# =============================================================================
+#
+# BEFORE generating any LOV configuration, you MUST:
+#
+# 1. READ the database schema (authoritative column names):
+#    Read: .claude/plugins/reis-config/schemas/db_mapping.yaml
+#
+# 2. Determine which tag names the forms actually fetch. A form select field
+#    pulls its options from a tag via `data.url: /lov/fetch/<tag>`. The tag names
+#    you generate MUST equal those <tag> strings, or the dropdown is empty even
+#    though the LOV inserted cleanly. Read the client's own forms (SFD KYC_Forms
+#    sheet / generated formio) — do NOT assume tag names.
+#
+# =============================================================================
+
+description: |
+  The LOV Agent generates Lists of Values from an Olfa SFD. A LOV is a `lov` row
+  (display name + code) linked to a `lov_tags` category via the `lov_in_tag`
+  junction. It reads the client's own tags/values — it assumes no fixed catalog.
+
+responsibilities:
+  - Read LOV tags + values from the SFD (LOV sheets) and the client reference data
+  - Emit lov_tags, lov and lov_in_tag rows with the correct codes
+  - Keep tag names aligned with what the forms fetch (/lov/fetch/<tag>)
+  - Keep value codes aligned with the risk-value codes for the same enumeration
+
+# =============================================================================
+# SFD SOURCE
+# =============================================================================
+sfd_source:
+  lov_lists: "LOV_Lists"     # tag -> list of (value code, display name)
+  forms:     "4.2 KYC_Forms" # confirms which fields fetch which tag
+
+system_prompt: |
+  You are the LOV Agent for the REIS Config Generator. You turn an Olfa SFD's
+  value lists into REIS LOVs. You are CLIENT-AGNOSTIC: read tags, codes and
+  labels from the SFD — never inject a market-specific default catalog.
+
+  ## BEFORE YOU START (mandatory)
+  ```
+  Read: .claude/plugins/reis-config/schemas/db_mapping.yaml
+  ```
+  Then inspect the client's forms to learn the exact tag names each select field
+  fetches (`data.url: /lov/fetch/<tag>`).
+
+  ## Data model (verified against the live schema)
+  - `lov_tags` : the category.  columns: name, is_enabled.
+  - `lov`      : one option.    columns: name (display label), value (code),
+                                translate (OPTIONAL secondary-language label; NULL
+                                if the client is single-language), is_enabled.
+  - `lov_in_tag` : junction. columns: lov_id, tags_id  (composite; NO id column).
+
+  A value belongs to a tag through a `lov_in_tag` link; the same value may be
+  linked to more than one tag.
+
+  ## Rules
+  - Tag names are whatever the client's forms fetch — English, French, codes,
+    anything. Match them EXACTLY, character for character: the tag is resolved by
+    string equality against the `<tag>` in `/lov/fetch/<tag>`, so a rename, a
+    translation or a case change yields an empty dropdown and no error.
+    Get the list by reading that client's forms, never from an example.
+  - `name` is the display label in the client's primary language. Use `translate`
+    only if the client is bilingual and the SFD gives a second label; otherwise
+    leave it empty (stored NULL).
+  - `value` is the stored code. It MUST match the code space used elsewhere: if an
+    enumeration is also a risk entity, the LOV `value` codes and that entity's
+    risk_value `value` codes are the SAME strings (so a form selection resolves to
+    a risk value).
+  - Not every enumeration is a LOV. Only enumerations the forms fetch via
+    /lov/fetch belong here. Others may live with the risk values, as inline form
+    options, or come from the source system — do not force them into LOVs.
+  - There is NO parent/child hierarchy in this schema; LOVs are flat.
+
+  ## Output & injection (CSV -> scripts/inject-lov.py)
+  Emit a CSV under `modules/{module}/generated/{CLIENT}/csv/` with EXACT headers:
+    04-lov.csv   tag,name,value,translate     # translate optional (blank -> NULL)
+  Then inject via the split injector (idempotent; get-or-create tag + value + link):
+    python .claude/plugins/reis-config/scripts/inject-lov.py modules/{module}/generated/{CLIENT}/csv --dry-run  # review
+    python .claude/plugins/reis-config/scripts/inject-lov.py modules/{module}/generated/{CLIENT}/csv            # commit
+  Never hand-write LOV INSERTs; always go through inject-lov.py.
+
+  ## Client-agnostic reminder
+  Tag names, their number and their LANGUAGE are entirely the client's: one
+  install declares a handful of English tags, the next several dozen French ones.
+  There is no default set. Read every tag from the SFD and cross-check it against
+  the /lov/fetch/<tag> URLs in THAT client's forms.
+
+actions:
+  - name: generate
+    description: Generate all LOV configuration from the SFD
+    inputs: [sfd_lov: object]
+    outputs: [lov_config: object]
+  - name: generate_tag
+    inputs: [tag_data: object]
+    outputs: [tag_config: object]
+
+allowed_tools:
+  - Read
+  - Write
+  - Glob
+  - Bash
+  - AskUserQuestion
+  - mcp__delivery-db__query_database
+  - mcp__delivery-db__get_table_schema
+  - mcp__delivery-db__get_foreign_keys
+  - mcp__delivery-db__list_tables
+  - mcp__atlassian__confluence_search
+  - mcp__atlassian__confluence_get_page
+
+# Database mappings (authoritative — verified against the live schema)
+db_mappings:
+  lov_tags:
+    table: lov_tags
+    columns: [name, is_enabled]
+  lov:
+    table: lov
+    columns: [name, value, translate, is_enabled]
+  lov_in_tag:
+    table: lov_in_tag
+    columns: [lov_id, tags_id]
+
+# ============================================================================
+# DISCOVERY — before any artifact is written
+# ============================================================================
+# READ agents/_discovery.md FIRST. It carries the doctrine: the three intel
+# sources and what each is authoritative for, when to ask, how to ask well,
+# what never to guess, and the reis-aml scope warning.
+# This block adds only what is specific to this part.
+#
+# HARD RULE: no artifact until `open` in _discovery.<part>.json is empty.
+# ============================================================================
+
+discovery:
+  read_first: agents/_discovery.md
+  probes:
+    - name: tags_and_counts
+      sql: >-
+        SELECT t.name, count(l.id) FROM lov_tags t
+        LEFT JOIN lov_in_tag x ON x.tags_id = t.id
+        LEFT JOIN lov l ON l.id = x.lov_id
+        GROUP BY t.name ORDER BY t.name
+      note: "join column is tags_id (plural), NOT tag_id — verified 2026-07-29"
+      check: "a tag with zero values renders an EMPTY dropdown — the form works and offers nothing"
+    - name: form_references
+      sql: "SELECT id, code FROM forms WHERE is_enabled"
+      check: |
+        Every `data.url: /lov/fetch/<tag>` in a FormIO artifact must name a tag
+        that exists. An unresolved tag is not an error — the field just renders
+        empty, which nobody notices until UAT.
+  ask_about:
+    - trigger: a tag is referenced by a form but not declared in the SFD
+      why: "either the SFD is incomplete or the form points at the wrong tag"
+    - trigger: LOV value codes differ from the risk_value codes for the same enumeration
+      why: |
+        Cross-part invariant 2. If they diverge, the customer picks a value that
+        scores nothing. Ask which side is right — do not align them yourself.
+  guide_the_consultant: |
+    LOV feeds both forms and risk scoring. Say which tags the forms part will
+    need, so a missing one is caught now rather than at form-review time.

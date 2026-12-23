@@ -1,0 +1,193 @@
+schema:
+  name: Transaction
+  version: 1.0.0
+  entity_type: AmlTransaction
+  table_name: aml_transaction
+  description:
+    fr: Schéma des transactions pour le monitoring AML
+    en: Transaction schema for AML monitoring
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx - Data_Mapping_Transactions
+  generated_date: '2025-12-19'
+fields:
+- name: transaction_id
+  original_name: transaction_id
+  type: string
+  referential: null
+  description: Identifiant unique de la transaction dans le système
+  nullable: true
+- name: amount_national_currency
+  original_name: amount_national_currency
+  type: number
+  referential: null
+  description: Le montant de la transaction en devise nationale
+  nullable: true
+- name: amount_original_currency
+  original_name: amount_original_currency
+  type: number
+  referential: null
+  description: Le montant de la transaction en devise originale
+  nullable: true
+- name: branch_id
+  original_name: branch_id
+  type: string
+  referential: null
+  description: identifiant de l'agence (voir table aml_dm_branch)
+  nullable: true
+- name: counterparty_country
+  original_name: counterparty_country
+  type: string
+  referential: null
+  description: Le pays de contrepartie de la transaction
+  nullable: true
+- name: counterparty_name
+  original_name: counterparty_name
+  type: string
+  referential: null
+  description: Le nom de la contre partie dans la transaction
+  nullable: true
+- name: beneficiary_name
+  original_name: beneficiary_name
+  type: string
+  referential: null
+  description: le nom du bénéficiaire de la transaction
+  nullable: true
+- name: currency
+  original_name: currency
+  type: string
+  referential: null
+  description: Devise de la transaction (en ISO3)
+  nullable: true
+- name: customer_id
+  original_name: customer_id
+  type: string
+  referential: null
+  description: L’identifiant du client ayant effectué la transaction
+  nullable: true
+- name: field0
+  original_name: field0  (debit_credit_indicator)
+  type: string
+  referential: Direction
+  description: Indique la nature de la transaction
+  nullable: true
+- name: is_cash
+  original_name: is_cash
+  type: boolean
+  referential: '[ TRUE / FALSE ]'
+  description: Transaction en espèces ou non
+  nullable: true
+- name: operation_date
+  original_name: operation_date
+  type: datetime
+  referential: null
+  description: La date à laquelle le client a effectué la transaction
+  nullable: true
+- name: operation_nature
+  original_name: operation_nature
+  type: string
+  referential: OP nature
+  description: ''
+  nullable: true
+- name: product_type
+  original_name: product_type
+  type: string
+  referential: null
+  description: Indique le type du produit de la transaction
+  nullable: true
+- name: product_type
+  original_name: product_type
+  type: string
+  referential: Product Type
+  description: Indique le type du produit de la transaction
+  nullable: true
+- name: transaction_type
+  original_name: transaction_type
+  type: string
+  referential: null
+  description: Type de la  transaction
+  nullable: true
+- name: contract_id
+  original_name: contract_id
+  type: string
+  referential: null
+  description: Identifiant unique du compte
+  nullable: true
+- name: transaction_code
+  original_name: transaction_code
+  type: string
+  referential: null
+  description: code correspondant à la liste des codes de transaction de la table
+    aml_dm_transaction_type
+  nullable: true
+- name: label
+  original_name: label
+  type: string
+  referential: null
+  description: type de transaction selon liste predefinie par Reis pour certains indicateurs
+  nullable: true
+- name: field1
+  original_name: Field1 (chanel_type)
+  type: string
+  referential: Channel
+  description: Canal
+  nullable: true
+- name: field2
+  original_name: Field2 (payment_instrument)
+  type: string
+  referential: Instrument Type
+  description: Moyen de paiement
+  nullable: true
+- name: field3
+  original_name: Field3
+  type: string
+  referential: Transaction Category
+  description: Categorie de transaction
+  nullable: true
+- name: account_balance
+  original_name: account_balance
+  type: numeric
+  referential: null
+  description: solde du compte ( a envoyer avec chaque transaction + maj des contrats?
+  nullable: true
+- name: label
+  original_name: label
+  type: string
+  referential: null
+  description: Motif/Description de la transaction
+  nullable: true
+- name: loan_early_repayment
+  original_name: loan_early_repayment
+  type: string
+  referential: '[ TRUE / FALSE ]'
+  description: true si paiement anticipé d'un crédit
+  nullable: true
+- name: credit_early_termination
+  original_name: credit_early_termination
+  type: boolean
+  referential: '[ TRUE / FALSE ]'
+  description: ''
+  nullable: true
+- name: counterparty_bank_country
+  original_name: counterparty_bank_country
+  type: string
+  referential: string
+  description: Pays de la banque de la contrepartie
+  nullable: true
+- name: imei
+  original_name: IMEI
+  type: string
+  referential: null
+  description: Proposition d'ajout pour la detection de fraude sur simbanking products
+    (USSD - Mobile Money) en detectant du multi-device access
+  nullable: true
+- name: financial_instruments
+  original_name: FINANCIAL_INSTRUMENTS
+  type: string
+  referential: Financial Instrument Type
+  description: 'Proposition d''ajout: Les instruments sont des opérations traitées,
+    pas des produits ouverts par le client . Exemples : FX Forward, IRS, Repo, CDS,
+    Options.'
+  nullable: true
+legacy_field_mapping:
+  field0: direction (debit_credit_indicator)
+  field1: channel (chanel_type)
+  field2: instrument_type

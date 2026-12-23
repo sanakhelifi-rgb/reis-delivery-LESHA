@@ -1,0 +1,196 @@
+# REIS Config plugin — manifest
+#
+# Configure a REIS installation from an Olfa SFD, one part at a time, with
+# supervision and verification at every step.
+#
+# This is the only config plugin. The v1.x plugin was removed on 2026-07-30 —
+# no file from that era remains in the tree; see `removed_with_v1:` at the
+# bottom of _index.yaml for what existed and what replaced each item.
+#
+# THE WIRING AUTHORITY IS `_index.yaml`, not this file. This is the manifest:
+# identity, entry points, and what ships. Part definitions — sheets, artifacts,
+# headers, injectors, audits, dependencies — live in the spine so there is exactly
+# one place to change when a part moves.
+
+id: reis-config
+name: REIS Config
+version: "2.0.0"
+description: |
+  Generate and deploy REIS product configuration from an Olfa SFD (XLSX).
+  Client-agnostic: no client value lives in this plugin. Values come from the SFD
+  and land in the generated artifacts.
+
+author: Vneuron REIS Delivery
+license: Proprietary
+
+spine: _index.yaml
+
+capabilities:
+  - sfd_reading                # per-part reads of the declarative SFD template
+  - config_generation          # CSV / FormIO JSON / JRXML artifacts
+  - db_injection               # per-part injectors, dry-run first
+  - cross_part_validation      # the invariants no single part can check
+  - drift_detection            # artifacts vs the live install, every part
+  - deploy_state_detection     # published / deployed / compiled — the second step
+  - schema_cache_diffing       # db_mapping.yaml vs the live schema
+  - self_regression_check      # the plugin's own invariants, no DB or SFD needed
+
+# KYC is fully implemented. AML (module folder `tm`) is being built PART BY PART:
+# only the parts listed in `_index.yaml -> module_scope.partially_implemented.tm`
+# exist, and every other /config:* command still reads KYC sheets. TFS is
+# parameterised only. The paths being module-parameterised is not the same thing as
+# the parts being module-agnostic — see `module_scope`, which every part prechecks.
+modules_implemented: [kyc, tm]
+modules_partial: [tm]
+
+# -----------------------------------------------------------------------------
+# Entry points. One command per config part, run in dependency order, plus the
+# cross-part checker. `_lifecycle.md` is the shared step contract they follow
+# (0 -> 8, including the 1b discovery hard stop) — it is not itself a command.
+#
+# rules (6) MUST precede queues (7): batch_queues.exit_rule is an FK into rules.
+# -----------------------------------------------------------------------------
+commands:
+  # KYC — spine `parts`
+  - commands/config-risk.md          # 1
+  - commands/config-lov.md           # 2
+  - commands/config-roles.md         # 3
+  - commands/config-forms.md         # 4
+  - commands/config-workflows.md     # 5
+  - commands/config-rules.md         # 6
+  - commands/config-queues.md        # 7
+  - commands/config-reports.md       # 8
+  # AML — spine `parts_tm`, a SEPARATE list read against the AML SFD
+  - commands/config-aml-roles.md        # 1
+  - commands/config-aml-segments.md     # 2
+  - commands/config-aml-indicators.md   # 3
+  - commands/config-aml-queues.md       # 4
+  - commands/config-aml-reports.md      # 5
+  # cross-part
+  - commands/config-status.md        # status + validation; --module picks the module
+
+shared_contract: commands/_lifecycle.md
+
+skills:
+  - skills/config-generation.md      # the doctrine: how REIS config actually works
+  # Per-AML-part PLATFORM layer, GENERATED from schemas/platform-traps.yaml by
+  # scripts/build-skills.py. The agent holds the method; these hold what REIS
+  # does. Edit the prose above the GENERATED marker; never the traps below it.
+  - skills/aml-roles.md
+  - skills/aml-segments.md
+  - skills/aml-indicators.md
+  - skills/aml-queues.md
+  - skills/aml-reports.md
+
+agents:
+  # one generator/reviewer per part
+  - agents/risk-agent.yaml
+  - agents/lov-agent.yaml
+  - agents/roles-agent.yaml
+  - agents/forms-agent.yaml
+  - agents/workflows-agent.yaml
+  - agents/rules-agent.yaml
+  - agents/queues-agent.yaml
+  - agents/reports-agent.yaml
+  # one per AML part
+  - agents/aml-roles-agent.yaml
+  - agents/aml-segments-agent.yaml
+  - agents/aml-indicators-agent.yaml
+  - agents/aml-queues-agent.yaml
+  - agents/aml-reports-agent.yaml
+  # cross-part
+  - agents/validator-agent.yaml
+
+scripts:
+  read:      scripts/sfd_read.py         # per-part reads of the SFD
+  generate:  scripts/sfd_to_csv.py       # SFD -> injector inputs (deterministic parts)
+  check:     scripts/config_check.py     # status | validate | drift | mapping
+  selftest:  tests/check_plugin.py       # the plugin's own regression check (no DB/SFD needed)
+  verify:    scripts/verify-forms.py     # FormIO drift: files vs DB
+  export:    scripts/export-workflows.py # live BPMN out of workflows_def (read-only)
+  shared:    scripts/reis_inject_common.py
+  verify_reports: scripts/check-report-sql.py   # runs each report's SQL
+  verify_rules:   scripts/check-rule-vocab.py   # singleton identifiers in rule formulas
+  # Maintenance tools, not part of a /config:* run:
+  build_skills: scripts/build-skills.py     # regenerates skills/aml-*.md from the
+                                            # traps register. Re-run after editing
+                                            # schemas/platform-traps.yaml, or the
+                                            # self-check fails on a stale checksum.
+  sanitize:     scripts/sanitize-workflow.py  # an install export -> a shareable
+                                              # catalogue entry, REFUSING to write
+                                              # while anything client-shaped survives
+  inject:
+    - scripts/inject-risk.py
+    - scripts/inject-lov.py
+    - scripts/inject-roles.py
+    - scripts/inject-forms.py
+    - scripts/inject-recertification.py
+    - scripts/inject-workflows.py    # BPMN as a new workflows_def version; deploy in REIS
+    - scripts/inject-rules.py        # seeds DRAFT rows; the consultant compiles in REIS
+    - scripts/inject-queues.py
+    - scripts/inject-reports.py     # KYC and AML both; report.type comes from the module
+    # AML
+    - scripts/inject-segments.py     # CLIENT_CATEGORY rules — a segment IS a rule
+    - scripts/inject-indicators.py   # thresholds -> values -> assignment -> indicator
+    - scripts/inject-aml-queues.py   # queues, case configs, access modes, task forms
+
+schemas:
+  db_mapping: schemas/db_mapping.yaml         # cached column truth; the DB is the authority
+  # Measured platform behaviour with a `check` per entry. READ THE PROVENANCE:
+  # `observed-elsewhere` was measured on ANOTHER 5.3.0 install and is a thing to
+  # check, never a thing to assert to a client.
+  platform_traps: schemas/platform-traps.yaml
+
+config:
+  settings: config/settings.yaml
+  reis_versions: config/reis-versions.yaml    # version -> Confluence spaces
+
+templates:
+  shapes: templates/                          # *.yaml — shape contracts, not client data
+  jasper: templates/jasper/                   # JRXML syntax anchors only
+
+# -----------------------------------------------------------------------------
+# Required tooling. The MCP servers are not optional: grounding on the live
+# database and version-scoped Confluence is a mandatory step of every part, not
+# a nice-to-have.
+# -----------------------------------------------------------------------------
+required_tools:
+  - Read
+  - Write
+  - Glob
+  - Bash
+  - AskUserQuestion
+  - mcp__delivery-db__query_database
+  - mcp__delivery-db__get_table_schema
+  - mcp__delivery-db__get_foreign_keys
+  - mcp__atlassian__confluence_search
+  - mcp__atlassian__confluence_get_page
+
+optional_tools:
+  # UI verification at the end of a part
+  - mcp__playwright__browser_navigate
+  - mcp__playwright__browser_snapshot
+
+requirements:
+  python: ">=3.9"
+  packages: [openpyxl, pyyaml, psycopg2-binary]
+  install: "pip install -r .claude/plugins/reis-config/requirements.txt"
+  pinned_in: requirements.txt
+  env:
+    DATABASE_URL: "PostgreSQL connection string for the target REIS install"
+
+upstream:
+  # The SFD is produced OUTSIDE this plugin and is its only input.
+  skill: .claude/skills/to-sfd-template
+  contract: "client spec .xlsx -> Olfa SFD .xlsx, qcheck-clean before config starts"
+
+# -----------------------------------------------------------------------------
+# History. The files are GONE from the working tree — this is only a record so an
+# old run or an old document still makes sense. See `removed_with_v1:` in
+# _index.yaml for the item-by-item list of what replaced what.
+# -----------------------------------------------------------------------------
+v1_removed: "2026-07-30"
+v1_note: |
+  v1.x read PDF/DOCX, emitted per-domain YAML then 01..06_*.sql, and expected a
+  human to run psql. It also taught enums that are wrong against a live install.
+  Nothing routes there; recover from git history if ever needed.

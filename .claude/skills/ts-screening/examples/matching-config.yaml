@@ -1,0 +1,30 @@
+matching:
+  algorithm: "jaro_winkler"        # jaro_winkler | levenshtein | exact
+  threshold: 85                     # Minimum match score (0-100)
+  phonetic_matching: true           # Enable soundex/metaphone
+  transliteration: true             # Handle Arabic/Cyrillic names
+  name_permutation: true            # Try different name orderings
+
+  # Per-field matching overrides
+  field_overrides:
+    - field: "date_of_birth"
+      algorithm: "exact"
+      weight: 1.0
+
+    - field: "name"
+      algorithm: "jaro_winkler"
+      threshold: 80
+      weight: 0.6
+
+    - field: "nationality"
+      algorithm: "exact"
+      weight: 0.2
+
+    - field: "id_document_number"
+      algorithm: "exact"
+      weight: 0.2
+
+  # Scoring
+  final_score:
+    method: "weighted_average"
+    minimum_fields_matched: 2

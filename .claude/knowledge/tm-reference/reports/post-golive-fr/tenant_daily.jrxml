@@ -1,0 +1,1124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 6.19.1.final using JasperReports Library version 6.19.1-867c00bf88cd4d784d404379d6c05e1b419e8a4c  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RP_KYC_8" pageWidth="1050" pageHeight="842" whenNoDataType="AllSectionsNoDetail" columnWidth="1010" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="e2691379-38a0-463f-9bf9-28cb9dd46cdf">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="New Data Adapter"/>
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<property name="com.jaspersoft.studio.unit." value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageHeight" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.topMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.bottomMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.leftMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.rightMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnSpacing" value="pixel"/>
+	<style name="Table_TH" mode="Opaque" backcolor="#BFE1FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table_CH" mode="Opaque" backcolor="#BFE1FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table_TD" mode="Opaque" backcolor="#FFFFFF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 1_TH" mode="Opaque" backcolor="#F0F8FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 1_CH" mode="Opaque" backcolor="#BFE1FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 1_TD" mode="Opaque" backcolor="#FFFFFF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 3_TH" mode="Opaque" backcolor="#F0F8FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 3_CH" mode="Opaque" backcolor="#BFE1FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 3_TD" mode="Opaque" backcolor="#FFFFFF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 6_TH" mode="Opaque" backcolor="#F0F8FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 6_CH" mode="Opaque" backcolor="#BFE1FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 6_TD" mode="Opaque" backcolor="#FFFFFF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 8_TH" mode="Opaque" backcolor="#F0F8FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 8_CH" mode="Opaque" backcolor="#BFE1FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 8_TD" mode="Opaque" backcolor="#FFFFFF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 2_TH" mode="Opaque" backcolor="#F0F8FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 2_CH" mode="Opaque" backcolor="#BFE1FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 2_TD" mode="Opaque" backcolor="#FFFFFF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 4_TH" mode="Opaque" backcolor="#F0F8FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 4_CH" mode="Opaque" backcolor="#BFE1FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 4_TD" mode="Opaque" backcolor="#FFFFFF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 5_TH" mode="Opaque" backcolor="#F0F8FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 5_CH" mode="Opaque" backcolor="#BFE1FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Table 5_TD" mode="Opaque" backcolor="#FFFFFF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<subDataset name="Etat_liste_surveillance" uuid="c5dee98b-0642-4a9a-9ae3-490845c44300">
+		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="DataAdapter.jrdax"/>
+		<queryString language="SQL">
+			<![CDATA[SELECT 
+    jour,
+    COUNT(DISTINCT daily_data.id) FILTER (WHERE daily_data.source = 'contrat') AS contrats,
+    COUNT(DISTINCT daily_data.id) FILTER (WHERE daily_data.source = 'transaction') AS transactions
+FROM (
+
+    -- Contrats
+    
+    SELECT adc.created_on::date AS jour, adc.id, 'contrat' AS source
+    FROM aml_dm_contract adc
+    WHERE adc.is_enabled = TRUE   
+    AND adc.created_on::date = CURRENT_DATE - INTERVAL '1 DAY' 
+    UNION ALL
+    -- Transactions
+ 
+    SELECT adt.created_on::date AS jour, adt.id, 'transaction' AS source
+    FROM aml_dm_transaction adt
+    WHERE adt.is_enabled = TRUE   
+     AND adt.created_on::date = CURRENT_DATE - INTERVAL '1 DAY'
+) AS daily_data
+GROUP BY jour
+ORDER BY jour;]]>
+		</queryString>
+		<field name="contrats" class="java.lang.Integer">
+			<property name="com.jaspersoft.studio.field.name" value="contrats"/>
+			<property name="com.jaspersoft.studio.field.label" value="contrats"/>
+		</field>
+		<field name="transactions" class="java.lang.Integer">
+			<property name="com.jaspersoft.studio.field.name" value="transactions"/>
+			<property name="com.jaspersoft.studio.field.label" value="transactions"/>
+		</field>
+		<field name="jour" class="java.sql.Date"/>
+	</subDataset>
+	<subDataset name="Balayages_executes" uuid="c8a76bff-9d05-4aea-be11-084d58de6198">
+		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="New Data Adapter"/>
+		<queryString language="SQL">
+			<![CDATA[SELECT  
+    bje.job_execution_id AS ID,
+    CASE 
+        WHEN bji.job_name = 'TRANSACTION-MONITORING' THEN 'Balayage des transactions'
+        WHEN bji.job_name = 'CONTRACT-MONITORING' THEN 'Balayage contrats'
+        WHEN bji.job_name = 'CUSTOMER-MONITORING' THEN 'Balayage des clients'
+         WHEN bji.job_name = 'MODIFIED-CUSTOMER-MONITORING' THEN 'Balayage des clients modifiés'
+         WHEN bji.job_name = 'DYNAMIC-SEGMENTATION' THEN 'Segmentation de la base des clients'
+        ELSE bji.job_name
+    END AS job_name,
+    bse.write_count,
+    bje.start_time,
+    bje.end_time,
+    bje.status,
+    ROUND(EXTRACT(EPOCH FROM (bje.end_time - bje.start_time))::numeric, 2) AS duration_in_seconds,
+    CASE 
+        WHEN EXTRACT(EPOCH FROM (bje.end_time - bje.start_time)) < 60 THEN 
+            ROUND(EXTRACT(EPOCH FROM (bje.end_time - bje.start_time))::numeric, 2) || ' sec'
+        ELSE 
+            TO_CHAR(
+                INTERVAL '1 second' * EXTRACT(EPOCH FROM (bje.end_time - bje.start_time)), 
+                'MI:SS'
+            ) || ' min'
+    END AS duration_execution,
+    COALESCE(alerts.alert_count, 0) AS nbr_alerts
+
+FROM 
+   public.batch_job_instance bji  
+INNER JOIN 
+   public.batch_job_execution bje 
+    ON bji.job_instance_id = bje.job_instance_id
+INNER JOIN 
+   public.batch_job_execution_params bjep 
+    ON bjep.job_execution_id = bje.job_execution_id
+inner join public.batch_step_execution bse
+ on bse.job_execution_id =bjep.job_execution_id 
+LEFT JOIN (
+    SELECT 
+        job_execution_id, 
+        COUNT(*) AS alert_count
+    FROM 
+      nom_tenant .aml_transaction_alert --nom_tenant 
+    GROUP BY 
+        job_execution_id
+) alerts 
+    ON bje.job_execution_id = alerts.job_execution_id
+
+WHERE 
+    bjep.key_name = 'TenantID' 
+    AND bjep.string_val = 'nom_tenant' --nom_tenant 
+    AND bji.job_name IN ('TRANSACTION-MONITORING', 'CONTRACT-MONITORING', 'CUSTOMER-MONITORING','MODIFIED-CUSTOMER-MONITORING','DYNAMIC-SEGMENTATION')
+    AND bje.start_time::date = CURRENT_DATE - INTERVAL '1 DAY'
+    ORDER BY start_time;]]>
+		</queryString>
+		<field name="id" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.name" value="id"/>
+			<property name="com.jaspersoft.studio.field.label" value="id"/>
+			<property name="com.jaspersoft.studio.field.tree.path" value="batch_job_execution"/>
+		</field>
+		<field name="start_time" class="java.sql.Timestamp">
+			<property name="com.jaspersoft.studio.field.name" value="start_time"/>
+			<property name="com.jaspersoft.studio.field.label" value="start_time"/>
+			<property name="com.jaspersoft.studio.field.tree.path" value="batch_job_execution"/>
+		</field>
+		<field name="end_time" class="java.sql.Timestamp">
+			<property name="com.jaspersoft.studio.field.name" value="end_time"/>
+			<property name="com.jaspersoft.studio.field.label" value="end_time"/>
+			<property name="com.jaspersoft.studio.field.tree.path" value="batch_job_execution"/>
+		</field>
+		<field name="job_name" class="java.lang.String">
+			<property name="com.jaspersoft.studio.field.name" value="job_name"/>
+			<property name="com.jaspersoft.studio.field.label" value="job_name"/>
+		</field>
+		<field name="status" class="java.lang.String">
+			<property name="com.jaspersoft.studio.field.name" value="status"/>
+			<property name="com.jaspersoft.studio.field.label" value="status"/>
+		</field>
+		<field name="duration_execution" class="java.lang.String">
+			<property name="com.jaspersoft.studio.field.name" value="duration_execution"/>
+			<property name="com.jaspersoft.studio.field.label" value="duration_execution"/>
+		</field>
+		<field name="nbr_alerts" class="java.lang.Integer">
+			<property name="com.jaspersoft.studio.field.name" value="nbr_alerts"/>
+			<property name="com.jaspersoft.studio.field.label" value="nbr_alerts"/>
+		</field>
+		<field name="write_count" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.label" value="write_count"/>
+			<property name="com.jaspersoft.studio.field.name" value="write_count"/>
+		</field>
+	</subDataset>
+	<subDataset name="Statistique_regles_executees" uuid="d56fa503-a249-41fa-95b8-393715094b1f">
+		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="New Data Adapter"/>
+		<queryString language="SQL">
+			<![CDATA[SELECT   
+    r.name AS rule_name,
+    COUNT(*) AS executions_count
+FROM 
+    executed_rule_info eri
+INNER JOIN 
+    executed_rule_info_rule erir ON erir.executed_rule_info_id = eri.id
+INNER JOIN 
+    rules r ON r.id = erir.rule_id
+WHERE  
+    eri.created_on::date = CURRENT_DATE - INTERVAL '1 day'  
+GROUP BY 
+    r.name
+ORDER BY 
+    executions_count DESC;]]>
+		</queryString>
+		<field name="rule_name" class="java.lang.String">
+			<property name="com.jaspersoft.studio.field.name" value="rule_name"/>
+			<property name="com.jaspersoft.studio.field.label" value="rule_name"/>
+			<property name="com.jaspersoft.studio.field.tree.path" value="rules"/>
+		</field>
+		<field name="executions_count" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.name" value="executions_count"/>
+			<property name="com.jaspersoft.studio.field.label" value="executions_count"/>
+		</field>
+	</subDataset>
+	<subDataset name="Statistique_etat_ workflow" uuid="49d48323-c8ef-44ea-b63a-e29f684b2576">
+		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="New Data Adapter"/>
+		<queryString language="SQL">
+			<![CDATA[SELECT 
+    COUNT(DISTINCT CASE 
+        WHEN ahp.start_time_::date = CURRENT_DATE - INTERVAL '1 DAY'
+        THEN ahp.id_ 
+    END) AS workflows_declenches_hier,
+    
+    COUNT(DISTINCT CASE 
+        WHEN ahp.end_time_ ::date = CURRENT_DATE - INTERVAL '1 DAY'
+        THEN ahp.id_ 
+    END) AS workflows_termines_hier
+FROM 
+    act_hi_procinst ahp     
+WHERE 
+    ahp.tenant_id_ = 'aml';]]>
+		</queryString>
+		<field name="workflows_declenches_hier" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.name" value="workflows_declenches_hier"/>
+			<property name="com.jaspersoft.studio.field.label" value="workflows_declenches_hier"/>
+		</field>
+		<field name="workflows_termines_hier" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.name" value="workflows_termines_hier"/>
+			<property name="com.jaspersoft.studio.field.label" value="workflows_termines_hier"/>
+		</field>
+	</subDataset>
+	<subDataset name="user_task" uuid="8f46f6e5-17a6-4c9b-bb28-cb882247b358">
+		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="New Data Adapter"/>
+		<queryString language="SQL">
+			<![CDATA[SELECT  
+  SUM(CASE 
+        WHEN aha.end_time_ IS NOT NULL 
+        AND aha.end_time_::date = CURRENT_DATE - INTERVAL '1 DAY'
+        THEN 1 ELSE 0 
+      END) AS tasks_completed,
+  SUM(CASE 
+        when aha.start_time_::date = CURRENT_DATE - INTERVAL '1 DAY'
+        THEN 1 ELSE 0 
+      END) AS tasks_declenche
+FROM act_hi_actinst aha
+WHERE 
+  aha.act_type_ = 'userTask' 
+  AND aha.tenant_id_ = 'aml';]]>
+		</queryString>
+		<field name="tasks_completed" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.name" value="tasks_completed"/>
+			<property name="com.jaspersoft.studio.field.label" value="tasks_completed"/>
+		</field>
+		<field name="tasks_declenche" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.name" value="tasks_declenche"/>
+			<property name="com.jaspersoft.studio.field.label" value="tasks_declenche"/>
+		</field>
+	</subDataset>
+	<subDataset name="Etat_alert" uuid="8e57ba83-6ce2-4db4-8aa2-d0db1ede9330">
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="New Data Adapter"/>
+		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+		<queryString>
+			<![CDATA[SELECT 
+    CASE ata.alert_status
+        WHEN 1 THEN 'Non traitée'
+        WHEN 2 THEN 'Confirmée'
+        WHEN 3 THEN 'Ignorée'
+        WHEN 4 THEN 'En cours'
+   -- WHEN 5 THEN 'follow_up'
+   -- WHEN 6 THEN 'follow_up_done'
+   --   WHEN 7 THEN 'follow_up_expired'
+    END AS statut,
+    COUNT(*) AS nombre_alertes
+FROM 
+    aml_transaction_alert ata 
+WHERE 
+    ata.is_enabled =true
+    and ata.created_on::date = CURRENT_DATE - INTERVAL '1 DAY'
+    and ata.alert_status in (1,2,3,4)
+GROUP BY 
+    ata.alert_status
+ORDER BY 
+    ata.alert_status;]]>
+		</queryString>
+		<field name="statut" class="java.lang.String">
+			<property name="com.jaspersoft.studio.field.label" value="statut"/>
+			<property name="com.jaspersoft.studio.field.name" value="statut"/>
+		</field>
+		<field name="nombre_alertes" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.label" value="nombre_alertes"/>
+			<property name="com.jaspersoft.studio.field.name" value="nombre_alertes"/>
+		</field>
+	</subDataset>
+	<subDataset name="Nombre_total_des_alertes" uuid="d93e74eb-e850-430f-ae02-c73870deec25">
+		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="New Data Adapter"/>
+		<queryString language="SQL">
+			<![CDATA[select count(*) nb_alerte 
+from aml_transaction_alert 
+where is_enabled is true 
+and is_simulation is false 
+and created_on::date = CURRENT_DATE - INTERVAL '1 DAY']]>
+		</queryString>
+		<field name="nb_alerte" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.name" value="nb_alerte"/>
+			<property name="com.jaspersoft.studio.field.label" value="nb_alerte"/>
+		</field>
+	</subDataset>
+	<subDataset name="customers_suspect" uuid="56021b33-32a0-47b6-9882-2d99ef0378be">
+		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="New Data Adapter"/>
+		<queryString language="SQL">
+			<![CDATA[SELECT 
+    SUM(CASE
+            WHEN id IN (
+                SELECT DISTINCT(customer_id)
+                FROM aml_transaction_alert
+                WHERE is_enabled IS TRUE 
+                  AND is_simulation IS FALSE
+                  and created_on::date = CURRENT_DATE - INTERVAL '1 DAY'
+            )
+            THEN 1
+            ELSE 0
+        END) AS customers_susp
+FROM customers 
+WHERE is_enabled IS TRUE;]]>
+		</queryString>
+		<field name="customers_susp" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.name" value="customers_susp"/>
+			<property name="com.jaspersoft.studio.field.label" value="customers_susp"/>
+		</field>
+	</subDataset>
+	<queryString>
+		<![CDATA[select]]>
+	</queryString>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<title>
+		<band height="119" splitType="Stretch">
+			<staticText>
+				<reportElement mode="Opaque" x="-20" y="0" width="1050" height="59" forecolor="#FFFFFF" backcolor="#5F90CB" uuid="b87bbe60-19ca-4e81-8bfb-df86136f98e5"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle" markup="none">
+					<font fontName="Britannic Bold" size="22"/>
+				</textElement>
+				<text><![CDATA[Monitoring Post Go Live AML - Nom tenant -]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="100" width="160" height="19" forecolor="#030303" uuid="9e73f81a-73c3-46be-a495-56aa83cf2b44"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="Calibri" size="11"/>
+				</textElement>
+				<text><![CDATA[Date d'exploitation de Reis: ]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="180" y="100" width="100" height="19" forecolor="#030303" uuid="b9e9745d-a163-4141-90ed-f07bfbdbc404"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="&#xD;&#xA;Calibri"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new java.text.SimpleDateFormat("dd/MM/yyyy ").format(
+    new java.util.GregorianCalendar(
+        java.util.Calendar.getInstance().get(java.util.Calendar.YEAR),
+        java.util.Calendar.getInstance().get(java.util.Calendar.MONTH),
+        java.util.Calendar.getInstance().get(java.util.Calendar.DATE) - 1,
+        0, 0, 0 // Heure de début : 00:00:00
+    ).getTime()
+)]]></textFieldExpression>
+			</textField>
+		</band>
+	</title>
+	<columnHeader>
+		<band height="30"/>
+	</columnHeader>
+	<detail>
+		<band height="200" splitType="Stretch">
+			<componentElement>
+				<reportElement x="-1" y="79" width="360" height="60" uuid="3b5972f9-baa4-4f28-b8a9-933ad49ee773">
+					<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
+					<property name="com.jaspersoft.studio.table.style.table_header" value="Table_TH"/>
+					<property name="com.jaspersoft.studio.table.style.column_header" value="Table_CH"/>
+					<property name="com.jaspersoft.studio.table.style.detail" value="Table_TD"/>
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd">
+					<datasetRun subDataset="Etat_liste_surveillance" uuid="3258851e-43eb-4b28-bbb8-a385748593e4">
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:column width="100" uuid="2f92e5ce-688d-4280-abd8-1e8c8a240aba">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column1"/>
+						<jr:columnHeader style="Table_CH" height="30" rowSpan="1">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<staticText>
+								<reportElement x="0" y="0" width="100" height="30" uuid="e8beebda-6b64-4931-bab5-99e97e79fd01"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Jour d’injection]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table_TD" height="30">
+							<textField>
+								<reportElement x="0" y="0" width="100" height="30" uuid="48421acd-7b24-4aa5-bd5a-bd4c18c2ef34"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[new SimpleDateFormat("dd/MM/yyyy").format($F{jour})]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="140" uuid="b816b6c6-c372-4b60-9056-dbbd9aba3464">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column2"/>
+						<jr:columnHeader style="Table_CH" height="30" rowSpan="1">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<staticText>
+								<reportElement x="0" y="0" width="140" height="30" uuid="ba0e7973-4d94-4b6d-9272-226f0876a0a9"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Contrats injectés]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table_TD" height="30">
+							<textField textAdjust="StretchHeight">
+								<reportElement x="0" y="0" width="140" height="30" uuid="111a3cd2-58c7-41cf-b4ea-295477979955"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{contrats}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="120" uuid="effc2b18-9731-4c8b-9f9c-3ffbdf645671">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column3"/>
+						<jr:columnHeader style="Table_CH" height="30" rowSpan="1">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<staticText>
+								<reportElement x="0" y="0" width="120" height="30" uuid="604b87cb-9f71-4fd8-ba4d-8e24e8945de9"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Transactions injectées]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table_TD" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="pixel"/>
+							<textField>
+								<reportElement x="0" y="0" width="120" height="30" uuid="2f780cc7-5a1a-4c8f-acc4-36c81e5cda66"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{transactions}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+				</jr:table>
+			</componentElement>
+			<staticText>
+				<reportElement x="-1" y="48" width="491" height="22" uuid="dc886c4a-2f7b-4de8-ab9a-228106b0fba1"/>
+				<textElement verticalAlignment="Middle"/>
+				<text><![CDATA[Période à couvrir pour les dates d’injection des données correspond à la journée d’hier]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="0" y="0" width="802" height="30" backcolor="#E3F0FE" uuid="5e2d8b02-7381-4fea-bd29-2d94c6254584"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="18"/>
+				</textElement>
+				<text><![CDATA[État de l'alimentation des données AML]]></text>
+			</staticText>
+		</band>
+		<band height="200">
+			<staticText>
+				<reportElement mode="Opaque" x="0" y="11" width="802" height="30" backcolor="#E3F0FE" uuid="907ae8e0-c940-4ba7-8cef-a606848181e2"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="18"/>
+				</textElement>
+				<text><![CDATA[État des balayages AML]]></text>
+			</staticText>
+			<componentElement>
+				<reportElement x="2" y="90" width="800" height="60" uuid="73a038ef-e89a-4643-9206-21a7fe5fb72e">
+					<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
+					<property name="com.jaspersoft.studio.table.style.table_header" value="Table 1_TH"/>
+					<property name="com.jaspersoft.studio.table.style.column_header" value="Table 1_CH"/>
+					<property name="com.jaspersoft.studio.table.style.detail" value="Table 1_TD"/>
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd">
+					<datasetRun subDataset="Balayages_executes" uuid="d30bdca7-8e42-4a41-bbe0-333dac35b91a">
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:column width="40" uuid="6692c909-6746-4806-b505-046f0a84eaa8">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column1"/>
+						<jr:columnHeader style="Table 1_CH" height="30" rowSpan="1">
+							<staticText>
+								<reportElement x="0" y="0" width="40" height="30" uuid="57f70a2b-6697-481c-8272-81fe92cbd71e"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[ID]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 1_TD" height="30">
+							<textField>
+								<reportElement x="0" y="0" width="40" height="30" uuid="2ca3b826-b7a5-42f4-9ddd-177640a32f37"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{id}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="120" uuid="c8482f82-803e-46ce-9ca8-71397fbd6f3b">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column2"/>
+						<jr:columnHeader style="Table 1_CH" height="30" rowSpan="1">
+							<staticText>
+								<reportElement x="0" y="0" width="120" height="30" uuid="a5669549-4ef5-46b5-bebd-0f86545f0312"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Date de début]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 1_TD" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<textField>
+								<reportElement x="0" y="0" width="120" height="30" uuid="0f7d2066-ac72-446d-b84d-17c90bf4539a"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[new SimpleDateFormat("dd/MM/yyyy HH:mm").format($F{start_time})]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="120" uuid="7c6c320f-5d22-4f87-9b14-323f597997c2">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column3"/>
+						<jr:columnHeader style="Table 1_CH" height="30" rowSpan="1">
+							<staticText>
+								<reportElement x="0" y="0" width="120" height="30" uuid="15835dc5-aac1-456f-aaa1-de4e48e9f6d0"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Date de fin]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 1_TD" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<textField>
+								<reportElement x="0" y="0" width="120" height="30" uuid="8b0e4bce-e615-4fc3-8a8d-8f5a26562ad8"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[new SimpleDateFormat("dd/MM/yyyy HH:mm").format($F{end_time})]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="120" uuid="c7a85409-348f-4507-97ce-747094ef9e42">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column4"/>
+						<jr:columnHeader style="Table 1_CH" height="30" rowSpan="1">
+							<staticText>
+								<reportElement x="0" y="0" width="120" height="30" uuid="fd349e44-e507-49ec-9841-d0b261975df2"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Nom]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 1_TD" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<textField textAdjust="StretchHeight">
+								<reportElement stretchType="RelativeToTallestObject" x="0" y="0" width="120" height="30" uuid="09667260-669d-4491-8602-53df3a96ca85"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{job_name}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="120" uuid="9154e6d6-c589-46a4-9540-082b6385b248">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column5"/>
+						<jr:columnHeader style="Table 1_CH" height="30" rowSpan="1">
+							<staticText>
+								<reportElement x="0" y="0" width="120" height="30" uuid="b28d5da2-9e03-431d-9609-e8b9c1db99f8"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Durée d’exécution]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 1_TD" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<textField>
+								<reportElement x="0" y="0" width="120" height="30" uuid="b7708a6d-9ea8-41d2-8922-8e5b3ad01a1e"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{duration_execution}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="120" uuid="a81ef0d9-2b7c-4f97-af55-c288f9d70144">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column6"/>
+						<jr:columnHeader style="Table 1_CH" height="30" rowSpan="1">
+							<staticText>
+								<reportElement x="0" y="0" width="120" height="30" uuid="a0d4e476-08d5-4559-9e52-7a9a29fbeaaa"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Statut]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 1_TD" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<textField>
+								<reportElement x="0" y="0" width="120" height="30" uuid="83b1e621-9716-4963-9761-7bb426852fb2"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{status}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="40" uuid="2a3d5eb0-72d8-4521-b35a-54a2dfb06952">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column7"/>
+						<jr:columnHeader style="Table 1_CH" height="30" rowSpan="1">
+							<staticText>
+								<reportElement x="0" y="0" width="40" height="30" uuid="2ce6e5a9-23b0-4374-ae70-edef7ac5b457"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Alertes]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 1_TD" height="30">
+							<textField>
+								<reportElement x="0" y="0" width="40" height="30" uuid="a46730ba-d15a-4170-ad4b-d8d598381025"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{nbr_alerts}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="120" uuid="ffa3e283-c7c8-42c7-adab-3394b2ca5922">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column8"/>
+						<jr:columnHeader style="Table 1_CH" height="30" rowSpan="1">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<staticText>
+								<reportElement x="0" y="0" width="120" height="30" uuid="0e7a1ad0-f6ae-4908-98f3-3d894b1fde5b"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Nombre d'écritures]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 1_TD" height="30">
+							<textField>
+								<reportElement x="0" y="0" width="120" height="30" uuid="23f0fefb-0ceb-4dc1-8bff-8d3099c35a16"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{write_count}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+				</jr:table>
+			</componentElement>
+			<staticText>
+				<reportElement x="1" y="58" width="489" height="22" uuid="50a8f376-1c04-43f3-bdbc-3c86ca2da010"/>
+				<textElement verticalAlignment="Middle"/>
+				<text><![CDATA[Période à couvrir pour la date de début des balayages  correspond à la journée d’hier]]></text>
+			</staticText>
+		</band>
+		<band height="200">
+			<staticText>
+				<reportElement mode="Opaque" x="1" y="9" width="452" height="30" backcolor="#E3F0FE" uuid="635ea1de-f6aa-4b2c-8901-4c6559d9632d">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="18"/>
+				</textElement>
+				<text><![CDATA[État des workflows]]></text>
+			</staticText>
+			<componentElement>
+				<reportElement x="1" y="90" width="290" height="60" uuid="12fd1b2c-eacb-47f4-8cb3-cd392879dcd9">
+					<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
+					<property name="com.jaspersoft.studio.table.style.table_header" value="Table 3_TH"/>
+					<property name="com.jaspersoft.studio.table.style.column_header" value="Table 3_CH"/>
+					<property name="com.jaspersoft.studio.table.style.detail" value="Table 3_TD"/>
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd">
+					<datasetRun subDataset="Statistique_etat_ workflow" uuid="77c6c29b-7810-4460-b57e-89a2eb0959b7">
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:column width="150" uuid="e8939700-c3dc-4596-a151-f3d004fbf6e4">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column1"/>
+						<jr:columnHeader style="Table 3_CH" height="30" rowSpan="1">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<staticText>
+								<reportElement x="0" y="0" width="150" height="30" uuid="10c23c98-00b0-4d7c-ad04-71b5e844ed88"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Nombre de workflows déclenchés]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 3_TD" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<textField>
+								<reportElement x="0" y="0" width="150" height="30" uuid="2ffc4afd-cd45-4a5a-ac76-ac215d03e620"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{workflows_declenches_hier}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="140" uuid="159fc33e-cdf7-4005-9e6b-3e11ca91e0f8">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column2"/>
+						<jr:columnHeader style="Table 3_CH" height="30" rowSpan="1">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<staticText>
+								<reportElement x="0" y="0" width="140" height="30" uuid="085b54b6-904f-4fa0-abcc-aa215b659eb5"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Nombre de workflows clôturés]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 3_TD" height="30">
+							<textField>
+								<reportElement x="0" y="0" width="140" height="30" uuid="0ca05cdb-91ce-4352-8443-592128373d4c"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{workflows_termines_hier}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+				</jr:table>
+			</componentElement>
+			<staticText>
+				<reportElement mode="Opaque" x="468" y="9" width="552" height="30" backcolor="#E3F0FE" uuid="454e9ebd-c423-4526-8f4c-6ec7263b0ae4"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="18"/>
+				</textElement>
+				<text><![CDATA[État des tâches utilisateur dans les workflows]]></text>
+			</staticText>
+			<componentElement>
+				<reportElement x="472" y="96" width="280" height="60" uuid="55169af7-0f70-488f-ae2f-101da6197089">
+					<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
+					<property name="com.jaspersoft.studio.table.style.table_header" value="Table 8_TH"/>
+					<property name="com.jaspersoft.studio.table.style.column_header" value="Table 8_CH"/>
+					<property name="com.jaspersoft.studio.table.style.detail" value="Table 8_TD"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd">
+					<datasetRun subDataset="user_task" uuid="1510625d-1cb6-4346-845c-b320ff5f540f">
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:column width="140" uuid="625ace49-74a4-48b2-aa2a-dac645266495">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column1"/>
+						<jr:columnHeader style="Table 8_CH" height="30" rowSpan="1">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<staticText>
+								<reportElement x="0" y="0" width="140" height="30" uuid="b461cfee-d0e5-4ad9-a3dc-c2fab310bf35"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Nombre de tâches utilisateur déclenchées]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 8_TD" height="30">
+							<textField>
+								<reportElement x="0" y="0" width="140" height="30" uuid="d4c56fae-fc85-4cc6-b595-6fd660944ba4"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{tasks_declenche}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="140" uuid="a0294648-34af-46f4-8d6e-45973fa9bbe5">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column2"/>
+						<jr:columnHeader style="Table 8_CH" height="30" rowSpan="1">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<staticText>
+								<reportElement x="0" y="0" width="140" height="30" uuid="c9d6198e-ba13-4afc-89fa-084faca059ef"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Nombre de tâches utilisateur terminées]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 8_TD" height="30">
+							<textField>
+								<reportElement x="0" y="0" width="140" height="30" uuid="531412ac-f6a4-4615-83e9-4b03cd8b4e4f"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{tasks_completed}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+				</jr:table>
+			</componentElement>
+			<staticText>
+				<reportElement x="471" y="48" width="549" height="26" uuid="bfe00cb1-d34f-47c1-ad71-cee1dda4d42a">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement verticalAlignment="Middle"/>
+				<text><![CDATA[Période à couvrir pour la date de déclenchement et la date de clôture des tâches utilisateur correspond à la journée d’hier]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2" y="50" width="451" height="26" uuid="ba3629ea-e1a4-4215-94f1-52afb9a6870a">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<text><![CDATA[Période à couvrir pour la date de déclenchement et la date de clôture des workflows correspond à la journée d’hier]]></text>
+			</staticText>
+		</band>
+		<band height="289">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			<componentElement>
+				<reportElement x="430" y="80" width="180" height="60" uuid="45f69bcf-9c39-4967-a0bb-d4a606535678">
+					<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
+					<property name="com.jaspersoft.studio.table.style.table_header" value="Table 2_TH"/>
+					<property name="com.jaspersoft.studio.table.style.column_header" value="Table 2_CH"/>
+					<property name="com.jaspersoft.studio.table.style.detail" value="Table 2_TD"/>
+				</reportElement>
+				<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd">
+					<datasetRun subDataset="Etat_alert" uuid="c364e5ce-800f-4d29-a2ff-1712ea3500b9">
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:column width="90" uuid="022c782d-b04c-4b8f-aac6-2c3b40fc3671">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column1"/>
+						<jr:columnHeader style="Table 2_CH" height="30" rowSpan="1">
+							<staticText>
+								<reportElement x="0" y="0" width="90" height="30" uuid="1b6aa7ba-caff-4718-ae6a-663554214ace"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Statut de l’alerte]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 2_TD" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<textField>
+								<reportElement x="0" y="0" width="90" height="30" uuid="baba612a-bc43-4fef-a424-3558725b91c1"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{statut}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+					<jr:column width="90" uuid="07a22eff-e364-4cd0-a157-aa452ea80811">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column2"/>
+						<jr:columnHeader style="Table 2_CH" height="30" rowSpan="1">
+							<staticText>
+								<reportElement x="0" y="0" width="90" height="30" uuid="823f16ef-41f7-468f-91ad-f095cd398440"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Nombre ]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 2_TD" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<textField>
+								<reportElement x="0" y="0" width="90" height="30" uuid="d0d11aa8-6b7e-4ed8-86bf-1d77bab210cd"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{nombre_alertes}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+				</jr:table>
+			</componentElement>
+			<staticText>
+				<reportElement mode="Opaque" x="0" y="0" width="580" height="30" backcolor="#E3F0FE" uuid="625bd877-cb1c-43f3-b5c3-84ed6b14ad00"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="18"/>
+				</textElement>
+				<text><![CDATA[État des alertes]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1" y="44" width="579" height="22" uuid="64d1bb57-9052-43ad-a38a-6da55025ee6f">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement verticalAlignment="Middle"/>
+				<text><![CDATA[La période à couvrir pour la date de création des alertes correspond à la journée d’hier]]></text>
+			</staticText>
+			<componentElement>
+				<reportElement x="1" y="80" width="140" height="60" uuid="5fdff01b-f0f6-4c10-a858-f2564e0f0b09">
+					<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
+					<property name="com.jaspersoft.studio.table.style.table_header" value="Table 4_TH"/>
+					<property name="com.jaspersoft.studio.table.style.column_header" value="Table 4_CH"/>
+					<property name="com.jaspersoft.studio.table.style.detail" value="Table 4_TD"/>
+				</reportElement>
+				<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd">
+					<datasetRun subDataset="Nombre_total_des_alertes" uuid="6d85c35e-0c11-47f8-869f-0b4fe7d380d6">
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:column width="140" uuid="abd5a6b5-aa20-4f15-ab52-04f5dc96d3d0">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column1"/>
+						<jr:columnHeader style="Table 4_CH" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<staticText>
+								<reportElement x="0" y="0" width="140" height="30" uuid="f60454c0-9b1f-4672-b9c5-7c75115c980a"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Nombre total des alertes
+AML]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 4_TD" height="30">
+							<textField>
+								<reportElement x="0" y="0" width="140" height="30" uuid="b6f8b3bf-9e2d-4dc5-9b47-46dc6f43b8f6"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{nb_alerte}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+				</jr:table>
+			</componentElement>
+			<componentElement>
+				<reportElement x="240" y="80" width="120" height="60" uuid="c413b297-da21-4774-94a6-c78b8aac6a95">
+					<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
+					<property name="com.jaspersoft.studio.table.style.table_header" value="Table 5_TH"/>
+					<property name="com.jaspersoft.studio.table.style.column_header" value="Table 5_CH"/>
+					<property name="com.jaspersoft.studio.table.style.detail" value="Table 5_TD"/>
+				</reportElement>
+				<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd">
+					<datasetRun subDataset="customers_suspect" uuid="1751c36b-3de0-43e0-b353-d17bbf66281c">
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:column width="120" uuid="2bb0cdfb-5c76-4712-866d-d870d2773921">
+						<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column1"/>
+						<jr:columnHeader style="Table 5_CH" height="30">
+							<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							<staticText>
+								<reportElement x="0" y="0" width="120" height="30" uuid="74fb3851-3bc3-4488-88bd-f333abd4098c"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<text><![CDATA[Nombre des clients
+suspects]]></text>
+							</staticText>
+						</jr:columnHeader>
+						<jr:detailCell style="Table 5_TD" height="30">
+							<textField>
+								<reportElement x="0" y="0" width="120" height="30" uuid="35f8ce7a-ac34-465b-bdf2-8010caf0e890"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle"/>
+								<textFieldExpression><![CDATA[$F{customers_susp}]]></textFieldExpression>
+							</textField>
+						</jr:detailCell>
+					</jr:column>
+				</jr:table>
+			</componentElement>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="60" splitType="Stretch">
+			<staticText>
+				<reportElement x="0" y="30" width="250" height="30" forecolor="#6B6B6B" uuid="34e215ab-0378-4867-9db9-f0b5e5d37e54"/>
+				<textElement>
+					<font fontName="Calibri" size="11"/>
+				</textElement>
+				<text><![CDATA[Powered by Reis™ RCS © Vneuron]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="910" y="30" width="30" height="30" forecolor="#6B6B6B" uuid="f4b985e9-b280-4a70-b7ff-9b5cadb845f6"/>
+				<textElement>
+					<font fontName="Calibri" size="11" isBold="false"/>
+				</textElement>
+				<text><![CDATA[Page]]></text>
+			</staticText>
+			<line>
+				<reportElement x="0" y="20" width="1010" height="1" uuid="4830d5f4-e5df-4f72-9517-208977f78fb6"/>
+			</line>
+			<textField>
+				<reportElement x="940" y="30" width="20" height="30" forecolor="#030303" uuid="8978ec78-9512-4044-8cef-2b68f9410788"/>
+				<textElement>
+					<font fontName="Calibri" size="11"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement x="980" y="30" width="30" height="30" forecolor="#030303" uuid="f5e5db49-a878-4e05-af46-0c34490e51db"/>
+				<textElement>
+					<font fontName="Calibri" size="11"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="960" y="30" width="20" height="30" forecolor="#6B6B6B" uuid="1cc31c4a-db2d-4513-b6c1-663ee48c8a86"/>
+				<textElement>
+					<font fontName="Calibri" size="11" isBold="false"/>
+				</textElement>
+				<text><![CDATA[sur]]></text>
+			</staticText>
+		</band>
+	</pageFooter>
+</jasperReport>

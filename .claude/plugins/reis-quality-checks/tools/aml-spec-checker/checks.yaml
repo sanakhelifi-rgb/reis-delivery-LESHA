@@ -1,0 +1,151 @@
+# checks.yaml — expected values and criticality for `aml-spec-checker`
+# Per-project overrides live in `projects/<client>/expected-values.yaml` under
+# `checks_by_tool: aml-spec-checker:`.
+phase: DEF
+
+checks:
+  # ── Conformité template (mode: full or dry) ────────────────────────────
+  - id:          C1
+    label:       Présence des feuilles obligatoires
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Les feuilles 1.1 FicheProjet, 2.1 Segments, 2.2 SegmentCriteres,
+      3.1 Indicateurs, 4.1 SeuilsIndicateurs, 7.1 Roles doivent toutes être
+      présentes. Les feuilles workflow / mail / reporting / sections sont
+      conditionnelles (avertissement si absentes).
+
+  - id:          C2
+    label:       Structure des colonnes
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Les colonnes attendues par le template doivent exister. La
+      correspondance est insensible à la casse, aux accents et aux
+      caractères spéciaux (apostrophes courbes, espaces insécables,
+      tirets typographiques, ligatures) — le template étant diffusé avec
+      des en-têtes sans accents, une variante d'orthographe est tolérée
+      (OK + note informative). Colonne manquante = bloquant ; colonne
+      supplémentaire = mineur.
+
+  - id:          C3
+    label:       Champs obligatoires renseignés
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Toutes les lignes ont leurs champs obligatoires renseignés (clés primaires,
+      références, libellés). Une cellule vide en colonne obligatoire = KO.
+
+  - id:          C4
+    label:       Valeurs conformes aux LOV
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Les valeurs des colonnes contraintes par une LOV (List Of Values) sont
+      conformes. Valeur hors LOV = KO bloquant.
+
+  - id:          C5
+    label:       Cohérence des références croisées
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Les références entre feuilles (ex. SegmentCriteres -> Segments,
+      SeuilsIndicateurs -> Indicateurs) résolvent vers des entités existantes.
+      Référence orpheline = KO.
+
+  - id:          C6
+    label:       Types de données et formats
+    criticality: majeur
+    expected:    OK
+    description: >
+      Les types attendus sont respectés : booléens (true/false), entiers,
+      dates, durées ISO-8601 (PnYnMnDTnHnMnS). Format invalide = KO majeur.
+
+  - id:          C7
+    label:       Cohérence fonctionnalités ↔ feuilles
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Les drapeaux booléens de FicheProjet (Segmentation clients,
+      Indicateurs AML, Seuils alertes, Workflow AML, Reportings, Balayage AML)
+      et `Mode de traitement AML` (Workflow / Queues / Hybride) pilotent la
+      présence des feuilles 5.x / 6.x / 7.x. Drapeau=TRUE & feuille
+      absente/vide = KO bloquant. Drapeau=FALSE & feuille remplie =
+      avertissement (incohérence à confirmer). Mode='Queues' sans 5.4–5.7
+      remplies = KO bloquant.
+
+  # ── Qualité DPS10-DEF-AML-F (mode: full or quality) ────────────────────
+  - id:          CQ1
+    label:       FicheProjet — Client, Version, Date
+    criticality: mineur
+    expected:    OK
+    description: >
+      La feuille FicheProjet a un nom de Client, une Version numérique
+      (regex \d+\.\d+), et une Date renseignés.
+
+  - id:          CQ2
+    label:       Segmentation — règle par segment
+    criticality: majeur
+    expected:    OK
+    description: >
+      Chaque segment de Segments a au moins une ligne dans SegmentCriteres
+      (sa règle d'affectation). Avertissement majeur si pas de règle "par
+      défaut" identifiée.
+
+  - id:          CQ3
+    label:       Indicateurs — libellé, fréquence, score, période
+    criticality: majeur
+    expected:    OK
+    description: >
+      Chaque indicateur a un libellé + description, une fréquence d'évaluation,
+      un score, et une période si l'indicateur est cumulatif.
+
+  - id:          CQ4
+    label:       Seuils — couverture + 1 défaut par indicateur
+    criticality: majeur
+    expected:    OK
+    description: >
+      Les seuils couvrent toutes les plages numériques sans trou ; chaque
+      indicateur a exactement un seuil défaut ; pas de doublons.
+
+  - id:          CQ5
+    label:       Workflow — étapes, rôles, formulaires
+    criticality: majeur
+    expected:    OK
+    description: >
+      Étapes HUMAINE : rôle assigné. Étapes avec formulaire : formulaire défini.
+      Ordre unique. Expressions SpEL avec parenthèses équilibrées.
+
+  - id:          CQ6
+    label:       Habilitations — rôles + matrice d'accès
+    criticality: majeur
+    expected:    OK
+    description: >
+      Au moins 1 rôle dans Roles. Si Sections_Access est présente, sa matrice
+      référence des rôles existants.
+
+  - id:          CQ7
+    label:       Unicité des clés primaires par entité
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Pour chaque entité tabulaire, la colonne clé primaire (1ʳᵉ colonne
+      non-Entity : Code pour Segments / Indicateurs / Reports, Code Etape
+      pour WF_AML, Code Rôle pour Roles, Code WF TASK pour Mail_Templates,
+      etc.) ne doit pas avoir de doublon. Les entités verticales
+      (FicheProjet, Stock) sont exclues — elles n'ont pas de PK ligne-par-
+      ligne. SeuilsIndicateurs est exclu : sa clé composite est couverte par
+      CQ4.
+
+  - id:          CQ8
+    label:       Mail_Templates — placeholders non vides
+    criticality: majeur
+    expected:    OK
+    description: >
+      Chaque placeholder ${...} de Objet et Contenu doit nommer une variable :
+      un placeholder vide (`${}`) ou un `${` jamais fermé déclenche un KO
+      majeur. La syntaxe de l'expression n'est PAS contrôlée au stade de la
+      spécification (décision direction qualité 08/2026) : les valeurs par
+      défaut (`${x!""}`), les accès pointés (`${client.nom}`) et les fonctions
+      du moteur (`${montant?string("0.00")}`) sont acceptés tels quels, leur
+      validation revenant au moteur de templates à la génération.

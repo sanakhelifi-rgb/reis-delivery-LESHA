@@ -1,0 +1,84 @@
+# REF_PRODUCT_TYPE.csv
+# Version: 1.0.0
+# Generated: 2025-12-19
+code,label,description,is_active
+BANK_ACCOUNT_1,CURRENT_ACCOUNT,Compte courant,true
+BANK_ACCOUNT_2,SAVINGS_ACCOUNT,Compte épargne,true
+BANK_ACCOUNT_3,TERM_DEPOSIT,Dépôt à terme,true
+BANK_ACCOUNT_4,FOREIGN_CURRENCY_ACCOUNT,Compte devises,true
+BANK_ACCOUNT_5,MULTI_CURRENCY_ACCOUNT,Compte multi-devises,true
+BANK_ACCOUNT_6,CRYPTO_CUSTODY_ACCOUNT,Compte custody crypto,true
+BANK_ACCOUNT_7,CRYPTO_TRADING_ACCOUNT,Compte trading crypto,true
+BANK_ACCOUNT_8,BUSINESS_ACCOUNT,Compte professionnel,true
+BANK_ACCOUNT_9,ESCROW_ACCOUNT,Compte séquestre,true
+BANK_ACCOUNT_10,NOSTRO_VOSTRO_ACCOUNT,Compte correspondant bancaire,true
+BANK_ACCOUNT_11,TRUST_ACCOUNT,Compte fiduciaire,true
+BANK_ACCOUNT_12,YOUTH_ACCOUNT,Compte jeune,true
+BANK_ACCOUNT_13,OTHER_BANK_ACCOUNT,Autre compte bancaire,true
+PAYMENT_ACCOUNT_1,CARD_PAYMENT_ACCOUNT,Compte de paiement par carte,true
+PAYMENT_ACCOUNT_2,CREDIT_CARD,Carte de crédit,true
+PAYMENT_ACCOUNT_3,DEBIT_CARD,Carte de débit,true
+PAYMENT_ACCOUNT_4,PREPAID_ACCOUNT,Carte prépayée,true
+PAYMENT_ACCOUNT_5,VIRTUAL_CARD,Carte virtuelle,true
+PAYMENT_ACCOUNT_6,CRYPTO_ACCOUNT,Compte de crypto-monnaie,true
+PAYMENT_ACCOUNT_7,E_WALLET_ACOUNT,Portefeuille électronique,true
+PAYMENT_ACCOUNT_8,MOBILE_MONEY_ACCOUNT,Compte mobile money,true
+PAYMENT_ACCOUNT_9,OTHER_PAYMENT_ACCOUNT,Autre compte de paiement,true
+LOAN_1,PERSONAL_LOAN,Prêt personnel,true
+LOAN_2,MORTGAGE,Prêt hypothécaire,true
+LOAN_3,AUTO_LOAN,Prêt automobile,true
+LOAN_4,STUDENT_LOAN,Prêt étudiant,true
+LOAN_5,BUSINESS_LOAN,Prêt professionnel,true
+LOAN_6,MICRO_LOAN,Micro-crédit,true
+LOAN_7,TRADE_FINANCE,Financement commercial,true
+LOAN_8,REVOLVING_CREDIT,Crédit renouvelable,true
+LOAN_9,BRIDGE_LOAN,Prêt relais,true
+LOAN_10,SYNDICATED_LOAN,Prêt syndiqué,true
+LOAN_11,OTHER_LOAN,Autre crédit,true
+INVESTMENT_1,SECURITIES_ACCOUNT,Compte-titres,true
+INVESTMENT_2,PEA,Plan Épargne Actions,true
+INVESTMENT_3,MUTUAL_FUND,Fonds commun placement,true
+INVESTMENT_4,HEDGE_FUND,Fonds spéculatif,true
+INVESTMENT_5,PRIVATE_EQUITY,Capital investissement,true
+INVESTMENT_6,REAL_ESTATE_FUND,Fonds immobilier,true
+INVESTMENT_7,COMMODITY_ACCOUNT,Compte matières premières,true
+INVESTMENT_8,DERIVATIVE_ACCOUNT,Compte produits dérivés,true
+INVESTMENT_9,PENSION_FUND,Fonds pension,true
+INVESTMENT_10,CROWDFUNDING,Financement participatif,true
+INVESTMENT_11,OTHER_INVESTMENT,Autre investissement,true
+INVESTMENT_12,ETF_ACCOUNT,Pour supporter ETF dans FINANCIAL_INSTRUMENT,true
+INVESTMENT_13,PRIVATE_EQUITY_ACCOUNT,Pour soutenir PE Units,true
+INSURANCE_1,LIFE_INSURANCE_SAVINGS,Assurance-vie épargne,true
+INSURANCE_2,LIFE_INSURANCE_TERM,Assurance décès temporaire,true
+INSURANCE_3,HEALTH_INSURANCE,Assurance santé,true
+INSURANCE_4,HOME_INSURANCE,Assurance habitation,true
+INSURANCE_5,VEHICLE_INSURANCE,Assurance automobile,true
+INSURANCE_6,TRAVEL_INSURANCE,Assurance voyage,true
+INSURANCE_7,BUSINESS_INSURANCE,Assurance professionnelle,true
+INSURANCE_8,MARINE_INSURANCE,Assurance maritime,true
+INSURANCE_9,REINSURANCE,Réassurance,true
+INSURANCE_10,OTHER_INSURANCE,Autre assurance,true
+OTHER_PRODUCT_1,SAFE_DEPOSIT_BOX,Coffre-fort,true
+OTHER_PRODUCT_2,CURRENCY_EXCHANGE,Change manuel,true
+OTHER_PRODUCT_3,MONEY_TRANSFER,Transfert d'argent,true
+OTHER_PRODUCT_4,VIRTUAL_ASSET_WALLET,Portefeuille actifs virtuels,true
+OTHER_PRODUCT_5,CORPORATE_TRUST,Fiducie corporate,true
+OTHER_PRODUCT_6,ESCROW_SERVICE,Service de séquestre,true
+OTHER_PRODUCT_7,FACTORING,Affacturage,true
+OTHER_PRODUCT_8,LEASING,Location financière,true
+OTHER_PRODUCT_9,GUARANTEE,Garantie bancaire,true
+OTHER_PRODUCT_10,LETTER_OF_CREDIT,Lettre de crédit,true
+OTHER_PRODUCT_11,SECURITIES_LENDING_CONTRACT,Nécessaire si l’instrument SECURITIES_LENDING est utilisé,true
+OTHER_PRODUCT_12,COMMERCIAL_PAPER_PROGRAM,Pour CP et CD,true
+OTHER_PRODUCT_13,STRUCTURED_PRODUCT_CONTRACT,Pour gérer la détention de structured notes,true
+UNKNOWN,UNKNOWN,Non classifié,true
+Code,Label,Description,true
+BANK_ACCOUNT_14,CURRENT_ACCOUNT,Compte courant,true
+BANK_ACCOUNT_15,SAVINGS_ACCOUNT,Compte épargne,true
+BANK_ACCOUNT_16,TERM_DEPOSIT,Dépôt à terme,true
+BANK_ACCOUNT_17,FOREIGN_CURRENCY_ACCOUNT,Compte devises,true
+BANK_ACCOUNT_18,MULTI_CURRENCY_ACCOUNT,Compte multi-devises,true
+BANK_ACCOUNT_19,CRYPTO_CUSTODY_ACCOUNT,Compte custody crypto,true
+BANK_ACCOUNT_20,CRYPTO_TRADING_ACCOUNT,Compte trading crypto,true
+BANK_ACCOUNT_21,BUSINESS_ACCOUNT,Compte professionnel,true
+BANK_ACCOUNT_22,ESCROW_ACCOUNT,Compte séquestre,true

@@ -1,0 +1,84 @@
+entity,risk_entity_type,risk_level,name,value,risk_score
+citizenship,enumerated,RE,Afghanistan,AF,90.0
+citizenship,enumerated,RE,North Korea,KP,100.0
+citizenship,enumerated,RE,Iran,IR,95.0
+citizenship,enumerated,RE,Syria,SY,90.0
+citizenship,enumerated,RE,Myanmar,MM,85.0
+citizenship,enumerated,RE,Yemen,YE,85.0
+citizenship,enumerated,RM,Nigeria,NG,60.0
+citizenship,enumerated,RM,Pakistan,PK,55.0
+citizenship,enumerated,RM,Lebanon,LB,50.0
+citizenship,enumerated,RM,Russia,RU,65.0
+citizenship,enumerated,RF,Tunisia,TN,25.0
+citizenship,enumerated,RF,Morocco,MA,25.0
+citizenship,enumerated,RF,Senegal,SN,30.0
+citizenship,enumerated,RM,Cote d'Ivoire,CI,35.0
+citizenship,enumerated,RM,Mali,ML,40.0
+citizenship,enumerated,RM,Burkina Faso,BF,40.0
+citizenship,enumerated,RM,Togo,TG,35.0
+citizenship,enumerated,RF,Benin,BJ,30.0
+citizenship,enumerated,RM,Guinea,GN,45.0
+citizenship,enumerated,RM,Niger,NE,45.0
+citizenship,enumerated,RM,Cameroon,CM,35.0
+citizenship,enumerated,RF,Gabon,GA,30.0
+citizenship,enumerated,RM,Congo,CG,40.0
+citizenship,enumerated,RF,Algeria,DZ,30.0
+citizenship,enumerated,RF,Ghana,GH,30.0
+citizenship,enumerated,RF,France,FR,10.0
+citizenship,enumerated,RF,United States,US,15.0
+citizenship,enumerated,RF,United Kingdom,GB,10.0
+citizenship,enumerated,RF,Germany,DE,10.0
+citizenship,enumerated,RF,Switzerland,CH,10.0
+citizenship,enumerated,RF,Canada,CA,10.0
+citizenship,enumerated,RF,Belgium,BE,10.0
+pays,enumerated,RE,Afghanistan,AF,90.0
+pays,enumerated,RE,Iran,IR,95.0
+pays,enumerated,RE,North Korea,KP,100.0
+pays,enumerated,RE,Syria,SY,90.0
+pays,enumerated,RE,Myanmar,MM,85.0
+pays,enumerated,RE,Yemen,YE,85.0
+pays,enumerated,RM,Nigeria,NG,60.0
+pays,enumerated,RM,Russia,RU,65.0
+pays,enumerated,RM,Lebanon,LB,50.0
+pays,enumerated,RF,Tunisia,TN,25.0
+pays,enumerated,RF,Morocco,MA,25.0
+pays,enumerated,RF,Senegal,SN,30.0
+pays,enumerated,RM,Mali,ML,40.0
+pays,enumerated,RM,Cote d'Ivoire,CI,35.0
+pays,enumerated,RF,France,FR,10.0
+pays,enumerated,RF,United States,US,15.0
+pays,enumerated,RF,United Kingdom,GB,10.0
+profession,enumerated,RE,Politically Exposed Person,PEP,90.0
+profession,enumerated,RM,Lawyer / Notary,LAWYER,50.0
+profession,enumerated,RM,Real Estate / Precious Metals,DEALER,60.0
+profession,enumerated,RF,Banking / Finance,BANKER,30.0
+profession,enumerated,RM,Merchant / Trader,MERCHANT,40.0
+profession,enumerated,RF,Employee / Salaried,EMPLOYEE,10.0
+profession,enumerated,RF,Retired,RETIRED,10.0
+profession,enumerated,RF,Student,STUDENT,5.0
+profession,enumerated,RF,Other,OTHER,20.0
+activity_sector,enumerated,RE,Gaming / Gambling,GAMING,80.0
+activity_sector,enumerated,RE,Cryptocurrency / Virtual Assets,CRYPTO,75.0
+activity_sector,enumerated,RE,Money Services / Remittance,MONEY_SVC,70.0
+activity_sector,enumerated,RM,Real Estate,REAL_ESTATE,50.0
+activity_sector,enumerated,RM,Import / Export,IMPORT_EXP,45.0
+activity_sector,enumerated,RM,Mining / Extraction,MINING,40.0
+activity_sector,enumerated,RF,Retail / Commerce,RETAIL,15.0
+activity_sector,enumerated,RF,Technology / IT,TECH,10.0
+activity_sector,enumerated,RF,Healthcare,HEALTH,10.0
+activity_sector,enumerated,RF,Education,EDUCATION,5.0
+activity_sector,enumerated,RF,Public Sector / Government,PUBLIC,20.0
+product,enumerated,RF,Checking Account,CHECKING,15.0
+product,enumerated,RF,Savings Account,SAVINGS,10.0
+product,enumerated,RF,Personal Loan,LOAN,20.0
+product,enumerated,RF,Mortgage,MORTGAGE,25.0
+product,enumerated,RM,Investment Product,INVESTMENT,40.0
+product,enumerated,RF,Insurance Product,INSURANCE,15.0
+product,enumerated,RM,Trade Finance,TRADE_FIN,60.0
+product,enumerated,RM,Private Banking,PRIVATE_BK,50.0
+distribution_channel,enumerated,RF,Branch / In-Person,BRANCH,10.0
+distribution_channel,enumerated,RF,Online Banking,ONLINE,30.0
+distribution_channel,enumerated,RF,Mobile Banking,MOBILE,25.0
+distribution_channel,enumerated,RF,ATM,ATM,20.0
+distribution_channel,enumerated,RM,Agent / Broker,AGENT,50.0
+distribution_channel,enumerated,RM,Third Party,THIRD_PARTY,60.0

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:activiti="http://activiti.org/bpmn"
+             targetNamespace="http://www.vneuron.com/reis">
+  <process id="kyc-individual-onboarding" name="KYC Individual Onboarding">
+    <startEvent id="start" name="Start"/>
+    <userTask id="review" name="Review Application"
+              activiti:formKey="individual-review"
+              activiti:candidateGroups="KYC_OFFICER"/>
+    <exclusiveGateway id="decision" name="Decision"/>
+    <userTask id="approve" name="Approve"
+              activiti:formKey="approval-form"
+              activiti:candidateGroups="COMPLIANCE_OFFICER"/>
+    <userTask id="reject" name="Reject"
+              activiti:formKey="rejection-form"
+              activiti:candidateGroups="COMPLIANCE_OFFICER"/>
+    <endEvent id="end" name="End"/>
+    <sequenceFlow id="f1" sourceRef="start" targetRef="review"/>
+    <sequenceFlow id="f2" sourceRef="review" targetRef="decision"/>
+    <sequenceFlow id="f3" sourceRef="decision" targetRef="approve"/>
+    <sequenceFlow id="f4" sourceRef="decision" targetRef="reject"/>
+    <sequenceFlow id="f5" sourceRef="approve" targetRef="end"/>
+    <sequenceFlow id="f6" sourceRef="reject" targetRef="end"/>
+  </process>
+</definitions>

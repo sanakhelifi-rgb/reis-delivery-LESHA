@@ -1,0 +1,61 @@
+# Risk Levels — Structure Template (CLIENT-AGNOSTIC)
+# Source: Olfa SFD sheet "3.1 RiskLevels" (locate by title).
+# Target: risk_level table.
+#
+# This file describes the SHAPE to produce and the DB mapping. It is NOT client
+# data — read the actual codes, labels, bands, values and colors from the SFD.
+#
+# DB columns (verified against live schema):
+#   name              varchar   level code                         (e.g. LR, RF, LOW…)
+#   label             varchar   display label
+#   risk_level_start  integer   band start (inclusive)
+#   risk_level_end    integer   band end   (exclusive)
+#   risk_level_value  integer   representative score of the band
+#   color             varchar   hex color (e.g. #2EAA52)
+#   is_enabled        boolean
+#
+# RULES
+#   - One row per level, in ascending band order.
+#   - Bands are CONTIGUOUS half-open intervals: level[N].end == level[N+1].start.
+#     No gaps, no overlaps.
+#   - risk_level_value is the score the weighted-average engine uses when a value
+#     resolves to this level; keep it inside [start, end).
+#   - A terminal "undefined / prohibited" sentinel (start == end == max) is only
+#     emitted if the SFD defines one.
+#   - The count and codes of levels are whatever the SFD says — do NOT assume any
+#     fixed set (not RF/RM/RE, not LR/MR/HR/UR).
+
+project: "{{PROJECT_NAME}}"
+version: "{{SFD_VERSION}}"
+
+# Fill one entry per level from the SFD RiskLevels sheet.
+risk_levels:
+  - name: "{{code}}"
+    label: "{{label}}"
+    risk_level_start: "{{start}}"
+    risk_level_end: "{{end}}"
+    risk_level_value: "{{representative_score}}"
+    color: "{{hex_color}}"
+    is_enabled: true
+  # ... repeat for every level in the SFD ...
+
+# -----------------------------------------------------------------------------
+# EXAMPLE ONLY (a real delivered tenant — do NOT copy; read your SFD instead).
+# Shows contiguous bands + a terminal sentinel level.
+# -----------------------------------------------------------------------------
+# risk_levels:
+#   - { name: LR, label: Low-Risk,        risk_level_start: 0,   risk_level_end: 25,  risk_level_value: 10,  color: "#2EAA52" }
+#   - { name: MR, label: Medium-Risk,     risk_level_start: 25,  risk_level_end: 65,  risk_level_value: 50,  color: "#F5A623" }
+#   - { name: HR, label: High-Risk,       risk_level_start: 65,  risk_level_end: 100, risk_level_value: 100, color: "#D0021B" }
+#   - { name: UR, label: Undefined Risk,  risk_level_start: 100, risk_level_end: 100, risk_level_value: 100, color: "#808080" }
+
+db_mapping:
+  table: risk_level
+  columns:
+    name: name
+    label: label
+    risk_level_start: risk_level_start
+    risk_level_end: risk_level_end
+    risk_level_value: risk_level_value
+    color: color
+    is_enabled: is_enabled

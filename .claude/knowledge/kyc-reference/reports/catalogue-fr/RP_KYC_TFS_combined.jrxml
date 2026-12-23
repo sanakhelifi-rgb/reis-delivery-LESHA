@@ -1,0 +1,470 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 6.17.0.final using JasperReports Library version 6.17.0-6d93193241dd8cc42629e188b94f9e0bc5722efd  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Blank_A4" printOrder="Horizontal" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="a9a09aeb-b6ca-4678-b336-df00ebd6bf97">
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="DATA"/>
+	<style name="Crosstab_CT" mode="Opaque" backcolor="#005FB3">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Crosstab_CG" mode="Opaque" backcolor="#BFE1FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Crosstab_CD" mode="Opaque" backcolor="#FFFFFF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<style name="Crosstab_CH" mode="Opaque" backcolor="#F0F8FF">
+		<box>
+			<pen lineWidth="0.5" lineColor="#000000"/>
+			<topPen lineWidth="0.5" lineColor="#000000"/>
+			<leftPen lineWidth="0.5" lineColor="#000000"/>
+			<bottomPen lineWidth="0.5" lineColor="#000000"/>
+			<rightPen lineWidth="0.5" lineColor="#000000"/>
+		</box>
+	</style>
+	<subDataset name="crosstab" whenResourceMissingType="Empty" uuid="8c81024e-291d-4260-9d42-1e6a99bbc839">
+		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="DATA"/>
+		<queryString>
+			<![CDATA[WITH all_dates AS (
+    SELECT DISTINCT to_char(created_on, 'YYYY-MM-DD') AS date
+    FROM customers
+    WHERE created_on::date BETWEEN '2025-08-25'::date AND CURRENT_DATE
+    UNION
+    SELECT DISTINCT to_char(created_on, 'YYYY-MM-DD') AS date
+    FROM tfs_query
+    WHERE created_on::date BETWEEN '2025-08-25'::date AND CURRENT_DATE
+    union 
+    SELECT DISTINCT to_char(created_on , 'YYYY-MM-DD') AS date
+    FROM webhook_events we 
+    WHERE created_on::date BETWEEN '2025-08-25'::date AND CURRENT_DATE 
+       union 
+    SELECT DISTINCT to_char(start_time_, 'YYYY-MM-DD') AS date
+    FROM act_hi_taskinst aht 
+    WHERE start_time_::date BETWEEN '2025-08-25'::date AND CURRENT_DATE 
+),
+metrics AS (
+    SELECT 'Nombre de transactions TFS CLEAN' AS "Metric", 1 AS the_order
+    UNION ALL
+    SELECT 'Nombre de transactions TFS HOLD', 2
+    UNION ALL
+    SELECT 'Nombre de transactions TFS BLOCKED', 3
+    UNION all
+    select 'Nombre de tâches worflow TFS traitées',4
+    union all
+    select 'Nombre de tâches worflow TFS non traitées',5
+    union all
+    select 'Nombre d''appel Webhook TFS réussis',6
+    union all
+    select 'Nombre d''appel Webhook TFS échoués',7
+    union all 
+    SELECT 'Nombre de clients acceptés', 8
+    UNION ALL
+    SELECT 'Nombre de clients en attente', 9
+    UNION ALL
+    SELECT 'Nombre de clients bloqués', 10
+    union all
+    select 'Nombre de tâches worflow KYC traitées',11
+    union all 
+    select 'Nombre de tâches worflow KYC non traitées',12
+    union all
+    select 'Nombre d''appel Webhook KYC réussis',13
+    union all 
+    select 'Nombre d''appel Webhook KYC échoués',14
+),
+all_combinations AS (
+    SELECT 
+        ad.date AS "Date", 
+        m."Metric", 
+        m.the_order
+    FROM all_dates ad
+    CROSS JOIN metrics m
+),
+metric_data AS (
+    -- TFS Transactions
+    SELECT 
+        to_char(tq.created_on, 'YYYY-MM-DD') AS "Date",
+        CASE 
+            WHEN ttqr.status = 'CLEAN' THEN 'Nombre de transactions TFS CLEAN'
+            WHEN ttqr.status = 'HOLD' THEN 'Nombre de transactions TFS HOLD'
+            WHEN ttqr.status = 'BLOCKED' THEN 'Nombre de transactions TFS BLOCKED'
+        END AS "Metric",
+        COUNT(*) AS "Value"
+    FROM tfs_query tq
+    INNER JOIN tfs_transaction_query_result ttqr 
+        ON ttqr.tfs_query_id = tq.id
+    WHERE tq.created_on::date BETWEEN '2025-08-25'::date AND CURRENT_DATE
+      AND ttqr.status IN ('CLEAN', 'HOLD', 'BLOCKED')
+    GROUP BY to_char(tq.created_on, 'YYYY-MM-DD'), ttqr.status
+
+    UNION ALL
+ -----WORKFLOW TFS
+    
+    select to_char(end_time_, 'YYYY-MM-DD') AS "Date",
+    'Nombre de tâches worflow TFS traitées' AS "Metric",
+    
+COUNT(*) AS  "Value"
+FROM act_hi_taskinst aht 
+
+WHERE tenant_id_ = 'tfs' and start_time_::date>='2025-08-25' and end_time_ is not null and end_time_::date<=current_date
+group by to_char(end_time_, 'YYYY-MM-DD') 
+UNION ALL
+SELECT 
+    to_char(start_time_, 'YYYY-MM-DD') AS "Date",
+    'Nombre de tâches worflow TFS non traitées' AS "Metric",
+    COUNT(*) AS "Value"
+FROM act_hi_taskinst
+WHERE tenant_id_ = 'tfs' AND end_time_ IS NULL
+  AND start_time_::date BETWEEN '2025-08-25' AND CURRENT_DATE
+GROUP BY to_char(start_time_, 'YYYY-MM-DD')
+-----WEBHOOK TFS
+union all 
+select to_char(we.created_on, 'YYYY-MM-DD') AS "Date", 
+'Nombre d''appel Webhook TFS réussis'  AS "Metric",
+COUNT(*) AS "Value"
+FROM webhook_events we
+JOIN public.webhook w ON we.webhook_id = w.id
+JOIN public.config_tenant ct ON w.tenant_id = ct.id
+WHERE ct.tenant_name = 'bsic_cf'
+  AND we.created_on::date >= '2025-08-25'
+  and w.service_type='TFS'
+  and we.end_date is not null
+ GROUP BY to_char(we.created_on, 'YYYY-MM-DD')
+
+union all 
+select to_char(we.created_on, 'YYYY-MM-DD') AS "Date", 
+'Nombre d''appel Webhook TFS échoués'  AS "Metric",
+COUNT(*) AS "Value"
+FROM webhook_events we
+JOIN public.webhook w ON we.webhook_id = w.id
+JOIN public.config_tenant ct ON w.tenant_id = ct.id
+WHERE ct.tenant_name = 'bsic_cf'
+  AND we.created_on::date >= '2025-08-25'
+  and w.service_type='TFS'
+  and we.end_date is null
+ GROUP BY to_char(we.created_on, 'YYYY-MM-DD')
+union all
+    -- Customers
+    SELECT 
+        to_char(created_on, 'YYYY-MM-DD') AS "Date",
+        CASE 
+            WHEN customer_type = 0 THEN 'Nombre de clients acceptés'
+            WHEN customer_type = 6 THEN 'Nombre de clients en attente'
+            WHEN customer_type = 7 THEN 'Nombre de clients bloqués'
+        END AS "Metric",
+        COUNT(*) AS "Value"
+    FROM customers
+    WHERE created_on::date BETWEEN '2025-08-25'::date AND CURRENT_DATE
+      AND customer_type IN (0, 6, 7)
+    GROUP BY to_char(created_on, 'YYYY-MM-DD'), customer_type
+    -----WORKFLOW KYC
+    union all
+    
+    select to_char(end_time_, 'YYYY-MM-DD') AS "Date",
+    'Nombre de tâches worflow KYC traitées' AS "Metric",
+    
+COUNT(*) AS  "Value"
+FROM act_hi_taskinst aht 
+
+WHERE tenant_id_ = 'kyc' and start_time_::date>='2025-08-25' and end_time_ is not null and end_time_::date<=current_date
+group by to_char(end_time_, 'YYYY-MM-DD') 
+
+UNION all
+
+SELECT 
+    to_char(start_time_, 'YYYY-MM-DD') AS "Date",
+    'Nombre de tâches worflow KYC non traitées' AS "Metric",
+    COUNT(*) AS "Value"
+FROM act_hi_taskinst
+WHERE tenant_id_ = 'kyc' AND end_time_ IS NULL
+  AND start_time_::date BETWEEN '2025-08-25' AND CURRENT_DATE
+GROUP BY to_char(start_time_, 'YYYY-MM-DD')
+-----WEBHOOK KYC
+union all 
+select to_char(we.created_on, 'YYYY-MM-DD') AS "Date", 
+'Nombre d''appel Webhook KYC réussis'  AS "Metric",
+COUNT(*) AS "Value"
+FROM webhook_events we
+JOIN public.webhook w ON we.webhook_id = w.id
+JOIN public.config_tenant ct ON w.tenant_id = ct.id
+WHERE ct.tenant_name = 'bsic_cf'
+  AND we.created_on::date >= '2025-08-25'
+  and w.service_type='CUSTOMER_STATUS'
+  and we.end_date is not null
+ GROUP BY to_char(we.created_on, 'YYYY-MM-DD')
+
+union all 
+select to_char(we.created_on, 'YYYY-MM-DD') AS "Date", 
+'Nombre d''appel Webhook KYC échoués'  AS "Metric",
+COUNT(*) AS "Value"
+FROM webhook_events we
+JOIN public.webhook w ON we.webhook_id = w.id
+JOIN public.config_tenant ct ON w.tenant_id = ct.id
+WHERE ct.tenant_name = 'bsic_cf'
+  AND we.created_on::date >= '2025-08-25'
+  and w.service_type='CUSTOMER_STATUS'
+  and we.end_date is null
+ GROUP BY to_char(we.created_on, 'YYYY-MM-DD')
+    
+)
+SELECT 
+    ac."Date",
+    ac."Metric",
+    COALESCE(md."Value", 0) AS "Value",
+    ac.the_order
+FROM all_combinations ac
+LEFT JOIN metric_data md 
+    ON ac."Date" = md."Date" AND ac."Metric" = md."Metric"
+ORDER BY ac."Date", ac.the_order;
+]]>
+		</queryString>
+		<field name="Date" class="java.lang.String">
+			<property name="com.jaspersoft.studio.field.name" value="Date"/>
+			<property name="com.jaspersoft.studio.field.label" value="Date"/>
+		</field>
+		<field name="Metric" class="java.lang.String">
+			<property name="com.jaspersoft.studio.field.name" value="Metric"/>
+			<property name="com.jaspersoft.studio.field.label" value="Metric"/>
+		</field>
+		<field name="Value" class="java.lang.Long">
+			<property name="com.jaspersoft.studio.field.name" value="Value"/>
+			<property name="com.jaspersoft.studio.field.label" value="Value"/>
+		</field>
+		<field name="the_order" class="java.lang.Integer">
+			<property name="com.jaspersoft.studio.field.name" value="the_order"/>
+			<property name="com.jaspersoft.studio.field.label" value="the_order"/>
+		</field>
+		<variable name="Sort_order" class="java.lang.Integer">
+			<variableExpression><![CDATA[$F{the_order}]]></variableExpression>
+		</variable>
+	</subDataset>
+	<queryString language="SQL">
+		<![CDATA[]]>
+	</queryString>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<title>
+		<band height="388" splitType="Stretch">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			<frame>
+				<reportElement mode="Opaque" x="-20" y="0" width="595" height="67" backcolor="#FFFFFF" uuid="91af835b-b77e-4c9e-b311-cbfbc07d23fa"/>
+				<staticText>
+					<reportElement x="0" y="0" width="595" height="66" forecolor="#030303" uuid="82e026ae-3f66-4c0b-845b-afee03950d09">
+						<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+					</reportElement>
+					<box padding="0">
+						<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#030303"/>
+						<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#030303"/>
+						<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#030303"/>
+						<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#030303"/>
+					</box>
+					<textElement textAlignment="Center" verticalAlignment="Middle">
+						<font fontName="SansSerif" size="16" isBold="true"/>
+						<paragraph leftIndent="5"/>
+					</textElement>
+					<text><![CDATA[Rapport de l'activité du module KYC & TFS pour la filiale
+BSIC CF]]></text>
+				</staticText>
+			</frame>
+			<crosstab>
+				<reportElement isPrintRepeatedValues="false" x="0" y="140" width="540" height="240" isRemoveLineWhenBlank="true" uuid="269f747e-469a-4169-9429-ddda687e5bd4">
+					<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
+					<property name="com.jaspersoft.studio.crosstab.style.header" value="Crosstab_CH"/>
+					<property name="com.jaspersoft.studio.crosstab.style.group" value="Crosstab_CG"/>
+					<property name="com.jaspersoft.studio.crosstab.style.total" value="Crosstab_CT"/>
+					<property name="com.jaspersoft.studio.crosstab.style.detail" value="Crosstab_CD"/>
+				</reportElement>
+				<crosstabDataset>
+					<dataset resetType="Report">
+						<datasetRun subDataset="crosstab" uuid="b0240d89-fad4-4568-a9b4-bffbe1a2d985">
+							<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+						</datasetRun>
+					</dataset>
+				</crosstabDataset>
+				<rowGroup name="Metric" width="230" totalPosition="End">
+					<bucket class="java.lang.String">
+						<bucketExpression><![CDATA[$F{Metric}]]></bucketExpression>
+					</bucket>
+					<crosstabRowHeader>
+						<cellContents mode="Opaque" style="Crosstab_CH">
+							<textField>
+								<reportElement x="0" y="0" width="230" height="20" uuid="743558b9-eb70-4e35-a74f-1342b04b62d3">
+									<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+								</reportElement>
+								<textElement>
+									<paragraph leftIndent="3"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$V{Metric}]]></textFieldExpression>
+							</textField>
+						</cellContents>
+					</crosstabRowHeader>
+					<crosstabTotalRowHeader>
+						<cellContents/>
+					</crosstabTotalRowHeader>
+				</rowGroup>
+				<columnGroup name="Date" height="20" totalPosition="End">
+					<bucket class="java.lang.String">
+						<bucketExpression><![CDATA[$F{Date}]]></bucketExpression>
+					</bucket>
+					<crosstabColumnHeader>
+						<cellContents mode="Opaque" style="Crosstab_CH">
+							<textField>
+								<reportElement x="0" y="0" width="70" height="20" uuid="08724f9d-6501-4074-b202-ec3334949627">
+									<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+								</reportElement>
+								<textElement>
+									<paragraph leftIndent="3"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$V{Date}]]></textFieldExpression>
+							</textField>
+						</cellContents>
+					</crosstabColumnHeader>
+					<crosstabTotalColumnHeader>
+						<cellContents/>
+					</crosstabTotalColumnHeader>
+				</columnGroup>
+				<measure name="Value_MEASURE" class="java.lang.Integer" calculation="Sum">
+					<measureExpression><![CDATA[$F{Value}]]></measureExpression>
+				</measure>
+				<crosstabCell width="70" height="20">
+					<cellContents mode="Opaque" style="Crosstab_CD">
+						<textField>
+							<reportElement x="0" y="0" width="70" height="20" uuid="27b42a98-c199-400c-95b7-52ff2adfe877">
+								<property name="com.jaspersoft.studio.unit.leftIndent" value="px"/>
+							</reportElement>
+							<textElement>
+								<paragraph leftIndent="3"/>
+							</textElement>
+							<textFieldExpression><![CDATA[$V{Value_MEASURE}]]></textFieldExpression>
+						</textField>
+					</cellContents>
+				</crosstabCell>
+				<crosstabCell width="70" height="5" rowTotalGroup="Metric">
+					<cellContents/>
+				</crosstabCell>
+				<crosstabCell width="5" height="5" rowTotalGroup="Metric" columnTotalGroup="Date">
+					<cellContents/>
+				</crosstabCell>
+				<crosstabCell width="5" height="20" columnTotalGroup="Date">
+					<cellContents/>
+				</crosstabCell>
+				<whenNoDataCell>
+					<cellContents>
+						<staticText>
+							<reportElement x="0" y="0" width="540" height="240" uuid="b42171f3-7aec-412b-9fb9-097d2c591d43"/>
+							<textElement textAlignment="Center">
+								<font size="24"/>
+							</textElement>
+							<text><![CDATA[Les dates que vous avez saisies ne contiennent pas de données d'intégration ! Merci de sélectionner une autre date.]]></text>
+						</staticText>
+					</cellContents>
+				</whenNoDataCell>
+			</crosstab>
+			<staticText>
+				<reportElement x="165" y="101" width="35" height="19" forecolor="#030303" uuid="7f8cd40c-cfd9-4ab1-b0b8-5673572017ef"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="SansSerif" size="11"/>
+				</textElement>
+				<text><![CDATA[à]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="75" y="101" width="90" height="19" forecolor="#030303" uuid="3aa66fe8-47a8-4adc-80c7-a387f1fea702"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="SansSerif"/>
+				</textElement>
+				<textFieldExpression><![CDATA["2025-08-25"]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="5" y="101" width="70" height="19" forecolor="#030303" uuid="a280e604-9e2c-47db-9797-94e7e9834681"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="SansSerif" size="11"/>
+				</textElement>
+				<text><![CDATA[Période : De]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="200" y="101" width="90" height="19" forecolor="#030303" uuid="b7e48f9d-9647-45a5-a8fe-36f98a6a340b"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="SansSerif"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new SimpleDateFormat("dd/MM/yyyy").format(new java.util.Date())]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="5" y="79" width="70" height="19" forecolor="#030303" uuid="309f21ec-0f59-488a-b4a2-080cccd9c5c5"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="SansSerif" size="11"/>
+				</textElement>
+				<text><![CDATA[Généré le :]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="75" y="79" width="210" height="19" forecolor="#030303" uuid="3eac20ff-a2f5-444a-a526-cdfb322ef0a9"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="SansSerif"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new SimpleDateFormat("dd/MM/yyyy").format(new java.util.Date())]]></textFieldExpression>
+			</textField>
+		</band>
+	</title>
+	<pageHeader>
+		<band/>
+	</pageHeader>
+	<pageFooter>
+		<band height="60">
+			<line>
+				<reportElement x="0" y="20" width="460" height="1" uuid="a3d1e6e9-e708-4ca3-b583-fe7481f18fb3"/>
+			</line>
+			<staticText>
+				<reportElement x="0" y="30" width="170" height="30" forecolor="#6B6B6B" uuid="39bfd42a-69fd-4eae-9831-17b8cb9e92fd"/>
+				<textElement>
+					<font fontName="SansSerif" size="11"/>
+				</textElement>
+				<text><![CDATA[Powered by Reis™ RCS © Vneuron]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="360" y="30" width="30" height="30" forecolor="#6B6B6B" uuid="b06b2b22-3a06-4dcf-be31-46bc84dd8a39"/>
+				<textElement>
+					<font fontName="SansSerif" size="11" isBold="false"/>
+				</textElement>
+				<text><![CDATA[Page]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="390" y="30" width="20" height="30" forecolor="#030303" uuid="2d690ede-b2fe-49fb-b78e-a2fe4da7cc34"/>
+				<textElement>
+					<font fontName="SansSerif" size="11"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="410" y="30" width="20" height="30" forecolor="#6B6B6B" uuid="cd00ea90-014f-4f64-a71c-7504fcd1c919"/>
+				<textElement>
+					<font fontName="SansSerif" size="11" isBold="false"/>
+				</textElement>
+				<text><![CDATA[sur]]></text>
+			</staticText>
+			<textField evaluationTime="Report">
+				<reportElement x="430" y="30" width="30" height="30" forecolor="#030303" uuid="4358bf28-3567-45cc-b856-0bb3d70630bc"/>
+				<textElement>
+					<font fontName="SansSerif" size="11"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+</jasperReport>

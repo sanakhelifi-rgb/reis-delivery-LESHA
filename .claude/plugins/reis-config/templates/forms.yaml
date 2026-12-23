@@ -1,0 +1,85 @@
+# Forms — Structure Template (CLIENT-AGNOSTIC)
+# Source: Olfa SFD sheet "4.2 KYC_Forms".
+# Target: forms + calculated_form_value.
+#
+# This file describes the SHAPE, the DB mapping, and the FormIO conventions only.
+# It is NOT client data — read fields/sections/labels/mappings from the SFD.
+#
+# FLOW (no matter the client):  SFD -> forms-agent -> .formio.json + CSVs -> inject-forms.py
+#
+# forms columns (verified): name, code, entity_type, type, status, content (text),
+#   jsonbcontent (jsonb), is_enabled.
+#   entity_type: 0=non-customer form · 1=INDIVIDUAL(PP) · 2=ORGANIZATION(PM)
+#   type:        0=onboarding · 1=workflow task · 2=report input · 8=analyst/opinion
+# calculated_form_value columns (verified): name (physical field), calculated_value
+#   (logical/business name == risk_entity.name for scored fields), priority, form_id.
+#
+# FormIO select rules (validated live):
+#   fetch-backed select needs dataSrc:"url" + valueProperty:"value" + template:
+#     /lov/fetch/<tag>                            -> "<span>{{ item.name }}</span>"
+#     /risk-value-items/items-key-value/<entity>  -> omit (default {{ item.label }})
+#   content and jsonbcontent must hold the SAME JSON; status must be 1.
+
+project: "{{PROJECT_NAME}}"
+version: "{{SFD_VERSION}}"
+
+# One entry per form the SFD defines.
+forms:
+  - code: "{{form_code}}"
+    name: "{{display_name}}"
+    entity_type: "{{0_1_or_2}}"     # 1=individual, 2=organization, 0=non-customer
+    type: "{{0_1_2_or_8}}"          # 0=onboarding
+    # FormIO body -> written to BOTH content and jsonbcontent:
+    formio:
+      display: form
+      components:
+        - type: panel
+          title: "{{section_label}}"
+          key: "{{section}}Panel"
+          collapsible: true
+          components:
+            - { type: textfield, key: "{{field_key}}", label: "{{label}}", input: true,
+                validate: { required: false } }
+            # LOV-backed select:
+            - { type: select, key: "{{field_key}}", label: "{{label}}", input: true,
+                dataSrc: url, data: { url: "/lov/fetch/{{tag}}" },
+                valueProperty: value, template: "<span>{{ item.name }}</span>" }
+            # risk-entity-backed select (no template):
+            - { type: select, key: "{{field_key}}", label: "{{label}}", input: true,
+                dataSrc: url, data: { url: "/risk-value-items/items-key-value/{{entity}}" },
+                valueProperty: value }
+
+# Physical-field -> logical-name mappings (bind form to risk model + customer record).
+# For scored fields, logical_name MUST equal the matching risk_entity.name.
+calculated_form_value:
+  - { form_code: "{{form_code}}", name: "{{physical_field}}", calculated_value: "{{logical_name}}", priority: 0 }
+
+# -----------------------------------------------------------------------------
+# EXAMPLE ONLY (a real delivered tenant — do NOT copy; read your SFD instead).
+# One customer form per entity type served: entity_type 1 (individual) and 2
+# (organization), both type 0. THEIR CODES COME FROM THE SFD — no code is a
+# convention, and a code that differs from the install's creates a duplicate
+# rather than updating, because `code` is the upsert key.
+# calculated_form_value (physical -> logical == risk_entity):
+#   nation->country_of_residence (individual) / ->country_of_registration (corporate)
+#   profession->employment_status · fields3->branch · citizenship->country_of_birth
+#   nid->document_number · fax1->residence_status · tin->commercial_register_number
+# -----------------------------------------------------------------------------
+
+# Files the forms-agent emits for inject-forms.py:
+#   <code>.formio.json
+#   forms-manifest.csv          file,code,name,entity_type,type
+#   form-calculated-values.csv  form_code,name,calculated_value,priority
+
+db_mapping:
+  forms_table: forms
+  calculated_table: calculated_form_value
+  columns:
+    code: code
+    name: name
+    entity_type: entity_type
+    type: type
+    content: content
+    jsonbcontent: jsonbcontent
+    calc_name: name
+    calc_value: calculated_value

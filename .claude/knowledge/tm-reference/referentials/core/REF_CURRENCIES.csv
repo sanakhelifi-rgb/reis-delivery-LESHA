@@ -1,0 +1,125 @@
+# REF_CURRENCIES.csv
+# Version: 1.0.0
+# Generated: 2025-12-19
+code,label,is_active
+USD,USD  -- United States Dollar,true
+EUR,EUR  -- Euro,true
+GBP,GBP  -- British Pound Sterling,true
+JPY,JPY  -- Japanese Yen,true
+CHF,CHF  -- Swiss Franc,true
+CAD,CAD  -- Canadian Dollar,true
+AUD,AUD  -- Australian Dollar,true
+NZD,NZD  -- New Zealand Dollar,true
+SEK,SEK  -- Swedish Krona,true
+NOK,NOK  -- Norwegian Krone,true
+DKK,DKK  -- Danish Krone,true
+SGD,SGD  -- Singapore Dollar,true
+HKD,HKD  -- Hong Kong Dollar,true
+CNY,CNY  -- Chinese Yuan/Renminbi,true
+INR,INR  -- Indian Rupee,true
+BRL,BRL  -- Brazilian Real,true
+RUB,RUB  -- Russian Ruble,true
+ZAR,ZAR  -- South African Rand,true
+MXN,MXN  -- Mexican Peso,true
+KRW,KRW  -- South Korean Won,true
+TRY,TRY  -- Turkish Lira,true
+IDR,IDR  -- Indonesian Rupiah,true
+THB,THB  -- Thai Baht,true
+MYR,MYR  -- Malaysian Ringgit,true
+PHP,PHP  -- Philippine Peso,true
+VND,VND  -- Vietnamese Dong,true
+PLN,PLN  -- Polish Złoty,true
+CZK,CZK  -- Czech Koruna,true
+HUF,HUF  -- Hungarian Forint,true
+CLP,CLP  -- Chilean Peso,true
+COP,COP  -- Colombian Peso,true
+ARS,ARS  -- Argentine Peso,true
+PEN,PEN  -- Peruvian Sol,true
+AED,AED  -- UAE Dirham,true
+PKR,PKR  -- Pakistani Rupee,true
+MMK,MMK  -- Myanmar Kyat,true
+SYP,SYP  -- Syrian Pound,true
+IRR,IRR  -- Iranian Rial,true
+KPW,KPW  -- North Korean Won,true
+VES,VES  -- Venezuelan Bolívar,true
+QAR,QAR  -- Qatari Riyal,true
+KWD,KWD  -- Kuwaiti Dinar,true
+BHD,BHD  -- Bahraini Dinar,true
+OMR,OMR  -- Omani Rial,true
+SAR,SAR  -- Saudi Riyal,true
+BSD,BSD  -- Bahamian Dollar,true
+KYD,KYD  -- Cayman Islands Dollar,true
+BMD,BMD  -- Bermudian Dollar,true
+BBD,BBD  -- Barbadian Dollar,true
+JMD,JMD  -- Jamaican Dollar,true
+TTD,TTD  -- Trinidad & Tobago Dollar,true
+XCD,XCD  -- East Caribbean Dollar (8 island nations),true
+FJD,FJD  -- Fijian Dollar,true
+WST,WST  -- Samoan Tālā,true
+TOP,TOP  -- Tongan Paʻanga,true
+AFN,AFN  -- Afghan Afghani,true
+LBP,LBP  -- Lebanese Pound,true
+YER,YER  -- Yemeni Rial,true
+LYD,LYD  -- Libyan Dinar,true
+SDG,SDG  -- Sudanese Pound,true
+ZWL,ZWL  -- Zimbabwean Dollar,true
+ISK,ISK  -- Icelandic Króna,true
+RON,RON  -- Romanian Leu,true
+BGN,BGN  -- Bulgarian Lev,true
+HRK,HRK  -- Croatian Kuna (Transitioned to EUR 2023),true
+RSD,RSD  -- Serbian Dinar,true
+MKD,MKD  -- Macedonian Denar,true
+BAM,BAM  -- Bosnia-Herzegovina Convertible Mark,true
+ALL,ALL  -- Albanian Lek,true
+ILS,ILS  -- Israeli New Shekel,true
+TWD,TWD  -- Taiwan Dollar,true
+NGN,NGN  -- Nigerian Naira,true
+EGP,EGP  -- Egyptian Pound,true
+KES,KES  -- Kenyan Shilling,true
+GHS,GHS  -- Ghanaian Cedi,true
+TZS,TZS  -- Tanzanian Shilling,true
+UGX,UGX  -- Ugandan Shilling,true
+ETB,ETB  -- Ethiopian Birr,true
+MAD,MAD  -- Moroccan Dirham,true
+DZD,DZD  -- Algerian Dinar,true
+TND,TND  -- Tunisian Dinar,true
+AOA,AOA  -- Angolan Kwanza,true
+MZN,MZN  -- Mozambican Metical,true
+ZMW,ZMW  -- Zambian Kwacha,true
+BWP,BWP  -- Botswanan Pula,true
+NAD,NAD  -- Namibian Dollar,true
+MUR,MUR  -- Mauritian Rupee,true
+XOF,XOF  -- CFA Franc BCEAO (Benin - Burkina Faso - Côte dIvoire - Guinea-Bissau - Mali - Niger - Senegal - Togo),true
+XAF,XAF  -- CFA Franc BEAC (Cameroon - CAR - Chad - Congo-Brazzaville - Equatorial Guinea - Gabon),true
+JOD,JOD  -- Jordanian Dinar,true
+IQD,IQD  -- Iraqi Dinar,true
+KZT,KZT  -- Kazakhstani Tenge,true
+UZS,UZS  -- Uzbekistani Som,true
+TMT,TMT  -- Turkmenistan Manat,true
+TJS,TJS  -- Tajikistani Somoni,true
+KGS,KGS  -- Kyrgyzstani Som,true
+AZN,AZN  -- Azerbaijani Manat,true
+GEL,GEL  -- Georgian Lari,true
+AMD,AMD  -- Armenian Dram,true
+UYU,UYU  -- Uruguayan Peso,true
+PYG,PYG  -- Paraguayan Guaraní,true
+BOB,BOB  -- Bolivian Boliviano,true
+GTQ,GTQ  -- Guatemalan Quetzal,true
+HNL,HNL  -- Honduran Lempira,true
+NIO,NIO  -- Nicaraguan Córdoba,true
+CRC,CRC  -- Costa Rican Colón,true
+PAB,PAB  -- Panamanian Balboa,true
+DOP,DOP  -- Dominican Peso,true
+HTG,HTG  -- Haitian Gourde,true
+SRD,SRD  -- Surinamese Dollar,true
+GYD,GYD  -- Guyanese Dollar,true
+BTC,BTC  -- Bitcoin,true
+ETH,ETH  -- Ethereum,true
+USD,USDT -- Tether (USD stablecoin),true
+USD,USDC -- USD Coin (USD stablecoin),true
+BNB,BNB  -- Binance Coin,true
+XRP,XRP  -- Ripple,true
+ADA,ADA  -- Cardano,true
+SOL,SOL  -- Solana,true
+TRX,TRX  -- Tron,true
+DAI,DAI  -- Dai,true

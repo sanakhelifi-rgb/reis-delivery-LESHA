@@ -1,0 +1,84 @@
+# checks.yaml — expected values and criticality for `stock-check`
+# Per-project overrides live in `projects/<client>/expected-values.yaml`.
+# Note: each check returns a row count; expected = 0 (no anomaly). The
+# checkpoint number references the official DPS-CQ stock-check catalogue.
+phase: PREGL
+
+checks:
+  - id:          "1"
+    label:       Customers manquants dans eai_outbound_id
+    criticality: bloquant      # checkpoint 27
+    expected:    0
+    description: >
+      Tout customer doit avoir une ligne dans eai_outbound_id (clé d'export EAI).
+
+  - id:          "2"
+    label:       Doublons (sys_id_, system_) dans eai_outbound_id
+    criticality: bloquant      # checkpoint 28
+    expected:    0
+
+  - id:          "3a"
+    label:       Doublons (nid, tin) — Personne Physique
+    criticality: majeur        # checkpoint 29
+    expected:    0
+    description: >
+      Critère d'unicité désactivable si non applicable au projet (cas
+      TIN/NID non uniques) : flag `--non-unique-fields nid_tin`, ou
+      `stock-check: {3a: N/A}` dans expected-values.yaml. Le check est
+      alors reporté N/A (hors score), doublons affichés à titre informatif.
+
+  - id:          "3b"
+    label:       Doublons fiscal_no — Personne Morale
+    criticality: majeur        # checkpoint 29
+    expected:    0
+    description: >
+      Désactivable si non applicable : `--non-unique-fields fiscal_no` ou
+      `stock-check: {3b: N/A}` dans expected-values.yaml → reporté N/A.
+
+  - id:          "3c"
+    label:       Doublons trade_no — Personne Morale
+    criticality: majeur        # checkpoint 29
+    expected:    0
+    description: >
+      Désactivable si non applicable : `--non-unique-fields trade_no` ou
+      `stock-check: {3c: N/A}` dans expected-values.yaml → reporté N/A.
+
+  - id:          "4"
+    label:       entity_type manquant
+    criticality: mineur        # checkpoint 30
+    expected:    0
+
+  - id:          "4a-4g"
+    label:       Champs requis manquants par type d'entité (PP/PM × Front/Back)
+    criticality: majeur        # checkpoint 31a — 7 sous-checks
+    expected:    0
+    description: >
+      7 sous-contrôles selon le type : pour chaque (entity_type, customer_type),
+      vérifier que les colonnes mandatoires correspondantes sont renseignées.
+
+  - id:          "5"
+    label:       Valeurs hors LOV (sex, marital_status, country, …)
+    criticality: majeur        # checkpoint 31b
+    expected:    0
+    description: >
+      Loop sur les colonnes contraintes par LOV : pour chacune, lister les
+      valeurs DB non présentes dans la LOV de référence.
+
+  - id:          "6"
+    label:       Customers sans form_instance KYC
+    criticality: majeur        # checkpoint 32
+    expected:    0
+
+  - id:          "7"
+    label:       Customers sans risk_calculation_result (type=0)
+    criticality: majeur        # checkpoint 33
+    expected:    0
+
+  - id:          "104"
+    label:       Stock clients non filtrés contre les watchlists
+    criticality: bloquant      # checkpoint 104 (TFS)
+    expected:    0
+    description: >
+      Tout customer doit avoir été filtré contre les listes de surveillance
+      (Sanctions, PEP, Adverse Media). Customer sans entrée de filtrage = KO
+      bloquant.

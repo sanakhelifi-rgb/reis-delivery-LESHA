@@ -1,0 +1,64 @@
+metadata:
+  code: Esp_CJ_DR_agences
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Cumul journalier de dépôts ou retraits dépassant un seuil fixe réparti sur plusieurs agences
+  description_fr: Un client dépose ou retire des espèces dans au moins N agences différentes ET La somme des dépôts/retraits espèces journaliers est supérieure à un seuil fixé
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: MaxTotalAmount_Esp_CJ_DR_Agences
+  default_value: 1000000
+  type: AMOUNT
+- name: MaxTotalCount_Esp_CJ_DR_Agences
+  default_value: 2
+  type: COUNT
+indicators:
+- name: Sum_Control_Esp_CJ_DR_Agences
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('DAY', 1)
+        .where(
+            equal('transaction.is_cash', true)
+        )
+    )
+- name: Count_Control_Esp_CJ_DR_Agences
+  dsl: |-
+    aggregate(
+        query('transaction.branch')
+        .count()
+        .backTo('DAY', 1)
+        .where(
+            equal('transaction.is_cash', true)
+        )
+        .groupBy('transaction.branch', 'COUNT')
+    )
+rule:
+  condition: |-
+    (#MaxTotalAmount_Esp_CJ_DR_Agences != null) and (#MaxTotalAmount_Esp_CJ_DR_Agences > 0)
+        and (#MaxTotalCount_Esp_CJ_DR_Agences != null) and (#MaxTotalCount_Esp_CJ_DR_Agences > 0)
+        and (#Sum_Control_Esp_CJ_DR_Agences != null) and (#Sum_Control_Esp_CJ_DR_Agences > 0)
+        and (#Count_Control_Esp_CJ_DR_Agences != null) and (#Count_Control_Esp_CJ_DR_Agences > 0)
+        and (#Count_Control_Esp_CJ_DR_Agences >= #MaxTotalCount_Esp_CJ_DR_Agences)
+        and (#Sum_Control_Esp_CJ_DR_Agences >= #MaxTotalAmount_Esp_CJ_DR_Agences)
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+        .backTo('DAY', 1)
+        .where(
+                equal('transaction.is_cash', true)
+        )
+alert:
+  severity: MEDIUM
+  message_template: Un client dépose ou retire des espèces dans au moins ${MaxTotalCount_Esp_CJ_DR_Agences} agences différentes ET La somme des dépôts/retraits espèces journaliers ${Sum_Control_Esp_CJ_DR_Agences}
+    est supérieure à ${MaxTotalAmount_Esp_CJ_DR_Agences}
+testing:
+  test_customer_ids:
+  - 1008
+  - 1009

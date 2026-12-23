@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports
+                                  http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="str-sar-JURISDICTION"
+              pageWidth="595" pageHeight="842"
+              columnWidth="555" leftMargin="20" rightMargin="20"
+              topMargin="20" bottomMargin="20">
+
+    <!-- Parameters -->
+    <parameter name="REPORT_DATE" class="java.util.Date"/>
+    <parameter name="ALERT_ID" class="java.lang.String"/>
+    <parameter name="INSTITUTION_NAME" class="java.lang.String"/>
+
+    <!-- Query -->
+    <queryString>
+        <![CDATA[
+        SELECT
+            a.alert_id,
+            a.alert_date,
+            a.alert_type,
+            a.severity,
+            c.full_name,
+            c.customer_id,
+            c.nationality,
+            c.pep_status,
+            t.transaction_date,
+            t.amount,
+            t.currency,
+            t.transaction_type,
+            t.counterparty_name
+        FROM alerts a
+        JOIN customers c ON a.customer_id = c.customer_id
+        LEFT JOIN transactions t ON a.related_transaction_id = t.transaction_id
+        WHERE a.alert_id = $P{ALERT_ID}
+        ]]>
+    </queryString>
+
+    <!-- Fields -->
+    <field name="alert_id" class="java.lang.String"/>
+    <field name="alert_date" class="java.util.Date"/>
+    <field name="alert_type" class="java.lang.String"/>
+    <field name="severity" class="java.lang.String"/>
+    <field name="full_name" class="java.lang.String"/>
+    <field name="customer_id" class="java.lang.String"/>
+    <field name="nationality" class="java.lang.String"/>
+    <field name="pep_status" class="java.lang.String"/>
+    <field name="transaction_date" class="java.util.Date"/>
+    <field name="amount" class="java.math.BigDecimal"/>
+    <field name="currency" class="java.lang.String"/>
+    <field name="transaction_type" class="java.lang.String"/>
+    <field name="counterparty_name" class="java.lang.String"/>
+
+    <!-- Title Band -->
+    <title>
+        <band height="60">
+            <staticText>
+                <reportElement x="0" y="0" width="555" height="30"/>
+                <textElement textAlignment="Center">
+                    <font size="16" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Suspicious Transaction Report (STR/SAR)]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="35" width="555" height="20"/>
+                <textElement textAlignment="Center"/>
+                <textFieldExpression><![CDATA[$P{INSTITUTION_NAME}]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+
+    <!-- Detail Band - customize per jurisdiction -->
+    <detail>
+        <band height="200">
+            <!-- Alert Information -->
+            <staticText>
+                <reportElement x="0" y="0" width="555" height="20"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Alert Information]]></text>
+            </staticText>
+            <!-- Add jurisdiction-specific fields here -->
+        </band>
+    </detail>
+
+</jasperReport>

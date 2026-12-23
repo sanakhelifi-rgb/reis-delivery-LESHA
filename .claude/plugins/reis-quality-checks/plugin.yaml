@@ -1,0 +1,85 @@
+# REIS Quality Checks plugin — manifest
+#
+# The `qcheck` quality toolkit, VENDORED into this repo. Consultants clone the
+# repo and run it; there is no `pip install reis-quality-toolkit` step.
+#
+# Replaced the `reis-quality` plugin (DPC-CQ V3.0, 73 criteria) on 2026-09-01.
+# That plugin's six commands were never wired into `.claude/commands/`, so they
+# were documentation rather than working entry points. Recover from git history
+# if its checklist content is ever needed.
+#
+# UPSTREAM CODE — do not hand-edit `core/`, `tools/` or `reference/`.
+# They are a copy of the upstream toolkit. Local deltas are listed in
+# VENDORED.md and must be re-applied on every upgrade.
+
+id: reis-quality-checks
+name: REIS Quality Checks
+version: "1.2.2"
+description: |
+  SFD, configuration and stock quality checking for a REIS delivery.
+  Vendored upstream reis-quality-toolkit 1.2.2 (commit d50a330), consultant
+  edition — the same 8 tools the upstream consultant wheel ships.
+
+upstream:
+  project: reis-quality-toolkit
+  version: "1.2.2"
+  commit: "d50a330"
+  vendored_on: "2026-09-01"
+  edition: consultant
+  deltas: VENDORED.md
+
+# Entry point — always the repo-root launcher, never a bare `qcheck`
+# (that resolves off PATH to whatever version a machine happens to have).
+entrypoint:
+  posix: ./qcheck
+  windows: qcheck.cmd
+  raw: .claude/plugins/reis-quality-checks/qcheck.py
+  selfcheck: ./qcheck doctor
+
+# Client data deliberately lives OUTSIDE the plugin, at the repo root, because
+# core/loader.py walks up from CWD probing `<dir>/reis-quality-toolkit/quality-checks/`
+# (TOOLKIT_WRAPPER_NAME). Keeping it there means no loader patch.
+data_root: reis-quality-toolkit/
+  # quality-checks/<CLIENT>/  -- project.yaml, expected-values.yaml, outputs/
+  # inputs/<CLIENT>/          -- SFDs, CSV exports
+  #
+  # NOT SHIPPED. A fresh clone has no reis-quality-toolkit/ at all; the
+  # `to-sfd-template` skill creates it on the first run for a client. It holds
+  # client data, so it belongs to the engagement, not to the repo.
+
+# Blank SFD templates ship WITH the plugin: every engagement starts from the
+# same two files, so they are product, not client data. Read-only — the skill
+# copies one out to docs/deliverables/ and never edits it in place.
+sfd_templates:
+  dir: sfd-templates/
+  files: [SFD-KYC-TEMPLATE.xlsx, SFD-AML-TEMPLATE.xlsx]
+
+requires:
+  python: ">=3.10"
+  pip_requirements: requirements.txt   # third-party libs only, NOT the toolkit
+
+tools:
+  DEF:
+    - aml-spec-checker
+    - kyc-spec-checker
+  BUILD:
+    - aml-indicators-config-checker
+    - kyc-referentiels-lov-checker
+    - kyc-risk-entity-config-checker
+  PREGL:
+    - stock-check
+    - stock-check-aml
+  POST:
+    - post-golive-aml
+
+# Upstream DEFAULT_EXCLUDED_TOOLS — "not yet ready to ship to consultants".
+not_shipped:
+  - spec-check
+  - revue-sfd-kyc
+  - kyc-sfd-xlsx-checker      # superseded by kyc-spec-checker
+  - kyc-lov-risk-checker
+  - check-reports             # why requirements.txt omits google-genai / cerebras_cloud_sdk
+
+used_by:
+  - to-sfd-template           # drives kyc/aml-spec-checker to a clean verdict
+  - reis-config               # requires a qcheck-clean SFD before configuring

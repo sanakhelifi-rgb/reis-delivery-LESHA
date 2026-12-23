@@ -1,0 +1,4 @@
+key: value
+  bad_indent: this is wrong
+    - also wrong
+key: duplicate_key

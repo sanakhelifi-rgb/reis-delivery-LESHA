@@ -1,0 +1,79 @@
+mapping:
+  name: "customer-mapping"
+  version: "1.0"
+  source:
+    type: "csv"
+    encoding: "UTF-8"
+    delimiter: ","
+
+  target:
+    entity: "customer"
+
+  fields:
+    - source: "CLIENT_ID"
+      target: "customer_id"
+      type: "STRING"
+      required: true
+
+    - source: "CLIENT_TYPE"
+      target: "customer_type"
+      type: "STRING"
+      required: true
+      transform: "IF(source == 'P', 'INDIVIDUAL', IF(source == 'M', 'CORPORATE', 'UNKNOWN'))"
+
+    - source: "FIRST_NAME"
+      target: "first_name"
+      type: "STRING"
+      required: true
+      transform: "TRIM(source)"
+
+    - source: "LAST_NAME"
+      target: "last_name"
+      type: "STRING"
+      required: true
+      transform: "TRIM(source)"
+
+    - source: "BIRTH_DATE"
+      target: "date_of_birth"
+      type: "DATE"
+      required: true
+      transform: "DATE_FORMAT(source, 'dd/MM/yyyy', 'yyyy-MM-dd')"
+
+    - source: "NATIONALITY"
+      target: "nationality"
+      type: "STRING"
+      required: true
+      transform: "COUNTRY_TO_ISO(source)"
+
+    - source: "COUNTRY"
+      target: "country_of_residence"
+      type: "STRING"
+      required: true
+      transform: "COUNTRY_TO_ISO(source)"
+
+    - source: "ID_TYPE"
+      target: "id_document_type"
+      type: "STRING"
+      required: true
+
+    - source: "ID_NUMBER"
+      target: "id_document_number"
+      type: "STRING"
+      required: true
+
+    - source: "PEP_FLAG"
+      target: "pep_status"
+      type: "STRING"
+      required: false
+      default: "NO"
+      transform: "IF(source == '1', 'YES', IF(source == '2', 'RCA', 'NO'))"
+
+    - source: "STATUS"
+      target: "status"
+      type: "STRING"
+      required: true
+      default: "ACTIVE"
+
+  deduplication:
+    key: ["customer_id"]
+    strategy: "UPDATE"

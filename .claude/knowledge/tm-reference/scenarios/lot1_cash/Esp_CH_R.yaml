@@ -1,0 +1,48 @@
+metadata:
+  code: Esp_CH_R
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Cumul hebdomadaire des retraits d'espèces supérieur à un seuil fixe (Déclaration systématique)
+  description_fr: Client ayant effectué des retraits d'espèces au-delà d' un seuil  sur la semaine glissante.
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: MaxTotalAmount_Esp_CH_R
+  default_value: 500000
+  type: AMOUNT
+indicators:
+- name: Sum_Control_Esp_CH_R
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('WEEK', 1)
+        .where(
+            equal('transaction.is_cash', true)
+            .and(equal(upper('transaction.field0'), 'DEBIT'))
+        )
+    )
+rule:
+  condition: |-
+    (#MaxTotalAmount_Esp_CH_R != null) and (#MaxTotalAmount_Esp_CH_R > 0)
+        and (#Sum_Control_Esp_CH_R != null) and (#Sum_Control_Esp_CH_R > 0)
+        and (#Sum_Control_Esp_CH_R >= #MaxTotalAmount_Esp_CH_R)
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+        .backTo('WEEK', 1)
+        .where(
+            equal('transaction.is_cash', true)
+            .and(equal(upper('transaction.field0'), 'DEBIT'))
+        )
+alert:
+  severity: MEDIUM
+  message_template: Client ayant effectué des retraits d'espèces  ${Sum_Control_Esp_CH_R} au-delà du seuil de ${MaxTotalAmount_Esp_CH_R}  sur la semaine glissante.
+testing:
+  test_customer_ids:
+  - 1058
+  - 1059

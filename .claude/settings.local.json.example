@@ -1,0 +1,42 @@
+{
+  "_comment_1": "Copy this file to settings.local.json and fill in your values. Do NOT commit settings.local.json.",
+  "_comment_2": "If npx is not on PATH (e.g. nvm lazy loading), update the playwright command in .mcp.json to use the absolute path: /path/to/.nvm/versions/node/vXX/bin/npx",
+
+  "env": {
+    "DATABASE_URL": "postgresql://user:password@host:5432/reis_db",
+    "REIS_AML_MCP_JAR_PATH": "/path/to/reis-aml-mcp.jar",
+    "REIS_AML_DATASOURCE_URL": "jdbc:postgresql://host:5432/reis_db",
+    "REIS_AML_DATASOURCE_USERNAME": "user",
+    "REIS_AML_DATASOURCE_PASSWORD": "password",
+    "ATLASSIAN_USERNAME": "your.email@company.com",
+    "ATLASSIAN_API_TOKEN": "your-api-token",
+    "REIS_KYC_URL": "http://localhost:8081",
+    "REIS_AML_URL": "http://localhost:8082",
+    "REIS_BACKEND_URL": "http://localhost:8080/kyc-web-restful",
+    "REIS_TEST_USERNAME": "admin",
+    "REIS_TEST_PASSWORD": ""
+  },
+
+  "permissions": {
+    "allow": [
+      "mcp__delivery-db__query_database",
+      "mcp__delivery-db__get_table_schema",
+      "mcp__delivery-db__get_foreign_keys",
+      "mcp__delivery-db__list_tables",
+      "mcp__delivery-db__run_quality_check",
+      "mcp__delivery-db__inject_config",
+      "mcp__delivery-db__run_stock_validation",
+      "mcp__reis-aml__*",
+      "mcp__atlassian__*",
+      "mcp__playwright__*"
+    ]
+  },
+
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "delivery-db",
+    "reis-aml",
+    "atlassian",
+    "playwright"
+  ]
+}

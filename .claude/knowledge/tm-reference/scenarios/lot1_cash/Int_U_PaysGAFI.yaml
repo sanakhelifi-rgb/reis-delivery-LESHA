@@ -1,0 +1,30 @@
+metadata:
+  code: Int_U_PaysGAFI
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Transfert international unitaire de ou vers un pays à haut risque (Liste GAFI)
+  description_fr: Opération unitaire de transfert international  à destination ou provenance d'un  pays pays à haut risque (Liste GAFI)
+  entity_type: TRANSACTION
+  product_scope: All
+thresholds:
+- name: MaxUnitAmount_Int_U_PaysGafi
+  default_value: 500000
+  type: AMOUNT
+rule:
+  condition: |-
+    abs (transaction.amountNationalCurrency) > #MaxUnitAmount_Int_U_PaysGafi
+    and
+    transaction.operationNature.toUpperCase()=='INTERNATIONAL'
+    and
+    (isHighRiskCountry(transaction.counterpartyCountry))
+alert:
+  severity: MEDIUM
+  message_template: Opération unitaire de transfert international  à destination ou provenance d'un  pays pays à haut risque (Liste GAFI) dépassant le seuil ${MaxUnitAmount_Int_U_PaysGafi}
+testing:
+  test_customer_ids:
+  - 416
+  - 420

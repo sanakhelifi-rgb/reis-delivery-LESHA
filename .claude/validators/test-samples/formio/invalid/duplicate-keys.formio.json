@@ -1,0 +1,7 @@
+{
+  "display": "wizard",
+  "components": [
+    {"type": "textfield", "key": "firstName", "label": "First Name"},
+    {"type": "textfield", "key": "firstName", "label": "Duplicate Key"}
+  ]
+}

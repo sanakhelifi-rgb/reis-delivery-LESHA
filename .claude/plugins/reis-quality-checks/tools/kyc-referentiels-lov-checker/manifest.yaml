@@ -1,0 +1,138 @@
+# manifest.yaml — `kyc-referentiels-lov-checker`
+id: kyc-referentiels-lov-checker
+name: KYC LOV referentials (DB vs the SFD's LOV catalogue)
+description: >
+  Conformity audit of the List Of Values (LOV) configured in the Reis KYC
+  database against the LOV catalogue embedded in the KYC SFD (V1.1: the
+  `LQT_Lists` sheet grouped by `Liste`, plus `3.4 LOVs` for client
+  declarations). Dynamically discovers the LOVs via the catalogue, resolves
+  for each one the Reis source (`lov_tags` or a dedicated table such as
+  `agency`, `client_segment`) through an R1->R5 strategy chain, then
+  evaluates 9 criteria: C1 completeness, C2 labels, C3 technical integrity,
+  C4 activation. Read-only on the DB.
+
+phase:   BUILD
+modules: [KYC]
+version: 0.2.0
+
+# DPS-CQ checklist refs this tool automates parts of.
+covers:
+  - DPS05-CONST-KYC-C          # KYC Configuration review — LOV section (28 criteria total)
+
+inputs:
+  xlsx:
+    type:         file
+    extensions:   [.xlsx, .json]
+    required:     true
+    module_input: kyc_sfd      # auto-fill from project.yaml:inputs.kyc_sfd
+    description: >
+      KYC referentials — pick one:
+        • A V1.1 KYC SFD `.xlsx` containing the `LQT_Lists` sheet (and
+          optionally `3.4 LOVs` for client declarations — auto-extracted
+          via the `kyc_referentiels` profile), OR
+        • A pre-extracted `.json` with the same shape (minimum keys:
+          `discovered_lovs[]`, matching the `kyc_referentiels` profile
+          output). Useful to replay a review without re-extracting the
+          xlsx, or to supply a referential built outside REIS.
+      The historical input name `xlsx` is kept for compatibility.
+    extract:
+      profile: kyc_referentiels
+      as:      referentiels_data
+
+  db-mode:
+    type:        choice
+    choices:     [db, csv]
+    required:    true
+    description: Source of the Reis data — live DB (JSON snapshot / db-url) or CSV exports.
+
+  db-schema:
+    type:        string
+    default:     public
+    required:    false
+    required_if: { db-mode: db }
+
+  db-snapshot:
+    type:        file
+    extensions:  [.json]
+    required:    false
+    description: JSON snapshot produced via MCP delivery-db (`db` mode).
+
+  db-url:
+    type:        string
+    required:    false
+    description: >
+      postgresql://user:pass@host:port/dbname (`db` mode, via psycopg2).
+      Auto-derived from `ctx.db` when configured in `quality-checks/project.yaml`
+      and `db-mode == db`.
+
+  lov-csv:
+    type:        file
+    extensions:  [.csv]
+    required:    false
+    required_if: { db-mode: csv }
+    description: CSV export of the `lov` table (required in `csv` mode).
+
+  lov-tags-csv:
+    type:        file
+    extensions:  [.csv]
+    required:    false
+    required_if: { db-mode: csv }
+    description: CSV export of the `lov_tags` table (required in `csv` mode).
+
+  lov-in-tag-csv:
+    type:        file
+    extensions:  [.csv]
+    required:    false
+    required_if: { db-mode: csv }
+    description: CSV export of the `lov_in_tag` table (required in `csv` mode).
+
+  extra-table-csv:
+    type:        string
+    required:    false
+    description: >
+      Format `NAME=PATH`, repeatable. CSV for dedicated tables (e.g.
+      `agency=./agency.csv`).
+
+  mapping-json:
+    type:        file
+    extensions:  [.json]
+    required:    false
+    description: Explicit resolution override (R1) — Tier 1 pass 2.
+
+  hints-json:
+    type:        file
+    extensions:  [.json]
+    required:    false
+    description: >
+      Alternative hints catalogue (R4). Default: `data/lov_source_hints.json`.
+
+  emit-mapping:
+    type:        file
+    extensions:  [.json]
+    required:    false
+    description: >
+      Write the resolved mapping for human review (audit trail). When omitted,
+      auto-defaults to outputs/<tool-id>/mapping.json under the project. Safe
+      by default: an existing file is preserved; use --force-emit to overwrite.
+
+  force-emit:
+    type:        boolean
+    required:    false
+    default:     false
+    description: Overwrite --emit-mapping target even if it already exists.
+
+  output:
+    type:        string
+    required:    false
+    description: >
+      Excel report path. Auto-generated under
+      `quality-checks/outputs/kyc-referentiels-lov-checker/` when omitted.
+
+  project-name:
+    type:        string
+    required:    false
+
+output_kinds:
+  - json_verdict
+  - excel_report
+  - mapping_json    # when --emit-mapping is set

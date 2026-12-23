@@ -1,0 +1,30 @@
+metadata:
+  code: Grd_U_FluxCD
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Opération unitaire débitrice supérieure au cumul des opérations créditrices des N derniers mois
+  description_fr: Toute opération au débit avec un montant dépassant un seuil fixe et supérieure au cumul des montants des opérations au crédit effectuées par le client sur les N derniers mois
+  entity_type: TRANSACTION
+  product_scope: All
+thresholds:
+- name: MaxUnitAmount_Grd_U_FluxCD
+  default_value: 100000
+  type: AMOUNT
+- name: MinPeriodMonths_Grd_U_FluxCD
+  default_value: 4
+  type: PERIOD
+rule:
+  condition: "(#MaxUnitAmount_Grd_U_FluxCD != null) and (#MaxUnitAmount_Grd_U_FluxCD > 0)\nand\n(#MinPeriodMonths_Grd_U_FluxCD!= null) and (#MinPeriodMonths_Grd_U_FluxCD> 0)\nand\ntransaction.field0.toUpperCase()\
+    \ == 'DEBIT'\nand\nabs(transaction.amountNationalCurrency) > #MaxUnitAmount_Grd_U_FluxCD\nand \nabs(transaction.amountNationalCurrency) > ( aggregate(\n        query('transaction.amountNationalCurrency')\n\
+    \        .abs()\n        .sum()\n        .backTo('MONTH', #MinPeriodMonths_Grd_U_FluxCD)\n        .where (\n            (equal(upper('transaction.field0'),'CREDIT'))\n           \n        )\n    ))"
+alert:
+  severity: MEDIUM
+  message_template: Toute opération au débit avec un montant supérieur au cumul des montants des opérations au crédit effectuées par le client sur les ${MinPeriodMonths_Grd_U_FluxCD}  derniers mois
+testing:
+  test_customer_ids:
+  - 389
+  - 390

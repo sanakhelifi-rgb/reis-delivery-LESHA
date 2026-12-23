@@ -1,0 +1,11 @@
+whole_name,first_name,last_name,person_type,sanction_list_type,matches_test_customer
+Moussa Konate,Moussa,Konate,INDIVIDUAL,PEP,TEST-IND-010
+Abdelkader Bensalah,Abdelkader,Bensalah,INDIVIDUAL,PEP,TEST-IND-011
+Ali Hasan,Ali,Hasan,INDIVIDUAL,SANCTIONS,TEST-IND-009
+Nikolai Petroff,Nikolai,Petroff,INDIVIDUAL,SANCTIONS,TEST-IND-008
+Mohammed Al-Rashid,Mohammed,Al-Rashid,INDIVIDUAL,SANCTIONS,
+Ahmad Khalil,Ahmad,Khalil,INDIVIDUAL,SANCTIONS,
+Viktor Bout,Viktor,Bout,INDIVIDUAL,SANCTIONS,
+Alpha Conde,Alpha,Conde,INDIVIDUAL,PEP,
+Blaise Compaore,Blaise,Compaore,INDIVIDUAL,PEP,
+Laurent Gbagbo,Laurent,Gbagbo,INDIVIDUAL,PEP,

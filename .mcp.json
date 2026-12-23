@@ -1,0 +1,59 @@
+{
+  "mcpServers": {
+    "delivery-db": {
+      "command": "delivery-mcp-server",
+      "env": {
+        "DATABASE_URL": "${DATABASE_URL}"
+      },
+      "description": "PostgreSQL database access for REIS configuration validation and injection"
+    },
+    "reis-aml": {
+      "command": "java",
+      "args": [
+        "-jar",
+        "${REIS_AML_MCP_JAR_PATH}"
+      ],
+      "env": {
+        "SPRING_DATASOURCE_URL": "${REIS_AML_DATASOURCE_URL}",
+        "SPRING_DATASOURCE_USERNAME": "${REIS_AML_DATASOURCE_USERNAME}",
+        "SPRING_DATASOURCE_PASSWORD": "${REIS_AML_DATASOURCE_PASSWORD}"
+      },
+      "description": "REIS AML engine for transaction monitoring scenarios and DSL rule validation"
+    },
+    "atlassian": {
+      "command": "uvx",
+      "args": [
+        "mcp-atlassian"
+      ],
+      "env": {
+        "_comment": "All delivery projects use the Vneuron Atlassian instance",
+        "CONFLUENCE_URL": "https://vneuron.atlassian.net/wiki",
+        "CONFLUENCE_USERNAME": "${ATLASSIAN_USERNAME}",
+        "CONFLUENCE_API_TOKEN": "${ATLASSIAN_API_TOKEN}",
+        "JIRA_URL": "https://vneuron.atlassian.net",
+        "JIRA_USERNAME": "${ATLASSIAN_USERNAME}",
+        "JIRA_API_TOKEN": "${ATLASSIAN_API_TOKEN}"
+      },
+      "description": "Confluence and Jira access for REIS product documentation, user guides, and project tracking"
+    },
+    "postman": {
+      "command": "npx",
+      "args": [
+        "@postman/postman-mcp-server@latest"
+      ],
+      "env": {
+        "POSTMAN_API_KEY": "${POSTMAN_API_KEY}"
+      },
+      "description": "Postman API collections for REIS integration testing"
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "@playwright/mcp@latest",
+        "--ignore-https-errors",
+        "--isolated"
+      ],
+      "description": "Browser automation for REIS UI testing, smoke tests, and UAT validation"
+    }
+  }
+}

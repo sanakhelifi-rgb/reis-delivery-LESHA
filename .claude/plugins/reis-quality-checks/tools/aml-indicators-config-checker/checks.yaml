@@ -1,0 +1,59 @@
+# checks.yaml — expected values and criticality for `aml-indicators-config-checker`
+# Per-project overrides live in `projects/<client>/expected-values.yaml`.
+phase: BUILD
+
+checks:
+  - id:          C1
+    label:       Segmentation (rules type=2) conforme au SFD
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Pour chaque segment du SFD, la règle `type=2` correspondante en DB doit
+      avoir le même nom, code, dates de validation et état `is_enabled`.
+
+  - id:          C2
+    label:       Indicateurs (type=3) et assignations (type=5) conformes au SFD
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Pour chaque indicateur/assignation du SFD, la règle DB correspondante doit
+      avoir les mêmes nom, score, `selection_code` (si spécifié), dates de
+      validation, et état `is_enabled`.
+
+  - id:          C3
+    label:       Exclusivité — pas d'indicateur DB hors SFD
+    criticality: bloquant
+    expected:    OK
+    description: >
+      L'ensemble des codes en DB pour `type IN (3,5)` doit être l'union exacte
+      des codes du SFD : pas d'EXTRA (en DB hors SFD), pas de MISSING (au SFD
+      absent en DB).
+
+  - id:          C4
+    label:       Seuils (threshold_entity + threshold_entity_value) conformes
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Pour chaque seuil du SFD, l'entrée `threshold_entity` correspondante en DB
+      doit matcher (par nom) sur les champs numériques (int_threshold,
+      decimal_threshold, long_threshold, percentage_threshold). Pour chaque
+      `threshold_entity_value` (par catégorie), même comparaison numérique.
+
+  - id:          C5
+    label:       Scores et plages scoring_level conformes
+    criticality: majeur
+    expected:    OK
+    description: >
+      Sub-A : pour chaque scoring_level du SFD, comparer min_score, max_score,
+      default_score en DB. Sub-B : pour chaque règle scorée du SFD, le score DB
+      doit tomber dans [min_score, max_score] de son scoring_level lié.
+
+  - id:          C6
+    label:       selection_code non-null sur indicateurs à agrégation
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Pour tout indicateur (type=3) avec `aml_entity_type` ≠ TRANSACTION et
+      utilisant une agrégation (code contient 'aggregate', ou référence une
+      assignation type=5 dont le code contient 'aggregate'), `selection_code`
+      doit être non-null et non-vide.

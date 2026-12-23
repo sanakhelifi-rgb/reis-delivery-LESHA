@@ -1,0 +1,15 @@
+# REF_CONTRACT_TYPE.csv
+# Version: 1.0.0
+# Generated: 2025-12-19
+code,label,description,is_active
+MAIN,MAIN,The primary (parent) contract — often a master service agreement; account opening contract; or funding agreement.,true
+SUB,SUB,A child contract linked to a main contract; used for specific components; milestones; accounts; or obligations under the main contract.,true
+AMENDMENT,AMENDMENT,A formal change to the terms of the main or sub-contract (e.g.; extended term; modified payment terms).,true
+ADDENDUM,ADDENDUM,Additional clauses or provisions added to a contract without changing the original terms.,true
+TERMINATION,TERMINATION,Contract that formally ends or closes an existing contract (could be linked to a closure reason or event).,true
+RENEWAL,RENEWAL,Extension of a contract's validity — sometimes considered a new version with updated dates or terms.,true
+SUPPLEMENTAL,SUPPLEMENTAL,A secondary agreement that provides more details or obligations on a specific part of the main contract.,true
+MIGRATION,MIGRATION,Used when a contract is migrated from another system or institution; often for legacy accounts or M&A cases.,true
+TEMPORARY,TEMPORARY,Used for short-term agreements; e.g. bridging accounts; temporary lines of credit.,true
+SUSPENDED,SUSPENDED,Special type indicating a paused or frozen contract (not necessarily terminated). Useful for sanctions; compliance holds; etc.,true
+REINSTATEMENT,REINSTATEMENT,Re-activates a previously terminated or suspended contract.,true

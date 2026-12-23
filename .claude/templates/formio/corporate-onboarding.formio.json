@@ -1,0 +1,116 @@
+{
+  "display": "wizard",
+  "components": [
+    {
+      "title": "Company Information",
+      "type": "panel",
+      "key": "stepCompanyInfo",
+      "components": [
+        {
+          "label": "Company Name",
+          "key": "companyName",
+          "type": "textfield",
+          "validate": { "required": true, "maxLength": 200 }
+        },
+        {
+          "label": "Registration Number",
+          "key": "registrationNumber",
+          "type": "textfield",
+          "validate": { "required": true }
+        },
+        {
+          "label": "Country of Incorporation",
+          "key": "countryOfIncorporation",
+          "type": "select",
+          "validate": { "required": true },
+          "data": { "values": [] }
+        },
+        {
+          "label": "Industry",
+          "key": "industry",
+          "type": "select",
+          "validate": { "required": true },
+          "data": { "values": [] }
+        },
+        {
+          "label": "Date of Incorporation",
+          "key": "dateOfIncorporation",
+          "type": "datetime",
+          "format": "yyyy-MM-dd",
+          "enableTime": false
+        }
+      ]
+    },
+    {
+      "title": "Beneficial Owners",
+      "type": "panel",
+      "key": "stepBeneficialOwners",
+      "components": [
+        {
+          "label": "Beneficial Owners",
+          "key": "beneficialOwners",
+          "type": "datagrid",
+          "validate": { "required": true, "minLength": 1 },
+          "components": [
+            {
+              "label": "Full Name",
+              "key": "fullName",
+              "type": "textfield",
+              "validate": { "required": true }
+            },
+            {
+              "label": "Ownership %",
+              "key": "ownershipPct",
+              "type": "number",
+              "validate": { "required": true, "min": 0, "max": 100 }
+            },
+            {
+              "label": "Nationality",
+              "key": "ownerNationality",
+              "type": "select",
+              "data": { "values": [] }
+            },
+            {
+              "label": "PEP Status",
+              "key": "ownerPepStatus",
+              "type": "select",
+              "data": {
+                "values": [
+                  { "label": "Not a PEP", "value": "NO" },
+                  { "label": "PEP", "value": "YES" },
+                  { "label": "RCA", "value": "RCA" }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Documents",
+      "type": "panel",
+      "key": "stepDocuments",
+      "components": [
+        {
+          "label": "Certificate of Incorporation",
+          "key": "doc_incorporation",
+          "type": "file",
+          "validate": { "required": true },
+          "fileTypes": [{ "label": "PDF", "value": "pdf" }]
+        },
+        {
+          "label": "Articles of Association",
+          "key": "doc_articles",
+          "type": "file",
+          "fileTypes": [{ "label": "PDF", "value": "pdf" }]
+        },
+        {
+          "label": "Shareholder Register",
+          "key": "doc_shareholders",
+          "type": "file",
+          "fileTypes": [{ "label": "PDF", "value": "pdf" }]
+        }
+      ]
+    }
+  ]
+}

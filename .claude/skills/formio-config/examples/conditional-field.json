@@ -1,0 +1,10 @@
+{
+  "label": "PEP Details",
+  "key": "pepDetails",
+  "type": "textarea",
+  "conditional": {
+    "show": true,
+    "when": "pepStatus",
+    "eq": "yes"
+  }
+}

@@ -1,0 +1,9 @@
+# REF_ACCOUNT_STATUS.csv
+# Version: 1.0.0
+# Generated: 2025-12-19
+code,label,description,is_active
+ACTIVE,ACTIVE,Normal operational status,true
+CLOSED,CLOSED,Account permanently closed,true
+PENDING,PENDING,Account opened but not yet activated,true
+FROZEN,FROZEN,Transactions blocked,true
+SUSPENDED,SUSPENDED,On operational hold (temporarily inactive),true

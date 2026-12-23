@@ -1,0 +1,22 @@
+metadata:
+  code: IB_SUKUK_HIGH_VALUE
+  version: 1.0.0
+  lot: IB
+  status: DRAFT
+  created_date: '2025-12-19'
+  source: Generated from Investment Banking indicators
+definition:
+  name_fr: Souscription Sukuk montant élevé
+  description_fr: Détection des souscriptions Sukuk supérieures à 2M USD sur 30 jours
+  entity_type: CUSTOMER
+  product_scope: INVESTMENT_BANKING
+thresholds:
+- name: MaxTotalAmount_IB_SUKUK_HIGH_VALUE
+  default_value: 2000000
+  type: AMOUNT
+rule:
+  condition: 'TODO: Implement DSL for IB_SUKUK_HIGH_VALUE'
+alert:
+  severity: HIGH
+  message_template: Détection des souscriptions Sukuk supérieures à 2M USD sur 30
+    jours

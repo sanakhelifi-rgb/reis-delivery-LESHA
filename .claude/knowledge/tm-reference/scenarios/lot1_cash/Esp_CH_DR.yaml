@@ -1,0 +1,45 @@
+metadata:
+  code: Esp_CH_DR
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Cumul hebdomadaire des dépôts ou retraits d'espèces supérieur à un seuil fixe (Déclaration systématique)
+  description_fr: Client ayant effectué des dépôts ou retraits d'espèces au-delà d' un seuil  sur la semaine glissante.
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: MaxTotalAmount_Esp_CH_DR
+  default_value: 500000
+  type: AMOUNT
+indicators:
+- name: Sum_Control_Esp_CH_DR
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('WEEK', 1)
+        .where(
+            equal('transaction.is_cash', true)
+        )
+    )
+rule:
+  condition: |-
+    (#MaxTotalAmount_Esp_CH_DR != null) and (#MaxTotalAmount_Esp_CH_DR > 0)
+        and (#Sum_Control_Esp_CH_DR != null) and (#Sum_Control_Esp_CH_DR > 0)
+        and (#Sum_Control_Esp_CH_DR >= #MaxTotalAmount_Esp_CH_DR)
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+        .backTo('WEEK', 1)
+        .where(
+            equal('transaction.is_cash',true))
+alert:
+  severity: MEDIUM
+  message_template: Client ayant effectué un cumul des dépôts ou retraits d'espèces  ${Sum_Control_Esp_CH_DR}  au-delà du  seuil ${MaxTotalAmount_Esp_CH_DR} sur la semaine glissante.
+testing:
+  test_customer_ids:
+  - 1002
+  - 1003

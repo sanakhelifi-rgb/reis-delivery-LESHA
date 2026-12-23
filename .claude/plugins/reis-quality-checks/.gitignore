@@ -1,0 +1,3 @@
+# Python bytecode from running the vendored toolkit in place.
+__pycache__/
+*.py[cod]

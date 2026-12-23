@@ -1,0 +1,3 @@
+workflow_key,workflow_name,wf_type,tenant
+individual-onboarding,Individual Onboarding,0,public
+corporate-onboarding,Corporate Onboarding,0,public

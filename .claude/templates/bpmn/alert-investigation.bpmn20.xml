@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:activiti="http://activiti.org/bpmn"
+             targetNamespace="http://vneuron.com/aml">
+
+  <process id="MODULE-alert-investigation" name="MODULE Alert Investigation" isExecutable="true">
+
+    <startEvent id="start" name="Alert Created"/>
+
+    <!-- Level 1: Analyst Investigation -->
+    <userTask id="analystInvestigation" name="Analyst Investigation"
+              activiti:candidateGroups="ANALYST"
+              activiti:formKey="alert-investigation">
+      <documentation>Investigate alert, review transactions, document findings</documentation>
+    </userTask>
+
+    <!-- Decision Gateway -->
+    <exclusiveGateway id="analystDecision" name="Analyst Decision"/>
+
+    <!-- Dismiss path -->
+    <serviceTask id="logDismissal" name="Log Dismissal"
+                 activiti:delegateExpression="${auditLogService}"/>
+
+    <!-- Escalate path -->
+    <userTask id="seniorReview" name="Senior Review"
+              activiti:candidateGroups="SENIOR_ANALYST"
+              activiti:formKey="alert-senior-review">
+      <documentation>Review escalated alert and make final decision</documentation>
+    </userTask>
+
+    <!-- Senior Decision -->
+    <exclusiveGateway id="seniorDecision" name="Senior Decision"/>
+
+    <!-- File STR -->
+    <serviceTask id="generateStr" name="Generate STR/SAR"
+                 activiti:delegateExpression="${documentGenerationService}"/>
+
+    <userTask id="complianceApproval" name="Compliance Approval"
+              activiti:candidateGroups="COMPLIANCE_OFFICER"
+              activiti:formKey="str-approval">
+      <documentation>Review and approve STR/SAR filing</documentation>
+    </userTask>
+
+    <endEvent id="dismissed" name="Dismissed"/>
+    <endEvent id="closed" name="Closed"/>
+    <endEvent id="strFiled" name="STR Filed"/>
+
+    <!-- Flows -->
+    <sequenceFlow id="f1" sourceRef="start" targetRef="analystInvestigation"/>
+    <sequenceFlow id="f2" sourceRef="analystInvestigation" targetRef="analystDecision"/>
+    <sequenceFlow id="f3" sourceRef="analystDecision" targetRef="logDismissal">
+      <conditionExpression>${decision == 'DISMISS'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f4" sourceRef="analystDecision" targetRef="seniorReview">
+      <conditionExpression>${decision == 'ESCALATE'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f5" sourceRef="analystDecision" targetRef="generateStr">
+      <conditionExpression>${decision == 'FILE_STR'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f6" sourceRef="logDismissal" targetRef="dismissed"/>
+    <sequenceFlow id="f7" sourceRef="seniorReview" targetRef="seniorDecision"/>
+    <sequenceFlow id="f8" sourceRef="seniorDecision" targetRef="closed">
+      <conditionExpression>${decision == 'CLOSE'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f9" sourceRef="seniorDecision" targetRef="generateStr">
+      <conditionExpression>${decision == 'FILE_STR'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f10" sourceRef="generateStr" targetRef="complianceApproval"/>
+    <sequenceFlow id="f11" sourceRef="complianceApproval" targetRef="strFiled"/>
+
+    <!-- SLA Timers -->
+    <boundaryEvent id="analystSla" attachedToRef="analystInvestigation" cancelActivity="false">
+      <timerEventDefinition>
+        <timeDuration>P1D</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+
+  </process>
+</definitions>

@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REIS Project Setup</title>
+<style>
+:root {
+  --primary: #1a56db;
+  --primary-light: #e8eefb;
+  --success: #059669;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5db;
+  --gray-500: #6b7280;
+  --gray-700: #374151;
+  --gray-900: #111827;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--gray-50); color: var(--gray-900); line-height: 1.5; }
+.container { max-width: 960px; margin: 0 auto; padding: 24px; }
+header { text-align: center; padding: 32px 0 16px; }
+header h1 { font-size: 24px; color: var(--primary); }
+header p { color: var(--gray-500); font-size: 14px; margin-top: 4px; }
+
+/* Steps nav */
+.steps-nav { display: flex; gap: 4px; margin: 24px 0; background: var(--gray-100); border-radius: var(--radius); padding: 4px; }
+.steps-nav button { flex: 1; padding: 10px 8px; border: none; background: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--gray-500); transition: all 0.2s; }
+.steps-nav button.active { background: white; color: var(--primary); box-shadow: var(--shadow); }
+.steps-nav button.done { color: var(--success); }
+.steps-nav button:hover:not(.active) { color: var(--gray-700); }
+
+/* Panels */
+.panel { display: none; background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; margin-bottom: 16px; }
+.panel.active { display: block; }
+.panel h2 { font-size: 18px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--gray-200); }
+
+/* Form elements */
+label { display: block; font-size: 13px; font-weight: 600; color: var(--gray-700); margin-bottom: 4px; }
+input[type="text"], input[type="date"], select { width: 100%; padding: 8px 12px; border: 1px solid var(--gray-300); border-radius: 6px; font-size: 14px; }
+input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.form-group { margin-bottom: 16px; }
+.hint { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+
+/* Toggle switch */
+.module-toggle { display: flex; align-items: center; justify-content: space-between; padding: 16px; border: 1px solid var(--gray-200); border-radius: var(--radius); margin-bottom: 8px; cursor: pointer; transition: all 0.2s; }
+.module-toggle:hover { border-color: var(--primary); }
+.module-toggle.enabled { border-color: var(--primary); background: var(--primary-light); }
+.module-toggle .info h3 { font-size: 15px; }
+.module-toggle .info p { font-size: 13px; color: var(--gray-500); }
+.toggle-switch { width: 44px; height: 24px; background: var(--gray-300); border-radius: 12px; position: relative; transition: background 0.2s; flex-shrink: 0; }
+.toggle-switch.on { background: var(--primary); }
+.toggle-switch::after { content: ''; position: absolute; width: 20px; height: 20px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: transform 0.2s; }
+.toggle-switch.on::after { transform: translateX(20px); }
+
+/* Components checklist (nested under module) */
+.components { padding: 12px 16px; margin: -4px 0 8px 0; border: 1px solid var(--gray-200); border-top: none; border-radius: 0 0 var(--radius) var(--radius); display: none; }
+.components.show { display: block; }
+.components label { display: flex; align-items: center; gap: 8px; font-weight: 400; padding: 4px 0; cursor: pointer; }
+.components input[type="checkbox"] { width: 16px; height: 16px; }
+
+/* Catalogue */
+.catalogue-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.catalogue-tabs button { padding: 6px 14px; border: 1px solid var(--gray-300); background: white; border-radius: 20px; font-size: 13px; cursor: pointer; }
+.catalogue-tabs button.active { background: var(--primary); color: white; border-color: var(--primary); }
+.catalogue-tabs button:disabled { opacity: 0.4; cursor: not-allowed; }
+.search-bar { margin-bottom: 16px; }
+.search-bar input { padding-left: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236b7280' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.156a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 12px center; }
+.catalogue-section { margin-bottom: 20px; }
+.catalogue-section h3 { font-size: 14px; color: var(--gray-700); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.catalogue-section h3 button { font-size: 12px; padding: 2px 10px; border: 1px solid var(--gray-300); background: white; border-radius: 4px; cursor: pointer; }
+.catalogue-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border-radius: 6px; transition: background 0.1s; }
+.catalogue-item:hover { background: var(--gray-50); }
+.catalogue-item input[type="checkbox"] { margin-top: 3px; width: 16px; height: 16px; flex-shrink: 0; }
+.catalogue-item .item-info { flex: 1; }
+.catalogue-item .item-name { font-size: 14px; font-weight: 500; }
+.catalogue-item .item-desc { font-size: 12px; color: var(--gray-500); }
+.catalogue-item .item-tags { display: flex; gap: 4px; margin-top: 2px; }
+.catalogue-item .tag { font-size: 11px; padding: 1px 6px; background: var(--gray-100); border-radius: 4px; color: var(--gray-500); }
+.selection-count { font-size: 14px; font-weight: 600; color: var(--primary); text-align: right; margin-bottom: 8px; }
+
+/* Team table */
+.team-table { width: 100%; border-collapse: collapse; }
+.team-table th { text-align: left; font-size: 13px; font-weight: 600; padding: 8px; border-bottom: 2px solid var(--gray-200); }
+.team-table td { padding: 6px 8px; border-bottom: 1px solid var(--gray-100); }
+.team-table input, .team-table select { width: 100%; }
+.team-table .remove-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 18px; padding: 4px 8px; }
+.add-btn { margin-top: 8px; padding: 8px 16px; background: var(--gray-100); border: 1px dashed var(--gray-300); border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--gray-500); }
+.add-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+/* Review summary */
+.summary-section { margin-bottom: 16px; padding: 12px; background: var(--gray-50); border-radius: 6px; }
+.summary-section h3 { font-size: 14px; margin-bottom: 8px; }
+.summary-section .kv { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 0; }
+.summary-section .kv .k { color: var(--gray-500); }
+.summary-list { font-size: 13px; padding-left: 16px; }
+.summary-list li { padding: 1px 0; }
+
+/* Buttons */
+.actions { display: flex; justify-content: space-between; margin-top: 24px; }
+.btn { padding: 10px 24px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: #1548c4; }
+.btn-secondary { background: var(--gray-100); color: var(--gray-700); }
+.btn-success { background: var(--success); color: white; font-size: 16px; padding: 12px 32px; }
+.btn-success:hover { background: #047857; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Vneuron REIS Project Setup</h1>
+    <p>Configure your delivery project and export a manifest for init-project.sh</p>
+  </header>
+
+  <nav class="steps-nav">
+    <button class="active" onclick="goStep(0)">1. Project</button>
+    <button onclick="goStep(1)">2. Modules</button>
+    <button onclick="goStep(2)">3. Catalogue</button>
+    <button onclick="goStep(3)">4. Team</button>
+    <button onclick="goStep(4)">5. Environment</button>
+    <button onclick="goStep(5)">6. Export</button>
+  </nav>
+
+  <!-- Step 1: Project Info -->
+  <div class="panel active" id="step-0">
+    <h2>Project Information</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="proj-name">Client / Project Name *</label>
+        <input type="text" id="proj-name" placeholder="Banque XYZ">
+      </div>
+      <div class="form-group">
+        <label for="proj-code">Project Code *</label>
+        <input type="text" id="proj-code" placeholder="PRJ-2026-042">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="proj-country">Country</label>
+        <input type="text" id="proj-country" placeholder="TN">
+      </div>
+      <div class="form-group">
+        <label for="proj-industry">Industry</label>
+        <select id="proj-industry">
+          <option value="banking">Banking</option>
+          <option value="insurance">Insurance</option>
+          <option value="fintech">Fintech</option>
+          <option value="microfinance">Microfinance</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="proj-jurisdiction">Jurisdiction</label>
+        <input type="text" id="proj-jurisdiction" placeholder="MENA, EU, UEMOA...">
+      </div>
+      <div class="form-group">
+        <label for="proj-golive">Target Go-Live Date</label>
+        <input type="date" id="proj-golive">
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Module Selection -->
+  <div class="panel" id="step-1">
+    <h2>Module Selection</h2>
+    <p style="font-size:13px;color:var(--gray-500);margin-bottom:16px;">Enable the modules relevant to your project scope. PM and SETUP are always active.</p>
+
+    <div id="module-toggles"></div>
+  </div>
+
+  <!-- Step 3: Catalogue Picker -->
+  <div class="panel" id="step-2">
+    <h2>Reference Implementation Catalogue</h2>
+    <p style="font-size:13px;color:var(--gray-500);margin-bottom:16px;">Select reference items to seed into your project. Only enabled modules are shown.</p>
+    <div class="selection-count" id="selection-count">0 items selected</div>
+    <div class="catalogue-tabs" id="catalogue-tabs"></div>
+    <div class="search-bar"><input type="text" id="catalogue-search" placeholder="Search by name or tag..." oninput="filterCatalogue()"></div>
+    <div id="catalogue-content"></div>
+  </div>
+
+  <!-- Step 4: Team -->
+  <div class="panel" id="step-3">
+    <h2>Team Configuration</h2>
+    <table class="team-table">
+      <thead><tr><th>Name</th><th>Role</th><th>Modules</th><th></th></tr></thead>
+      <tbody id="team-body"></tbody>
+    </table>
+    <button class="add-btn" onclick="addTeamRow()">+ Add team member</button>
+  </div>
+
+  <!-- Step 5: Environment -->
+  <div class="panel" id="step-4">
+    <h2>Client Environment</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="env-version">Platform Version</label>
+        <input type="text" id="env-version" placeholder="4.2.1">
+      </div>
+      <div class="form-group">
+        <label for="env-backend">Backend URL</label>
+        <input type="text" id="env-backend" placeholder="http://192.168.1.100:8080/kyc-web-restful">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="env-kyc">KYC App URL</label>
+        <input type="text" id="env-kyc" placeholder="http://192.168.1.100:8081">
+      </div>
+      <div class="form-group">
+        <label for="env-aml">AML App URL</label>
+        <input type="text" id="env-aml" placeholder="http://192.168.1.100:8082">
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 6: Review & Export -->
+  <div class="panel" id="step-5">
+    <h2>Review & Export</h2>
+    <div id="review-content"></div>
+    <div style="text-align:center;margin-top:24px;">
+      <button class="btn btn-success" onclick="downloadManifest()">Download project-manifest.json</button>
+    </div>
+    <p class="hint" style="text-align:center;margin-top:8px;">Place the downloaded file in the repo root, then run <code>./scripts/run/init-project.sh</code></p>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-secondary" id="btn-prev" onclick="prevStep()" style="visibility:hidden;">Previous</button>
+    <button class="btn btn-primary" id="btn-next" onclick="nextStep()">Next</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CATALOGUE DATA (injected by build script)
+// ============================================================
+const CATALOGUE = {"catalogue_version": "1.0.0", "last_updated": "2026-03-30", "modules": {"KYC": {"forms": [{"id": "fiche-pp-c", "name": "Individual Customer Form (Complete)", "name_fr": "Fiche Personne Physique (Complète)", "description": "Full individual customer form with all KYC fields", "file": ".claude/knowledge/kyc-reference/forms/fiche-pp-c.formio.json", "target": "modules/kyc/config/forms/", "category": "individual", "tags": ["onboarding", "individual", "complete"]}, {"id": "fiche-pp-s", "name": "Individual Customer Form (Simplified)", "name_fr": "Fiche Personne Physique (Simplifiée)", "description": "Simplified individual customer form", "file": ".claude/knowledge/kyc-reference/forms/fiche-pp-s.formio.json", "target": "modules/kyc/config/forms/", "category": "individual", "tags": ["onboarding", "individual", "simplified"]}, {"id": "fiche-pm-c", "name": "Corporate Customer Form (Complete)", "name_fr": "Fiche Personne Morale (Complète)", "description": "Full corporate/legal entity customer form", "file": ".claude/knowledge/kyc-reference/forms/fiche-pm-c.formio.json", "target": "modules/kyc/config/forms/", "category": "corporate", "tags": ["onboarding", "corporate", "complete"]}, {"id": "fiche-pm-s", "name": "Corporate Customer Form (Simplified)", "name_fr": "Fiche Personne Morale (Simplifiée)", "description": "Simplified corporate customer form", "file": ".claude/knowledge/kyc-reference/forms/fiche-pm-s.formio.json", "target": "modules/kyc/config/forms/", "category": "corporate", "tags": ["onboarding", "corporate", "simplified"]}, {"id": "fiche-relation-pp-s", "name": "Individual Relation Form", "name_fr": "Fiche Relation Personne Physique", "description": "Related person form for individual customers", "file": ".claude/knowledge/kyc-reference/forms/fiche-relation-pp-s.formio.json", "target": "modules/kyc/config/forms/", "category": "relations", "tags": ["relations", "individual"]}, {"id": "fiche-relation-pm-s", "name": "Corporate Relation Form", "name_fr": "Fiche Relation Personne Morale", "description": "Related entity form for corporate customers", "file": ".claude/knowledge/kyc-reference/forms/fiche-relation-pm-s.formio.json", "target": "modules/kyc/config/forms/", "category": "relations", "tags": ["relations", "corporate"]}], "reports": [{"id": "RP_KYC_1", "name": "Watchlist Update Status", "name_fr": "Etat des mises à jour des listes de surveillance", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_1.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_1.md", "target": "modules/kyc/config/reports/", "category": "watchlist", "tags": ["regulatory", "watchlist"]}, {"id": "RP_KYC_4", "name": "PEP List", "name_fr": "Liste des PPE", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_4.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_4.md", "target": "modules/kyc/config/reports/", "category": "regulatory", "tags": ["regulatory", "pep"]}, {"id": "RP_KYC_5", "name": "Sanctioned Persons List", "name_fr": "Liste des personnes sanctionnées", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_5.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_5.md", "target": "modules/kyc/config/reports/", "category": "regulatory", "tags": ["regulatory", "sanctions"]}, {"id": "RP_KYC_6", "name": "Client Risk Distribution", "name_fr": "Répartition des clients par risque", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_6.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_6.md", "target": "modules/kyc/config/reports/", "category": "operational", "tags": ["operational", "risk"]}, {"id": "RP_KYC_7", "name": "KYC Alerts List", "name_fr": "Liste des alertes KYC", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_7.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_7.md", "target": "modules/kyc/config/reports/", "category": "operational", "tags": ["operational", "alerts"]}, {"id": "RP_KYC_8", "name": "KYC Alert Count", "name_fr": "Nombre des alertes KYC", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_8.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_8.md", "target": "modules/kyc/config/reports/", "category": "operational", "tags": ["operational", "alerts", "statistics"]}, {"id": "RP_KYC_9", "name": "Executed Scans List", "name_fr": "Liste des balayages exécutés", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_9.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_9.md", "target": "modules/kyc/config/reports/", "category": "operational", "tags": ["operational", "scans"]}, {"id": "RP_KYC_10", "name": "High-Risk Client List", "name_fr": "Liste des clients à haut risque", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_10.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_10.md", "target": "modules/kyc/config/reports/", "category": "regulatory", "tags": ["regulatory", "risk", "high-risk"]}, {"id": "RP_KYC_11", "name": "Blocked Client List", "name_fr": "Liste des clients bloqués", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_11.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_11.md", "target": "modules/kyc/config/reports/", "category": "operational", "tags": ["operational", "blocked"]}, {"id": "RP_KYC_12", "name": "KYC Report 12", "name_fr": "Rapport KYC 12", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_12.jrxml", "target": "modules/kyc/config/reports/", "category": "operational", "tags": ["operational"]}, {"id": "RP_KYC_15", "name": "Executed Rules History", "name_fr": "Historique des règles exécutées", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_15.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_15.md", "target": "modules/kyc/config/reports/", "category": "audit", "tags": ["audit", "rules"]}, {"id": "RP_KYC_16", "name": "User Audit", "name_fr": "Audit des utilisateurs", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_16.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_16.md", "target": "modules/kyc/config/reports/", "category": "audit", "tags": ["audit", "users"]}, {"id": "RP_KYC_17", "name": "Role Audit", "name_fr": "Audit des rôles", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_17.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_17.md", "target": "modules/kyc/config/reports/", "category": "audit", "tags": ["audit", "roles"]}, {"id": "RP_KYC_18", "name": "User Roles on REIS", "name_fr": "Rôles des utilisateurs sur REIS", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_18.jrxml", "spec": ".claude/knowledge/kyc-reference/reports/specs/RP_KYC_18.md", "target": "modules/kyc/config/reports/", "category": "audit", "tags": ["audit", "roles", "users"]}, {"id": "RP_KYC_TFS_combined", "name": "KYC/TFS Combined Report", "name_fr": "Rapport combiné KYC/TFS", "file": ".claude/knowledge/kyc-reference/reports/catalogue-fr/RP_KYC_TFS_combined.jrxml", "target": "modules/kyc/config/reports/", "category": "regulatory", "tags": ["regulatory", "combined", "tfs"]}, {"id": "KYC_POST_GOLIVE_FR", "name": "KYC Post Go-Live Monitoring (FR)", "name_fr": "Monitoring Post Go-Live KYC", "description": "4 JRXML templates: daily/period x public/tenant (French)", "files": [".claude/knowledge/kyc-reference/reports/post-golive-fr/public_daily.jrxml", ".claude/knowledge/kyc-reference/reports/post-golive-fr/public_period.jrxml", ".claude/knowledge/kyc-reference/reports/post-golive-fr/tenant_daily.jrxml", ".claude/knowledge/kyc-reference/reports/post-golive-fr/tenant_period.jrxml"], "target": "modules/kyc/config/reports/", "category": "post-golive", "tags": ["post-golive", "monitoring", "french"]}, {"id": "KYC_POST_GOLIVE_EN", "name": "KYC Post Go-Live Monitoring (EN)", "description": "4 JRXML templates: daily/period x public/tenant (English)", "files": [".claude/knowledge/kyc-reference/reports/post-golive-en/public_daily.jrxml", ".claude/knowledge/kyc-reference/reports/post-golive-en/public_period.jrxml", ".claude/knowledge/kyc-reference/reports/post-golive-en/tenant_daily.jrxml", ".claude/knowledge/kyc-reference/reports/post-golive-en/tenant_period.jrxml"], "target": "modules/kyc/config/reports/", "category": "post-golive", "tags": ["post-golive", "monitoring", "english"]}], "workflows": [{"id": "WF_KYC_INIT", "name": "Initiation Workflow", "name_fr": "Workflow d'initiation", "description": "Initial KYC onboarding workflow (2 variants)", "files": [".claude/knowledge/kyc-reference/workflows/wf-init/WF_KYC_INIT_1.docx", ".claude/knowledge/kyc-reference/workflows/wf-init/WF_KYC_INIT_2.docx"], "target": "modules/kyc/specs/", "category": "onboarding", "tags": ["onboarding", "initiation"]}, {"id": "WF_KYC_EER", "name": "Onboarding Decision Workflow (EER)", "name_fr": "Workflow décisionnel d'entrée en relation", "description": "Entry-in-relationship decision workflow (4 variants)", "files": [".claude/knowledge/kyc-reference/workflows/wf-eer/WF_KYC_EER_1.docx", ".claude/knowledge/kyc-reference/workflows/wf-eer/WF_KYC_EER_2.docx", ".claude/knowledge/kyc-reference/workflows/wf-eer/WF_KYC_EER_3.docx", ".claude/knowledge/kyc-reference/workflows/wf-eer/WF_KYC_EER_5.docx"], "target": "modules/kyc/specs/", "category": "onboarding", "tags": ["onboarding", "eer", "decision"]}, {"id": "WF_KYC_PVAL", "name": "Post-Validation Workflow", "name_fr": "Workflow post-validation", "description": "Post-validation processing workflow (5 variants)", "files": [".claude/knowledge/kyc-reference/workflows/wf-post-validation/WF_KYC_PVAL_0.docx", ".claude/knowledge/kyc-reference/workflows/wf-post-validation/WF_KYC_PVAL_1.docx", ".claude/knowledge/kyc-reference/workflows/wf-post-validation/WF_KYC_PVAL_2.docx", ".claude/knowledge/kyc-reference/workflows/wf-post-validation/WF_KYC_PVAL_3.docx", ".claude/knowledge/kyc-reference/workflows/wf-post-validation/WF_KYC_PVAL_4.docx"], "target": "modules/kyc/specs/", "category": "post-validation", "tags": ["post-validation"]}, {"id": "WF_KYC_PVER", "name": "Post-Verification Workflow", "name_fr": "Workflow post-vérification", "description": "Post-verification processing workflow (5 variants)", "files": [".claude/knowledge/kyc-reference/workflows/wf-post-verification/WF_KYC_PVER_0.docx", ".claude/knowledge/kyc-reference/workflows/wf-post-verification/WF_KYC_PVER_1.docx", ".claude/knowledge/kyc-reference/workflows/wf-post-verification/WF_KYC_PVER_2.docx", ".claude/knowledge/kyc-reference/workflows/wf-post-verification/WF_KYC_PVER_3.docx", ".claude/knowledge/kyc-reference/workflows/wf-post-verification/WF_KYC_PVER_4.docx"], "target": "modules/kyc/specs/", "category": "post-verification", "tags": ["post-verification"]}, {"id": "WF_KYC_RECRT", "name": "Recertification Workflow", "name_fr": "Workflow de recertification", "description": "Periodic KYC recertification workflow (3 variants)", "files": [".claude/knowledge/kyc-reference/workflows/wf-recertification/WF_KYC_RECRT_1.docx", ".claude/knowledge/kyc-reference/workflows/wf-recertification/WF_KYC_RECRT_2.docx", ".claude/knowledge/kyc-reference/workflows/wf-recertification/WF_KYC_RECRT_3.docx"], "target": "modules/kyc/specs/", "category": "recertification", "tags": ["recertification", "periodic"]}], "integration": [{"id": "KYC_INTEGRATION_GUIDE", "name": "KYC Integration Guide", "description": "Technical integration guide for REIS KYC", "file": ".claude/knowledge/kyc-reference/integration/reis-kyc-integration-guide.md", "target": "modules/kyc/specs/", "category": "integration", "tags": ["integration", "guide"]}, {"id": "SGI_KYC", "name": "KYC Integration Schema (SGI)", "description": "XML integration schema for KYC data feed", "file": ".claude/knowledge/kyc-reference/integration/SGI_KYC.xml", "target": "modules/kyc/config/data-integration/schemas/", "category": "integration", "tags": ["integration", "schema", "xml"]}]}, "AML": {"scenarios": {"lot1_cash": [{"id": "Esp_CH_DR", "name": "Weekly cash deposits/withdrawals > fixed threshold (systematic declaration)", "name_fr": "Cumul hebdomadaire des dépôts ou retraits d'espèces > seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CH_DR.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "weekly", "systematic-declaration"]}, {"id": "Esp_CH_D", "name": "Weekly cash deposits > fixed threshold (systematic declaration)", "name_fr": "Cumul hebdomadaire des dépôts d'espèces > seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CH_D.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "weekly", "deposits"]}, {"id": "Esp_CH_R", "name": "Weekly cash withdrawals > fixed threshold (systematic declaration)", "name_fr": "Cumul hebdomadaire des retraits d'espèces > seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CH_R.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "weekly", "withdrawals"]}, {"id": "Esp_CH_DR_Reg", "name": "Weekly cash deposits/withdrawals > regulatory threshold", "name_fr": "Cumul hebdomadaire des dépôts ou retraits d'espèces > seuil réglementaire", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CH_DR_Reg.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "weekly", "regulatory"]}, {"id": "Esp_CH_D_Reg", "name": "Weekly cash deposits > regulatory threshold", "name_fr": "Cumul hebdomadaire des dépôts d'espèces > seuil réglementaire", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CH_D_Reg.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "weekly", "regulatory"]}, {"id": "Esp_CH_R_Reg", "name": "Weekly cash withdrawals > regulatory threshold", "name_fr": "Cumul hebdomadaire des retraits d'espèces > seuil réglementaire", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CH_R_Reg.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "weekly", "regulatory"]}, {"id": "Esp_CH_DR_PTH", "name": "Weekly cash > historical average (PTH)", "name_fr": "Cumul hebdomadaire des espèces > moyenne hebdomadaire habituelle", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CH_DR_PTH.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "weekly", "profiling"]}, {"id": "Esp_CJ_DR", "name": "Daily cash deposits/withdrawals > fixed threshold", "name_fr": "Cumul journalier des dépôts ou retraits d'espèces > seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CJ_DR.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "daily"]}, {"id": "Esp_CJ_DR_D", "name": "Daily cash deposits > fixed threshold", "name_fr": "Cumul journalier des dépôts d'espèces > seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CJ_DR_D.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "daily", "deposits"]}, {"id": "Esp_CJ_DR_R", "name": "Daily cash withdrawals > fixed threshold", "name_fr": "Cumul journalier des retraits d'espèces > seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CJ_DR_R.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "daily", "withdrawals"]}, {"id": "Esp_CJ_DR_agences", "name": "Daily cash > threshold across multiple branches", "name_fr": "Cumul journalier d'espèces > seuil réparti sur plusieurs agences", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CJ_DR_agences.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "daily", "multi-branch", "structuring"]}, {"id": "Esp_CM", "name": "Monthly cash deposits > % of credit movements", "name_fr": "Cumul mensuel des dépôts d'espèces > % des mouvements créditeurs", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CM.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "monthly", "ratio"]}, {"id": "Esp_CM_DR", "name": "Monthly cash deposits/withdrawals > fixed threshold", "name_fr": "Cumul mensuel des dépôts ou retraits d'espèces > seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CM_DR.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "monthly"]}, {"id": "Esp_CM_DR_New", "name": "New customer with high monthly cash", "name_fr": "Nouveau client avec cumul mensuel important d'espèces", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CM_DR_New.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "monthly", "new-customer"]}, {"id": "Esp_CM_DR_agences", "name": "Monthly cash > threshold across multiple branches", "name_fr": "Cumul mensuel d'espèces répartis sur plusieurs agences", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_CM_DR_agences.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["cash", "monthly", "multi-branch", "structuring"]}, {"id": "Esp_U_DR", "name": "Single cash deposit/withdrawal > fixed threshold", "name_fr": "Dépôt ou retrait unitaire en espèces > seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Esp_U_DR.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "TRANSACTION", "tags": ["cash", "single", "unit"]}, {"id": "Int_CM_Fract", "name": "High monthly count of international transfers to/from different counterparties", "name_fr": "Cumul mensuel élevé en nombre des transactions internationales", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Int_CM_Fract.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["international", "monthly", "fractioning"]}, {"id": "Int_U_PaysGAFI", "name": "International transfer to/from FATF high-risk country", "name_fr": "Transfert international vers un pays à haut risque (GAFI)", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Int_U_PaysGAFI.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "TRANSACTION", "tags": ["international", "fatf", "high-risk-country"]}, {"id": "Int_U_PaysRE", "name": "International transfer to/from KYC high-risk country", "name_fr": "Transfert international vers un pays RE (KYC)", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Int_U_PaysRE.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "TRANSACTION", "tags": ["international", "high-risk-country"]}, {"id": "Dorm_U", "name": "Dormant account receiving high-value credit", "name_fr": "Compte sans mouvement depuis N mois avec opération créditrice élevée", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/Dorm_U.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CONTRACT", "tags": ["dormancy", "reactivation"]}, {"id": "MvmtRapidGrd_Depot_C", "name": "Rapid large-amount deposit movement", "name_fr": "Mouvement rapide de grands montants avec dépôt cumulé élevé", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/MvmtRapidGrd_Depot_C.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["rapid-movement", "large-amount"]}, {"id": "SuiviS", "name": "AML surveillance monitoring", "name_fr": "Suivi des clients sous surveillance AML", "file": ".claude/knowledge/tm-reference/scenarios/lot1_cash/SuiviS.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["surveillance", "monitoring"]}], "lot2_transactions": [{"id": "Grd_CH_CD", "name": "Weekly credit/debit operations > fixed threshold", "name_fr": "Cumul hebdomadaire des opérations créditrices/débitrices > seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot2_transactions/Grd_CH_CD.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["transactions", "weekly", "large-amount"]}, {"id": "Grd_CM_C", "name": "Monthly credits > % of usual credit movements", "name_fr": "Cumul mensuel des opérations créditrices > % des mouvements habituels", "file": ".claude/knowledge/tm-reference/scenarios/lot2_transactions/Grd_CM_C.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["transactions", "monthly", "profiling"]}, {"id": "Grd_CM_CD", "name": "Monthly credit/debit operations > fixed threshold", "name_fr": "Cumul mensuel des opérations créditrices/débitrices > seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot2_transactions/Grd_CM_CD.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["transactions", "monthly", "large-amount"]}, {"id": "Grd_U_CD", "name": "Single transaction > fixed threshold", "name_fr": "Opération unitaire supérieure à un seuil fixe", "file": ".claude/knowledge/tm-reference/scenarios/lot2_transactions/Grd_U_CD.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "TRANSACTION", "tags": ["transactions", "single", "large-amount"]}, {"id": "Grd_U_FluxCD", "name": "Single debit > cumulative credits of last N months", "name_fr": "Opération débitrice > cumul des opérations créditrices des N derniers mois", "file": ".claude/knowledge/tm-reference/scenarios/lot2_transactions/Grd_U_FluxCD.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "TRANSACTION", "tags": ["transactions", "single", "flow-analysis"]}, {"id": "Grd_U_NewAccount", "name": "Large transaction on recent account", "name_fr": "Opération supérieure à un seuil sur un compte récent", "file": ".claude/knowledge/tm-reference/scenarios/lot2_transactions/Grd_U_NewAccount.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "TRANSACTION", "tags": ["transactions", "new-account"]}, {"id": "Grd_U_NewCustomer", "name": "Large transaction by recent customer", "name_fr": "Client récent avec opération supérieure à un seuil", "file": ".claude/knowledge/tm-reference/scenarios/lot2_transactions/Grd_U_NewCustomer.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "TRANSACTION", "tags": ["transactions", "new-customer"]}, {"id": "Grd_U_PTH", "name": "Single transaction > % of historical average (PTH)", "name_fr": "Opération unitaire > % de la moyenne habituelle (PTH)", "file": ".claude/knowledge/tm-reference/scenarios/lot2_transactions/Grd_U_PTH.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "TRANSACTION", "tags": ["transactions", "profiling", "pth"]}], "specialized": [{"id": "IB_MURABAHA_CUMUL", "name": "High cumulative Murabaha contracts", "name_fr": "Cumul Murabaha élevé", "file": ".claude/knowledge/tm-reference/scenarios/specialized/investment_banking/IB_MURABAHA_CUMUL.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["investment-banking", "murabaha", "islamic-finance"]}, {"id": "IB_SUKUK_HIGH_VALUE", "name": "High-value Sukuk subscription", "name_fr": "Souscription Sukuk montant élevé", "file": ".claude/knowledge/tm-reference/scenarios/specialized/investment_banking/IB_SUKUK_HIGH_VALUE.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["investment-banking", "sukuk", "islamic-finance"]}, {"id": "IB_INTERNAL_TRANSFER_LAYERING", "name": "Layering via internal transfers", "name_fr": "Layering via transferts internes", "file": ".claude/knowledge/tm-reference/scenarios/specialized/investment_banking/IB_INTERNAL_TRANSFER_LAYERING.yaml", "target": "modules/tm/config/scenarios/", "entity_type": "CUSTOMER", "tags": ["investment-banking", "layering"]}]}, "reports": [{"id": "RP_AML_1", "name": "AML Alerts List", "name_fr": "Liste des alertes AML", "file": ".claude/knowledge/tm-reference/reports/catalogue-fr/RP_AML_1.jrxml", "spec": ".claude/knowledge/tm-reference/reports/specs/RP_AML_1.md", "target": "modules/tm/config/reports/", "category": "operational", "tags": ["operational", "alerts"]}, {"id": "RP_AML_2", "name": "AML Workflows List", "name_fr": "Liste de workflows AML", "file": ".claude/knowledge/tm-reference/reports/catalogue-fr/RP_AML_2.jrxml", "spec": ".claude/knowledge/tm-reference/reports/specs/RP_AML_2.md", "target": "modules/tm/config/reports/", "category": "operational", "tags": ["operational", "workflows"]}, {"id": "RP_AML_4", "name": "STR List (Suspicious Transaction Reports)", "name_fr": "Liste des DOS", "file": ".claude/knowledge/tm-reference/reports/catalogue-fr/RP_AML_4.jrxml", "spec": ".claude/knowledge/tm-reference/reports/specs/RP_AML_4.md", "target": "modules/tm/config/reports/", "category": "regulatory", "tags": ["regulatory", "str", "dos"]}, {"id": "RP_AML_5", "name": "Transactions Exceeding Threshold", "name_fr": "Liste des transactions dépassant un seuil", "file": ".claude/knowledge/tm-reference/reports/catalogue-fr/RP_AML_5.jrxml", "spec": ".claude/knowledge/tm-reference/reports/specs/RP_AML_5.md", "target": "modules/tm/config/reports/", "category": "regulatory", "tags": ["regulatory", "threshold"]}, {"id": "RP_AML_6", "name": "AML Scan Status", "name_fr": "Etat des balayages AML", "file": ".claude/knowledge/tm-reference/reports/catalogue-fr/RP_AML_6.jrxml", "spec": ".claude/knowledge/tm-reference/reports/specs/RP_AML_6.md", "target": "modules/tm/config/reports/", "category": "operational", "tags": ["operational", "scans"]}, {"id": "RP_AML_7", "name": "AML Data Feed Status", "name_fr": "Etat de l'alimentation des données AML", "file": ".claude/knowledge/tm-reference/reports/catalogue-fr/RP_AML_7.jrxml", "spec": ".claude/knowledge/tm-reference/reports/specs/RP_AML_7.md", "target": "modules/tm/config/reports/", "category": "operational", "tags": ["operational", "data-feed"]}, {"id": "RP_AML_8", "name": "Performance Statistics", "name_fr": "Statistiques des performances", "file": ".claude/knowledge/tm-reference/reports/catalogue-fr/RP_AML_8.jrxml", "spec": ".claude/knowledge/tm-reference/reports/specs/RP_AML_8.md", "target": "modules/tm/config/reports/", "category": "operational", "tags": ["operational", "statistics", "performance"]}, {"id": "RP_AML_9", "name": "Indicator Statistics", "name_fr": "Statistiques des indicateurs", "file": ".claude/knowledge/tm-reference/reports/catalogue-fr/RP_AML_9.jrxml", "spec": ".claude/knowledge/tm-reference/reports/specs/RP_AML_9.md", "target": "modules/tm/config/reports/", "category": "operational", "tags": ["operational", "statistics", "indicators"]}, {"id": "RP_AML_11", "name": "Good Guys Client List", "name_fr": "Liste des clients good guys", "file": ".claude/knowledge/tm-reference/reports/catalogue-fr/RP_AML_11.jrxml", "spec": ".claude/knowledge/tm-reference/reports/specs/RP_AML_11.md", "target": "modules/tm/config/reports/", "category": "operational", "tags": ["operational", "whitelist"]}, {"id": "RP_AML_TFS_combined", "name": "AML/TFS Combined Report", "name_fr": "Rapport combiné AML/TFS", "file": ".claude/knowledge/tm-reference/reports/catalogue-fr/RP_AML_TFS_combined.jrxml", "target": "modules/tm/config/reports/", "category": "regulatory", "tags": ["regulatory", "combined", "tfs"]}, {"id": "AML_POST_GOLIVE_FR", "name": "AML Post Go-Live Monitoring (FR)", "name_fr": "Monitoring Post Go-Live AML", "description": "4 JRXML templates: daily/period x public/tenant (French)", "files": [".claude/knowledge/tm-reference/reports/post-golive-fr/public_daily.jrxml", ".claude/knowledge/tm-reference/reports/post-golive-fr/public_period.jrxml", ".claude/knowledge/tm-reference/reports/post-golive-fr/tenant_daily.jrxml", ".claude/knowledge/tm-reference/reports/post-golive-fr/tenant_period.jrxml"], "target": "modules/tm/config/reports/", "category": "post-golive", "tags": ["post-golive", "monitoring", "french"]}, {"id": "AML_POST_GOLIVE_EN", "name": "AML Post Go-Live Monitoring (EN)", "description": "4 JRXML templates: daily/period x public/tenant (English)", "files": [".claude/knowledge/tm-reference/reports/post-golive-en/public_daily.jrxml", ".claude/knowledge/tm-reference/reports/post-golive-en/public_period.jrxml", ".claude/knowledge/tm-reference/reports/post-golive-en/tenant_daily.jrxml", ".claude/knowledge/tm-reference/reports/post-golive-en/tenant_period.jrxml"], "target": "modules/tm/config/reports/", "category": "post-golive", "tags": ["post-golive", "monitoring", "english"]}], "workflows": [{"id": "WF_AML_1", "name": "AML Alert Investigation (Simple)", "name_fr": "Traitement des alertes AML (Simple)", "file": ".claude/knowledge/tm-reference/workflows/WF_AML_1.docx", "target": "modules/tm/specs/", "category": "alert-investigation", "tags": ["alert", "simple"]}, {"id": "WF_AML_ADS_1", "name": "AML Alert - Advanced Simple 1", "file": ".claude/knowledge/tm-reference/workflows/WF_AML_ADS_1.docx", "target": "modules/tm/specs/", "category": "alert-investigation", "tags": ["alert", "advanced"]}, {"id": "WF_AML_ADS_2R", "name": "AML Alert - Advanced 2R (Reject)", "file": ".claude/knowledge/tm-reference/workflows/WF_AML_ADS_2R.docx", "target": "modules/tm/specs/", "category": "alert-investigation", "tags": ["alert", "advanced", "reject"]}, {"id": "WF_AML_ADS_2S", "name": "AML Alert - Advanced 2S (Suspicious)", "file": ".claude/knowledge/tm-reference/workflows/WF_AML_ADS_2S.docx", "target": "modules/tm/specs/", "category": "alert-investigation", "tags": ["alert", "advanced", "suspicious"]}, {"id": "WF_AML_ADS_3S", "name": "AML Alert - Advanced 3S (Suspicious Escalation)", "file": ".claude/knowledge/tm-reference/workflows/WF_AML_ADS_3S.docx", "target": "modules/tm/specs/", "category": "alert-investigation", "tags": ["alert", "advanced", "escalation"]}, {"id": "WF_AML_SDS_1", "name": "AML STR - Simple 1", "file": ".claude/knowledge/tm-reference/workflows/WF_AML_SDS_1.docx", "target": "modules/tm/specs/", "category": "str-workflow", "tags": ["str", "simple"]}, {"id": "WF_AML_SDS_2R", "name": "AML STR - 2R (Reject)", "file": ".claude/knowledge/tm-reference/workflows/WF_AML_SDS_2R.docx", "target": "modules/tm/specs/", "category": "str-workflow", "tags": ["str", "reject"]}, {"id": "WF_AML_SDS_2S", "name": "AML STR - 2S (Suspicious)", "file": ".claude/knowledge/tm-reference/workflows/WF_AML_SDS_2S.docx", "target": "modules/tm/specs/", "category": "str-workflow", "tags": ["str", "suspicious"]}, {"id": "WF_AML_SDS_3R", "name": "AML STR - 3R (Reject Escalation)", "file": ".claude/knowledge/tm-reference/workflows/WF_AML_SDS_3R.docx", "target": "modules/tm/specs/", "category": "str-workflow", "tags": ["str", "escalation"]}, {"id": "WF_AML_SDS_3S", "name": "AML STR - 3S (Suspicious Escalation)", "file": ".claude/knowledge/tm-reference/workflows/WF_AML_SDS_3S.docx", "target": "modules/tm/specs/", "category": "str-workflow", "tags": ["str", "escalation"]}], "schemas": [{"id": "SCHEMA_TRANSACTION", "name": "Transaction Data Schema", "description": "YAML schema definition for AML transaction data", "file": ".claude/knowledge/tm-reference/schemas/SCHEMA_TRANSACTION.yaml", "target": "modules/tm/config/data-integration/schemas/", "tags": ["schema", "transaction"]}, {"id": "SCHEMA_CONTRACT", "name": "Contract Data Schema", "description": "YAML schema definition for AML contract data", "file": ".claude/knowledge/tm-reference/schemas/SCHEMA_CONTRACT.yaml", "target": "modules/tm/config/data-integration/schemas/", "tags": ["schema", "contract"]}], "thresholds": [{"id": "THRESHOLDS_DEFAULT", "name": "Default Scenario Thresholds", "description": "Default threshold values for all AML scenarios", "file": ".claude/knowledge/tm-reference/thresholds/THRESHOLDS_DEFAULT.yaml", "target": "modules/tm/config/scenarios/", "tags": ["thresholds", "default"]}], "integration": [{"id": "AML_INTEGRATION_GUIDE", "name": "AML Integration Guide", "description": "Technical integration guide for REIS AML", "file": ".claude/knowledge/tm-reference/integration/reis-aml-integration-guide.md", "target": "modules/tm/specs/", "tags": ["integration", "guide"]}]}, "TFS": {"indicators": [{"id": "IND_TFS_1", "name": "TFS Indicator 1", "file": ".claude/knowledge/ts-reference/indicators/IND_TFS_1.docx", "target": "modules/ts/specs/", "tags": ["indicator"]}, {"id": "IND_TFS_2", "name": "TFS Indicator 2", "file": ".claude/knowledge/ts-reference/indicators/IND_TFS_2.docx", "target": "modules/ts/specs/", "tags": ["indicator"]}, {"id": "IND_TFS_3", "name": "TFS Indicator 3", "file": ".claude/knowledge/ts-reference/indicators/IND_TFS_3.docx", "target": "modules/ts/specs/", "tags": ["indicator"]}, {"id": "IND_TFS_4", "name": "TFS Indicator 4", "file": ".claude/knowledge/ts-reference/indicators/IND_TFS_4.docx", "target": "modules/ts/specs/", "tags": ["indicator"]}, {"id": "IND_TFS_5", "name": "TFS Indicator 5", "file": ".claude/knowledge/ts-reference/indicators/IND_TFS_5.docx", "target": "modules/ts/specs/", "tags": ["indicator"]}, {"id": "IND_TFS_6", "name": "TFS Indicator 6", "file": ".claude/knowledge/ts-reference/indicators/IND_TFS_6.docx", "target": "modules/ts/specs/", "tags": ["indicator"]}, {"id": "IND_TFS_7", "name": "TFS Indicator 7", "file": ".claude/knowledge/ts-reference/indicators/IND_TFS_7.docx", "target": "modules/ts/specs/", "tags": ["indicator"]}], "workflows": [{"id": "WF_TFS_1", "name": "TFS Alert Investigation (Simple)", "file": ".claude/knowledge/ts-reference/workflows/WF_TFS_1.docx", "target": "modules/ts/specs/", "category": "alert-investigation", "tags": ["alert", "simple"]}, {"id": "WF_TFS_2R", "name": "TFS Alert - 2R (Reject)", "file": ".claude/knowledge/ts-reference/workflows/WF_TFS_2R.docx", "target": "modules/ts/specs/", "category": "alert-investigation", "tags": ["alert", "reject"]}, {"id": "WF_TFS_2S", "name": "TFS Alert - 2S (Suspicious)", "file": ".claude/knowledge/ts-reference/workflows/WF_TFS_2S.docx", "target": "modules/ts/specs/", "category": "alert-investigation", "tags": ["alert", "suspicious"]}, {"id": "WF_TFS_3R", "name": "TFS Alert - 3R (Reject Escalation)", "file": ".claude/knowledge/ts-reference/workflows/WF_TFS_3R.docx", "target": "modules/ts/specs/", "category": "alert-investigation", "tags": ["alert", "escalation"]}, {"id": "WF_TFS_3S", "name": "TFS Alert - 3S (Suspicious Escalation)", "file": ".claude/knowledge/ts-reference/workflows/WF_TFS_3S.docx", "target": "modules/ts/specs/", "category": "alert-investigation", "tags": ["alert", "escalation"]}], "reports": [{"id": "RP_TFS_1", "name": "TFS Report 1", "file": ".claude/knowledge/ts-reference/reports/RP_TFS_1.docx", "target": "modules/ts/config/reports/", "category": "operational", "tags": ["operational"]}, {"id": "RP_TFS_2", "name": "TFS Report 2", "file": ".claude/knowledge/ts-reference/reports/RP_TFS_2.docx", "target": "modules/ts/config/reports/", "category": "operational", "tags": ["operational"]}, {"id": "RP_TFS_3", "name": "TFS Report 3", "file": ".claude/knowledge/ts-reference/reports/RP_TFS_3.docx", "target": "modules/ts/config/reports/", "category": "operational", "tags": ["operational"]}, {"id": "TFS_POST_GOLIVE_FR", "name": "TFS Post Go-Live Monitoring (FR)", "description": "4 JRXML templates: daily/period x public/tenant (French)", "files": [".claude/knowledge/ts-reference/reports/post-golive-fr/public_daily.jrxml", ".claude/knowledge/ts-reference/reports/post-golive-fr/public_period.jrxml", ".claude/knowledge/ts-reference/reports/post-golive-fr/tenant_daily.jrxml", ".claude/knowledge/ts-reference/reports/post-golive-fr/tenant_period.jrxml"], "target": "modules/ts/config/reports/", "category": "post-golive", "tags": ["post-golive", "monitoring", "french"]}, {"id": "TFS_POST_GOLIVE_EN", "name": "TFS Post Go-Live Monitoring (EN)", "description": "4 JRXML templates: daily/period x public/tenant (English)", "files": [".claude/knowledge/ts-reference/reports/post-golive-en/public_daily.jrxml", ".claude/knowledge/ts-reference/reports/post-golive-en/public_period.jrxml", ".claude/knowledge/ts-reference/reports/post-golive-en/tenant_daily.jrxml", ".claude/knowledge/ts-reference/reports/post-golive-en/tenant_period.jrxml"], "target": "modules/ts/config/reports/", "category": "post-golive", "tags": ["post-golive", "monitoring", "english"]}], "integration": [{"id": "TFS_INTEGRATION_GUIDE", "name": "TFS Integration Guide", "description": "Technical integration guide for REIS TFS", "file": ".claude/knowledge/ts-reference/integration/reis-tfs-integration-guide.md", "target": "modules/ts/specs/", "tags": ["integration", "guide"]}]}}, "templates": {"formio": [{"id": "tpl-individual-onboarding", "name": "Individual Onboarding Form Template", "file": ".claude/templates/formio/individual-onboarding.formio.json", "target": "modules/kyc/config/forms/", "module": "KYC"}, {"id": "tpl-corporate-onboarding", "name": "Corporate Onboarding Form Template", "file": ".claude/templates/formio/corporate-onboarding.formio.json", "target": "modules/kyc/config/forms/", "module": "KYC"}, {"id": "tpl-alert-investigation-form", "name": "Alert Investigation Form Template", "file": ".claude/templates/formio/alert-investigation.formio.json", "target": "modules/tm/config/forms/", "module": "AML"}], "bpmn": [{"id": "tpl-kyc-onboarding-workflow", "name": "KYC Onboarding Workflow Template", "file": ".claude/templates/bpmn/kyc-onboarding.bpmn20.xml", "target": "modules/kyc/config/workflows/", "module": "KYC"}, {"id": "tpl-alert-investigation-workflow", "name": "Alert Investigation Workflow Template", "file": ".claude/templates/bpmn/alert-investigation.bpmn20.xml", "target": "modules/tm/config/workflows/", "module": "AML"}], "dsl": [{"id": "tpl-kyc-risk-scoring", "name": "KYC Risk Scoring Rules Template", "file": ".claude/templates/dsl/kyc-risk-scoring.rule.dsl", "target": "modules/kyc/config/rules/", "module": "KYC"}, {"id": "tpl-base-scenarios", "name": "Base AML Scenarios Template", "file": ".claude/templates/dsl/base-scenarios.scenario.dsl", "target": "modules/tm/config/scenarios/", "module": "AML"}], "jasper": [{"id": "tpl-str-sar", "name": "STR/SAR Report Template", "file": ".claude/templates/jasper/str-sar-template.jrxml", "target": "modules/kyc/config/reports/", "module": "KYC"}], "mappings": [{"id": "tpl-customer-mapping", "name": "Customer Data Mapping Template", "file": ".claude/templates/mappings/customer.mapping.yaml", "target": "modules/kyc/config/data-integration/mappings/", "module": "KYC"}, {"id": "tpl-account-mapping", "name": "Account Data Mapping Template", "file": ".claude/templates/mappings/account.mapping.yaml", "target": "modules/kyc/config/data-integration/mappings/", "module": "KYC"}, {"id": "tpl-transaction-mapping", "name": "Transaction Data Mapping Template", "file": ".claude/templates/mappings/transaction.mapping.yaml", "target": "modules/tm/config/data-integration/mappings/", "module": "AML"}], "uat": [{"id": "tpl-kyc-uat-plan", "name": "KYC UAT Test Plan Template", "file": ".claude/templates/uat/kyc-uat-plan.md", "target": "modules/kyc/uat/test-plans/", "module": "KYC"}, {"id": "tpl-tm-uat-plan", "name": "TM UAT Test Plan Template", "file": ".claude/templates/uat/tm-uat-plan.md", "target": "modules/tm/uat/test-plans/", "module": "AML"}, {"id": "tpl-ts-uat-plan", "name": "TS UAT Test Plan Template", "file": ".claude/templates/uat/ts-uat-plan.md", "target": "modules/ts/uat/test-plans/", "module": "TFS"}, {"id": "tpl-smoke-test-plan", "name": "Smoke Test Plan Template", "file": ".claude/templates/uat/smoke-test-plan.md", "target": "modules/kyc/uat/test-plans/", "module": "all"}]}, "seed_data": {"tier1": {"description": "Reference configuration (always loaded for any project)", "files": [{"id": "seed-org-structure", "name": "Organization Structure", "file": "scripts/internal/seed-data/data/tier1/org-structure.csv", "type": "org-structure"}, {"id": "seed-risk-levels", "name": "Risk Levels (Low/Medium/High)", "file": "scripts/internal/seed-data/data/tier1/risk-levels.csv", "type": "risk-levels"}, {"id": "seed-risk-entities", "name": "Risk Entity Types", "file": "scripts/internal/seed-data/data/tier1/risk-entities.csv", "type": "risk-entities"}, {"id": "seed-risk-values", "name": "Risk Values (country/profession/sector scores)", "file": "scripts/internal/seed-data/data/tier1/risk-values.csv", "type": "risk-values"}, {"id": "seed-lov", "name": "Lists of Values (countries, titles, professions, etc.)", "file": "scripts/internal/seed-data/data/tier1/lov.csv", "type": "lov"}, {"id": "seed-high-risk-countries", "name": "FATF High-Risk Countries", "file": "scripts/internal/seed-data/data/tier1/high-risk-countries.csv", "type": "high-risk-countries"}, {"id": "seed-criticality-levels", "name": "Alert Criticality Levels", "file": "scripts/internal/seed-data/data/tier1/criticality-levels.csv", "type": "criticality-levels"}, {"id": "seed-recertification", "name": "Recertification Schedules", "file": "scripts/internal/seed-data/data/tier1/recertification.csv", "type": "recertification"}, {"id": "seed-reports", "name": "Standard Report Definitions", "file": "scripts/internal/seed-data/data/tier1/reports.csv", "type": "reports"}, {"id": "seed-roles", "name": "Delivery Roles", "file": "scripts/internal/seed-data/data/tier1/roles.csv", "type": "roles"}, {"id": "seed-workflow-config", "name": "Workflow Configuration", "file": "scripts/internal/seed-data/data/tier1/workflow-config.csv", "type": "workflow-config"}]}, "tier2": {"description": "Test data (optional, for staging environment)", "files": [{"id": "seed-test-users", "name": "Test User Accounts (4 users)", "file": "scripts/internal/seed-data/data/tier2/test-users.csv", "type": "users"}, {"id": "seed-test-customers", "name": "Test Customers (20 individuals + corporates)", "file": "scripts/internal/seed-data/data/tier2/test-customers.csv", "type": "customers"}, {"id": "seed-test-contracts", "name": "Test Contracts (15 accounts)", "file": "scripts/internal/seed-data/data/tier2/test-contracts.csv", "type": "contracts"}, {"id": "seed-aml-rules", "name": "AML Rules (10 rules)", "file": "scripts/internal/seed-data/data/tier2/aml-rules.tsv", "type": "rules"}, {"id": "seed-thresholds", "name": "Detection Thresholds (13 per segment)", "file": "scripts/internal/seed-data/data/tier2/thresholds.csv", "type": "thresholds"}, {"id": "seed-transactions", "name": "Test Transactions (22 scenario-triggering)", "file": "scripts/internal/seed-data/data/tier2/transactions.csv", "type": "transactions"}, {"id": "seed-sanctions", "name": "Synthetic Sanctions/PEP Entries (10)", "file": "scripts/internal/seed-data/data/tier2/sanctions.csv", "type": "sanctions"}]}}}
+;
+
+// ============================================================
+// STATE
+// ============================================================
+let currentStep = 0;
+const totalSteps = 6;
+
+const state = {
+  modules: {
+    KYC: { enabled: false, components: {} },
+    AML: { enabled: false, components: {} },
+    TFS: { enabled: false, components: {} },
+  },
+  selections: {},       // { itemId: true }
+  team: [],
+  activeTab: null,
+};
+
+const MODULE_META = {
+  KYC: {
+    label: 'KYC',
+    desc: 'KYC forms, onboarding workflows, risk scoring, case management',
+    components: ['individual_onboarding', 'corporate_onboarding', 'risk_scoring', 'case_management', 'document_management'],
+  },
+  AML: {
+    label: 'AML (Transaction Monitoring)',
+    desc: 'AML scenario monitoring, alert workflows, case management',
+    components: ['scenarios', 'alert_workflows', 'alert_forms', 'case_management'],
+  },
+  TFS: {
+    label: 'TFS (Transaction Screening)',
+    desc: 'Sanctions & PEP screening, list management, alert workflows',
+    components: ['real_time_screening', 'batch_screening', 'list_management', 'alert_workflows'],
+  },
+};
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function goStep(n) {
+  document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i === n));
+  document.querySelectorAll('.steps-nav button').forEach((b, i) => {
+    b.classList.toggle('active', i === n);
+    if (i < n) b.classList.add('done'); else b.classList.remove('done');
+  });
+  currentStep = n;
+  document.getElementById('btn-prev').style.visibility = n === 0 ? 'hidden' : 'visible';
+  document.getElementById('btn-next').style.display = n === totalSteps - 1 ? 'none' : '';
+
+  if (n === 2) renderCatalogue();
+  if (n === 5) renderReview();
+}
+function nextStep() { if (currentStep < totalSteps - 1) goStep(currentStep + 1); }
+function prevStep() { if (currentStep > 0) goStep(currentStep - 1); }
+
+// ============================================================
+// STEP 2: MODULE TOGGLES
+// ============================================================
+function renderModules() {
+  const container = document.getElementById('module-toggles');
+  container.innerHTML = '';
+  for (const [key, meta] of Object.entries(MODULE_META)) {
+    const enabled = state.modules[key].enabled;
+    const div = document.createElement('div');
+    div.innerHTML = `
+      <div class="module-toggle ${enabled ? 'enabled' : ''}" onclick="toggleModule('${key}')">
+        <div class="info"><h3>${meta.label}</h3><p>${meta.desc}</p></div>
+        <div class="toggle-switch ${enabled ? 'on' : ''}"></div>
+      </div>
+      <div class="components ${enabled ? 'show' : ''}" id="comp-${key}">
+        ${meta.components.map(c => `
+          <label><input type="checkbox" ${state.modules[key].components[c] ? 'checked' : ''}
+            onchange="toggleComponent('${key}','${c}',this.checked)"> ${c.replace(/_/g, ' ')}</label>
+        `).join('')}
+      </div>
+    `;
+    container.appendChild(div);
+  }
+}
+
+function toggleModule(key) {
+  state.modules[key].enabled = !state.modules[key].enabled;
+  if (!state.modules[key].enabled) {
+    // Clear selections for this module
+    for (const id of Object.keys(state.selections)) {
+      const item = findCatalogueItem(id);
+      if (item && item._module === key) delete state.selections[id];
+    }
+  }
+  renderModules();
+}
+
+function toggleComponent(mod, comp, val) {
+  state.modules[mod].components[comp] = val;
+}
+
+// ============================================================
+// STEP 3: CATALOGUE PICKER
+// ============================================================
+function flattenCatalogueItems(modKey) {
+  const modData = CATALOGUE.modules[modKey];
+  if (!modData) return [];
+  const items = [];
+  function walk(obj, category) {
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        if (item.id) items.push(Object.assign({}, item, { _module: modKey, _category: category }));
+      }
+    } else if (typeof obj === 'object') {
+      for (const [k, v] of Object.entries(obj)) walk(v, k);
+    }
+  }
+  walk(modData, '');
+  return items;
+}
+
+let allCatalogueItems = [];
+
+function findCatalogueItem(id) {
+  return allCatalogueItems.find(i => i.id === id);
+}
+
+function renderCatalogue() {
+  // Rebuild flat list
+  allCatalogueItems = [];
+  const enabledMods = Object.keys(state.modules).filter(k => state.modules[k].enabled);
+  for (const mod of enabledMods) {
+    allCatalogueItems.push(...flattenCatalogueItems(mod));
+  }
+
+  // Tabs
+  const tabsEl = document.getElementById('catalogue-tabs');
+  tabsEl.innerHTML = '';
+  const allMods = ['KYC', 'AML', 'TFS'];
+  for (const mod of allMods) {
+    const btn = document.createElement('button');
+    btn.textContent = mod;
+    btn.disabled = !state.modules[mod].enabled;
+    btn.className = (state.activeTab === mod && state.modules[mod].enabled) ? 'active' : '';
+    btn.onclick = () => { state.activeTab = mod; renderCatalogueContent(); };
+    tabsEl.appendChild(btn);
+  }
+
+  if (!state.activeTab || !state.modules[state.activeTab]?.enabled) {
+    state.activeTab = enabledMods[0] || null;
+    tabsEl.querySelectorAll('button').forEach(b => {
+      if (b.textContent === state.activeTab) b.className = 'active';
+    });
+  }
+
+  renderCatalogueContent();
+}
+
+function renderCatalogueContent() {
+  const container = document.getElementById('catalogue-content');
+  if (!state.activeTab) { container.innerHTML = '<p style="color:var(--gray-500)">Enable at least one module to see catalogue items.</p>'; return; }
+
+  // Update tab active state
+  document.querySelectorAll('.catalogue-tabs button').forEach(b => b.classList.toggle('active', b.textContent === state.activeTab));
+
+  const searchTerm = (document.getElementById('catalogue-search').value || '').toLowerCase();
+  const modData = CATALOGUE.modules[state.activeTab];
+  if (!modData) { container.innerHTML = ''; return; }
+
+  container.innerHTML = '';
+  const categories = Object.keys(modData);
+  for (const cat of categories) {
+    const items = flattenCategory(modData[cat], state.activeTab, cat);
+    const filtered = items.filter(item => matchesSearch(item, searchTerm));
+    if (filtered.length === 0) continue;
+
+    const section = document.createElement('div');
+    section.className = 'catalogue-section';
+    const allSelected = filtered.every(i => state.selections[i.id]);
+    section.innerHTML = `<h3>${formatCategory(cat)} (${filtered.length}) <button onclick="bulkSelect('${state.activeTab}','${cat}',${!allSelected})">${allSelected ? 'Deselect all' : 'Select all'}</button></h3>`;
+    for (const item of filtered) {
+      section.appendChild(renderCatalogueItem(item));
+    }
+    container.appendChild(section);
+  }
+  updateSelectionCount();
+}
+
+function flattenCategory(obj, mod, cat) {
+  const items = [];
+  if (Array.isArray(obj)) {
+    for (const item of obj) {
+      if (item.id) items.push(Object.assign({}, item, { _module: mod, _category: cat }));
+    }
+  } else if (typeof obj === 'object') {
+    for (const [k, v] of Object.entries(obj)) items.push(...flattenCategory(v, mod, cat + '/' + k));
+  }
+  return items;
+}
+
+function matchesSearch(item, term) {
+  if (!term) return true;
+  const hay = [item.name || '', item.name_fr || '', item.description || '', item.id, ...(item.tags || [])].join(' ').toLowerCase();
+  return hay.includes(term);
+}
+
+function renderCatalogueItem(item) {
+  const div = document.createElement('div');
+  div.className = 'catalogue-item';
+  const checked = state.selections[item.id] ? 'checked' : '';
+  const desc = item.description || item.name_fr || '';
+  const tags = (item.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+  div.innerHTML = `
+    <input type="checkbox" ${checked} onchange="toggleSelection('${item.id}',this.checked)">
+    <div class="item-info">
+      <div class="item-name">${item.name || item.id}</div>
+      ${desc ? `<div class="item-desc">${desc}</div>` : ''}
+      ${tags ? `<div class="item-tags">${tags}</div>` : ''}
+    </div>
+  `;
+  return div;
+}
+
+function toggleSelection(id, checked) {
+  if (checked) state.selections[id] = true; else delete state.selections[id];
+  updateSelectionCount();
+}
+
+function bulkSelect(mod, cat, selectAll) {
+  const modData = CATALOGUE.modules[mod];
+  const items = flattenCategory(modData[cat], mod, cat);
+  const searchTerm = (document.getElementById('catalogue-search').value || '').toLowerCase();
+  for (const item of items) {
+    if (matchesSearch(item, searchTerm)) {
+      if (selectAll) state.selections[item.id] = true; else delete state.selections[item.id];
+    }
+  }
+  renderCatalogueContent();
+}
+
+function updateSelectionCount() {
+  const count = Object.keys(state.selections).length;
+  document.getElementById('selection-count').textContent = `${count} item${count !== 1 ? 's' : ''} selected`;
+}
+
+function filterCatalogue() { renderCatalogueContent(); }
+
+function formatCategory(cat) {
+  return cat.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+// ============================================================
+// STEP 4: TEAM
+// ============================================================
+const defaultTeam = [
+  { name: '', role: 'PM', modules: ['all'] },
+  { name: '', role: 'SA', modules: [] },
+  { name: '', role: 'FC', modules: [] },
+  { name: '', role: 'IE', modules: [] },
+];
+
+function renderTeam() {
+  if (state.team.length === 0) state.team = JSON.parse(JSON.stringify(defaultTeam));
+  const tbody = document.getElementById('team-body');
+  tbody.innerHTML = '';
+  const enabledMods = Object.keys(state.modules).filter(k => state.modules[k].enabled);
+  state.team.forEach((member, i) => {
+    const tr = document.createElement('tr');
+    const modOptions = ['all', ...enabledMods].map(m =>
+      `<option value="${m}" ${member.modules.includes(m) ? 'selected' : ''}>${m}</option>`
+    ).join('');
+    tr.innerHTML = `
+      <td><input type="text" value="${member.name}" onchange="state.team[${i}].name=this.value" placeholder="Full name"></td>
+      <td><select onchange="state.team[${i}].role=this.value">
+        ${['PM','SA','FC','IE','QA'].map(r => `<option value="${r}" ${member.role===r?'selected':''}>${r}</option>`).join('')}
+      </select></td>
+      <td><select multiple onchange="state.team[${i}].modules=Array.from(this.selectedOptions).map(o=>o.value)" style="min-height:60px">
+        ${modOptions}
+      </select></td>
+      <td><button class="remove-btn" onclick="removeTeamRow(${i})" title="Remove">&times;</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function addTeamRow() {
+  state.team.push({ name: '', role: 'FC', modules: [] });
+  renderTeam();
+}
+
+function removeTeamRow(i) {
+  if (state.team.length <= 1) return;
+  state.team.splice(i, 1);
+  renderTeam();
+}
+
+// ============================================================
+// STEP 6: REVIEW & EXPORT
+// ============================================================
+function renderReview() {
+  const el = document.getElementById('review-content');
+  const name = document.getElementById('proj-name').value || '(not set)';
+  const code = document.getElementById('proj-code').value || '(not set)';
+  const enabledMods = Object.keys(state.modules).filter(k => state.modules[k].enabled);
+  const selCount = Object.keys(state.selections).length;
+  const teamFilled = state.team.filter(m => m.name.trim()).length;
+
+  // Group selections by module
+  const selByMod = {};
+  for (const id of Object.keys(state.selections)) {
+    const item = findCatalogueItem(id);
+    const mod = item ? item._module : '?';
+    if (!selByMod[mod]) selByMod[mod] = [];
+    selByMod[mod].push(item ? (item.name || id) : id);
+  }
+
+  let html = `
+    <div class="summary-section">
+      <h3>Project</h3>
+      <div class="kv"><span class="k">Name</span><span>${name}</span></div>
+      <div class="kv"><span class="k">Code</span><span>${code}</span></div>
+      <div class="kv"><span class="k">Industry</span><span>${document.getElementById('proj-industry').value}</span></div>
+      <div class="kv"><span class="k">Go-Live</span><span>${document.getElementById('proj-golive').value || '(not set)'}</span></div>
+    </div>
+    <div class="summary-section">
+      <h3>Modules</h3>
+      <div class="kv"><span class="k">Enabled</span><span>${enabledMods.length > 0 ? enabledMods.join(', ') : 'None'}</span></div>
+      ${enabledMods.map(m => {
+        const comps = Object.entries(state.modules[m].components).filter(([,v])=>v).map(([k])=>k.replace(/_/g,' '));
+        return comps.length ? `<div class="kv"><span class="k">${m} components</span><span>${comps.join(', ')}</span></div>` : '';
+      }).join('')}
+    </div>
+    <div class="summary-section">
+      <h3>Catalogue Selections (${selCount})</h3>
+      ${Object.entries(selByMod).map(([mod, items]) => `
+        <div style="margin-bottom:8px"><strong>${mod}</strong> (${items.length})</div>
+        <ul class="summary-list">${items.map(n => `<li>${n}</li>`).join('')}</ul>
+      `).join('') || '<p style="color:var(--gray-500)">No items selected</p>'}
+    </div>
+    <div class="summary-section">
+      <h3>Team (${teamFilled} members)</h3>
+      ${state.team.filter(m=>m.name.trim()).map(m => `
+        <div class="kv"><span class="k">${m.role}</span><span>${m.name} (${m.modules.join(', ')})</span></div>
+      `).join('') || '<p style="color:var(--gray-500)">No team members configured</p>'}
+    </div>
+  `;
+  el.innerHTML = html;
+}
+
+function buildManifest() {
+  const enabledMods = Object.keys(state.modules).filter(k => state.modules[k].enabled);
+
+  // Group selections by module
+  const selByMod = {};
+  for (const id of Object.keys(state.selections)) {
+    const item = findCatalogueItem(id);
+    const mod = item ? item._module : null;
+    if (mod) {
+      if (!selByMod[mod]) selByMod[mod] = [];
+      selByMod[mod].push(id);
+    }
+  }
+
+  const modules = {};
+  for (const mod of ['KYC', 'AML', 'TFS']) {
+    modules[mod] = {
+      enabled: state.modules[mod].enabled,
+      components: Object.assign({}, state.modules[mod].components),
+      catalogue_selections: selByMod[mod] || [],
+    };
+  }
+
+  return {
+    manifest_version: '1.0.0',
+    generated_at: new Date().toISOString(),
+    project: {
+      name: document.getElementById('proj-name').value,
+      code: document.getElementById('proj-code').value,
+      client: {
+        name: document.getElementById('proj-name').value,
+        country: document.getElementById('proj-country').value,
+        industry: document.getElementById('proj-industry').value,
+        jurisdiction: document.getElementById('proj-jurisdiction').value,
+      },
+      start_date: new Date().toISOString().split('T')[0],
+      target_go_live: document.getElementById('proj-golive').value,
+    },
+    modules: modules,
+    team: state.team.filter(m => m.name.trim()).map(m => ({
+      name: m.name.trim(),
+      role: m.role,
+      modules: m.modules,
+    })),
+    environment: {
+      platform_version: document.getElementById('env-version').value,
+      kyc_app_url: document.getElementById('env-kyc').value,
+      aml_app_url: document.getElementById('env-aml').value,
+      backend_url: document.getElementById('env-backend').value,
+    },
+    seed_data: {
+      load_tier1: true,
+      load_tier2: true,
+    },
+  };
+}
+
+function downloadManifest() {
+  const manifest = buildManifest();
+  const json = JSON.stringify(manifest, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'project-manifest.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  // Init component state
+  for (const [mod, meta] of Object.entries(MODULE_META)) {
+    for (const c of meta.components) state.modules[mod].components[c] = false;
+  }
+  renderModules();
+  renderTeam();
+}
+
+init();
+</script>
+</body>
+</html>

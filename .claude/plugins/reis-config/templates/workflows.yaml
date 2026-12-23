@@ -1,0 +1,67 @@
+# Workflows — Structure Template (CLIENT-AGNOSTIC)
+# Source: Olfa SFD sheets "5.1 WF_EER", "6.2 WF_Scan", "7.3 WF_Recertification",
+#         "5.3 Mail_Templates", "7.1 Recertification".
+#         See _index.yaml -> parts[workflows].sfd_sheets, which is the authority.
+# Targets: workflows_def (BPMN, deployed via REIS engine) + recertification_frequency.
+#
+# This file describes the SHAPE only. It is NOT client data — read states, roles,
+# transitions and cadence from the SFD.
+#
+# TWO DEPLOYMENT TRACKS
+#   1. Decision (EER) workflow = Activiti BPMN 2.0. The artifact is a .bpmn20.xml
+#      file. inject-workflows.py APPENDS it to workflows_def as a new version, then
+#      the consultant DEPLOYS it in the REIS editor — injecting alone does not put
+#      it into service. tenancy_id = the MODULE being configured ('kyc' for KYC,
+#      NOT 'public'). Every save is a new row and the LATEST row is the working
+#      definition; older rows are history.
+#   2. Recertification frequencies = plain DB config, injected via
+#      .claude/plugins/reis-config/scripts/inject-recertification.py.
+#
+# recertification_frequency columns (verified): name, description,
+#   first_recertification (+ _unit), periodic_recertification (+ _unit),
+#   reconciliation_time (+ _unit), client_type, is_constant, is_enabled.
+#   time-unit enum: 3 = months (1=days, 2=weeks, 4=years).
+
+project: "{{PROJECT_NAME}}"
+version: "{{SFD_VERSION}}"
+
+# --- Decision (EER) workflow: describe the BPMN to author (deploy via REIS engine) ---
+decision_workflow:
+  name: "{{workflow_name}}"       # injected under tenant '{{module}}', then deployed
+  bpmn_file: "modules/{{module}}/generated/{{CLIENT}}/workflows/{{workflow_name}}.bpmn20.xml"
+  # user tasks bind to a task form (forms.type=1) + an acting role:
+  user_tasks:
+    - { task: "{{task_id}}", form_code: "{{task_form_code}}", role: "{{business_role}}" }
+  # gateways branch on risk level and match/decision outcome (from the SFD):
+  gateways:
+    - { at: "{{gateway_id}}", branch_on: "{{risk_level|match|decision}}" }
+
+# --- Recertification: one entry per risk band (tied to risk levels) ---
+recertification:
+  - name: "{{code}}"
+    description: "{{desc}}"
+    first_recertification: "{{n}}"
+    first_recertification_unit: 3       # months
+    periodic_recertification: "{{n}}"
+    periodic_recertification_unit: 3
+    reconciliation_time: 1
+    reconciliation_time_unit: 3
+
+# -----------------------------------------------------------------------------
+# SHAPE ONLY — one delivered install, to show the pattern. Do NOT copy any name,
+# form code, period or role from here: read your SFD instead.
+# decision workflow (tenant 'kyc'): screening/match -> analyst opinion form ->
+#   compliance decision form -> accept | block. The opinion forms are attached to
+#   the screening QUEUES and are forms.type=8, not workflow task forms.
+# recertification: one frequency per risk band, unit=months.
+# -----------------------------------------------------------------------------
+
+# CSV the workflows-agent emits for inject-recertification.py:
+#   08-recertification.csv  name,description,first_recertification,first_recertification_unit,
+#     periodic_recertification,periodic_recertification_unit,reconciliation_time,
+#     reconciliation_time_unit,client_type,is_constant
+
+db_mapping:
+  bpmn_table: workflows_def          # deployed via REIS engine, not SQL insert
+  recertification_table: recertification_frequency
+  optional_metadata_table: workflow_config

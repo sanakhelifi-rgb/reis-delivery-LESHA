@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:activiti="http://activiti.org/bpmn">
+  <process id="no-end" name="No End Event">
+    <startEvent id="start" name="Start"/>
+    <userTask id="task1" name="Task"
+              activiti:formKey="form1"
+              activiti:candidateGroups="ANALYST"/>
+    <sequenceFlow id="f1" sourceRef="start" targetRef="task1"/>
+  </process>
+</definitions>

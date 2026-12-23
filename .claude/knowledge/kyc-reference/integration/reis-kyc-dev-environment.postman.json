@@ -1,0 +1,119 @@
+{
+  "id": "18f43189-d731-4692-9264-69c41022b615",
+  "name": "REIS KYC - DEV (localhost)",
+  "owner": "53621030",
+  "createdAt": "2026-03-30T19:02:34.000Z",
+  "updatedAt": "2026-03-30T19:02:34.000Z",
+  "values": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080/kyc-web-restful",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "tenant",
+      "value": "public",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "username",
+      "value": "admin",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "token_timestamp",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "search_query_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "risk_calculation_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "reis_customer_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "person_ids",
+      "value": "[]",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "screening_complete",
+      "value": "false",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "system_id",
+      "value": "CUST-001",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "system_name",
+      "value": "CORE_BANKING",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "form_id_pp",
+      "value": "1",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "form_id_pm",
+      "value": "2",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "owner_system_id",
+      "value": "CUST-001",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "related_system_id",
+      "value": "REL-001",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "webhook_url",
+      "value": "https://your-system.com/webhooks/reis",
+      "type": "default",
+      "enabled": true
+    }
+  ],
+  "uid": "53621030-18f43189-d731-4692-9264-69c41022b615",
+  "isPublic": false
+}

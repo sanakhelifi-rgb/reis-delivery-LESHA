@@ -1,0 +1,67 @@
+# REF_OPERATION_TYPE.csv
+# Version: 1.0.0
+# Generated: 2025-12-19
+code,label,description,risk_level,is_active
+CONTRACT_CREATE,CONTRACT_CREATE,New account or contract created,,true
+CONTRACT_ACTIVATE,CONTRACT_ACTIVATE,Contract became active,,true
+CONTRACT_TERMINATE,CONTRACT_TERMINATE (resiliation),Contract or policy closed or ended before expiry,,true
+CONTRACT_CANCEL,CONTRACT_CANCEL (annulation),Contract canceled before effective date,,true
+CONTRACT_AMEND,CONTRACT_AMEND,Formal amendment to contract terms (e.g.; limits; duration),🟠 Medium - May alter key contractual terms (parties; duration; scope) – potential for misuse.,true
+CONTRACT_CHANGE,CONTRACT_CHANGE,Generic change,🟠 Medium - Generic changes; risk depends on nature (ownership or terms).,true
+CONTRACT_SUSPEND,CONTRACT_SUSPEND,Temporarily frozen or paused (e.g.; under review; sanctions; missing KYC),,true
+CONTRACT_REOPEN,CONTRACT_REOPEN,Reactivation of a previously closed; suspended; canceled; or terminated contract or account,,true
+CONTRACT_REINSTATE,CONTRACT_REINSTATE,Previously closed/suspended contract/account reactivated,,true
+CONTRACT_CLOSE,CONTRACT_CLOSE,Final closure of an account or contract after fulfillment,,true
+CONTRACT_RENEW,CONTRACT_RENEW,Automatic or manual renewal of contract or policy,,true
+CONTRACT_MIGRATE,CONTRACT_MIGRATE,Contract/account migrated from another system/institution,🔴 High - Migration between products/entities may conceal source of funds or ownership.,true
+CONTRACT_TRANSFER,CONTRACT_TRANSFER,Ownership or beneficiary changed (e.g.; account holder; policyholder),🔴 High - Change of ownership/beneficiary—potential misuse for layering.,true
+CONTRACT_MERGE,CONTRACT_MERGE,Two or more accounts/contracts consolidated into one,🔴 High - Combining contracts may obscure fund origins or beneficial ownership.,true
+CONTRACT_SPLIT,CONTRACT_SPLIT,Contract or account split into sub-components (common in insurance portfolios or investment accounts),🔴 High - Splitting contracts can be used to distribute illicit value into smaller; less detectable p,true
+ACCOUNT_OPEN,ACCOUNT_OPEN,New bank account opened,,true
+ACCOUNT_CLOSE,ACCOUNT_CLOSE,Bank account closed (may be separate from contract close),,true
+ACCOUNT_CHANGE,ACCOUNT_CHANGE,Signatory or authorized representative changed,🟠 Medium - May reflect administrative or ownership updates.,true
+ACCOUNT_LIMIT_INCREASE,ACCOUNT_LIMIT_INCREASE,Transaction limit or withdrawal cap increased,🔴 High - May indicate preparation for large or unusual transactions.,true
+ACCOUNT_LIMIT_DECREASE,ACCOUNT_LIMIT_DECREASE,Limit or cap reduced,🟢 Low - Typically risk-reducing or regulatory-driven.,true
+ACCOUNT_CURRENCY_CHANGE,ACCOUNT_CURRENCY_CHANGE,Base currency or account currency changed,🟠 Medium - Currency switches may indicate cross-border movement risk.,true
+ACCOUNT_ADD_JOINT_HOLDER,ACCOUNT_ADD_JOINT_HOLDER,Joint holder added to account,🔴 High - Adds potential hidden beneficial owners.,true
+ACCOUNT_REMOVE_JOINT_HOLDER,ACCOUNT_REMOVE_JOINT_HOLDER,Joint holder removed,🟠 Medium - May conceal previous beneficial owner trail.,true
+ACCOUNT_FREEZE,ACCOUNT_FREEZE,AML-triggered freeze or internal control,,true
+ACCOUNT_UNFREEZE,ACCOUNT_UNFREEZE,Account unfrozen (post-review or resolved case),,true
+ACCOUNT_SUSPEND,ACCOUNT_SUSPEND,Temporarily frozen or paused (e.g.; under review; sanctions; missing KYC),,true
+POLICY_ISSUE,POLICY_ISSUE,New insurance policy issued,,true
+POLICY_AMEND,POLICY_AMEND,Changes to coverage; beneficiary; or terms,🔴 High - Change in main account ownership is a key AML trigger event.,true
+POLICY_CANCEL,POLICY_CANCEL,Customer or insurer cancels the policy,,true
+POLICY_LAPSE,POLICY_LAPSE,Policy lapsed due to non-payment or other reason,,true
+POLICY_REINSTATE,POLICY_REINSTATE,Lapsed or canceled policy reinstated,,true
+POLICY_BENEFICIARY_CHANGE,POLICY_BENEFICIARY_CHANGE,Change in policy beneficiary (critical for AML),🟠 Medium - May hide changes in beneficiary or structure.,true
+POLICY_SURRENDER,POLICY_SURRENDER,Policyholder surrenders policy for cash value (full or partial surrender),,true
+POLICY_PARTIAL_WITHDRAWAL,PARTIAL SURRENDER,,,true
+POLICY_CLAIM_INITIATED,POLICY_CLAIM_INITIATED,Insurance claim submitted,🔴 High - Frequent AML red flag – potential for misuse to redirect funds.,true
+POLICY_CLAIM_PAID,POLICY_CLAIM_PAID,Claim disbursed,🟠 Medium - Legitimate; but can trigger payout events.,true
+POLICY_CAPITAL_CHANGE,POLICY_CAPITAL_CHANGE,Change in declared or committed capital (e.g.; in an investment or loan agreement),🔴 High - Movement of funds—requires payout validation and screening.,true
+POLICY_VALUE_CHANGE,POLICY_VALUE_CHANGE,Change in the monetary value of the contract or asset (e.g.; insurance policy; asset under management),🟠 Medium - Changes in capital may indicate product repurposing.,true
+POLICY_PREMIUM_PERIODICITY_CHANGE,POLICY_PREMIUM_PERIODICITY_CHANGE,Change in premium payment frequency (e.g.; monthly to quarterly),🟠 Medium - Value manipulation could be linked to fund layering.,true
+POLICY_PREMIUM_AMOUNT_CHANGE,POLICY_PREMIUM_AMOUNT_CHANGE,Change in premium payment amount,🟢 Low - Administrative; limited AML risk.,true
+POLICY_LOAN_INITIATED,nan,,,true
+POLICY_ANNUITY_COMMENCED,nan,,,true
+FUND_REDEMPTION--> transaction?,FUND_REDEMPTION,,🟠 Medium - Large or sudden increases may signal suspicious funding sources.,true
+FUND_BENEFICIARY_CHANGE,nan,,,true
+ACCOUNT_HOLDER_CHANGE,nan,Modification of the holder(s) of an existing account (addition; removal; or replacement of a primary or secondary holder).,🟠 Medium - Could conceal default risk or disguise illicit funds.,true
+LOAN_RESTRUCTURE,nan,Adjustment of the terms of an existing loan (amount; schedule; rate; collateral) without creating a new contract.,🟢 Low - Administrative or market-driven.,true
+LOAN_INTEREST_RATE_CHANGE,nan,Change in the interest rate applied to an active loan.,🟢 Low - Generally low AML risk; operational.,true
+LOAN_TERM_EXTENSION,nan,Extension of the repayment period for an existing loan.,🔴 High - Collateral substitutions may obscure asset provenance.,true
+LOAN_COLLATERAL_CHANGE,nan,Addition; removal; or modification of an asset used as collateral for a loan.,🔴 High - May introduce hidden related parties or beneficial owners.,true
+LOAN_GUARANTOR_ADDED,nan,Addition of an extra guarantor to the loan contract.,🟠 Medium - May remove traceable link to original fund source.,true
+LOAN_GUARANTOR_REMOVED,nan,Removal of an existing guarantor from the loan contract.,🟢 Low - Routine activity if within investment strategy.,true
+INVESTMENT_PORTFOLIO_REBALANCE,nan,Adjustment of asset allocations within a portfolio to maintain the target investment strategy.,🟠 Medium - Structural; may hide fund movement across asset types.,true
+INVESTMENT_ASSET_ALLOCATION_CHANGE,nan,Change in the proportion of asset classes (equities; bonds; cash; etc.) within an investment portfolio.,🟠 Medium - Could obscure oversight or control relationships.,true
+INVESTMENT_ADVISOR_CHANGE,nan,Replacement of the financial advisor or portfolio manager assigned to the investment account.,🔴 High - Transfer between entities/accounts—potential for layering.,true
+INVESTMENT_ACCOUNT_TRANSFER,nan,Transfer of an investment account to another entity or branch without liquidating assets.,🔴 High - Switching products may facilitate obfuscation of origins.,true
+INVESTMENT_PRODUCT_SWITCH,nan,Conversion or transfer from one investment product to another within the same portfolio or institution.,🟢 Low - Regular mark-to-market update.,true
+ASSET_VALUATION_UPDATE,nan,Update of the valuation of an individual asset to reflect its current market value.,🔴 High - Incoming asset transfer can introduce illicit holdings.,true
+ASSET_TRANSFER_IN,nan,Incoming transfer of an asset from another account; portfolio; or entity.,🔴 High - Outgoing transfer can facilitate fund layering.,true
+ASSET_TRANSFER_OUT,nan,Outgoing transfer of an asset to another account; portfolio; or entity.,🔴 High - Merging portfolios can obscure asset trail and ownership.,true
+ASSET_PORTFOLIO_MERGE,nan,Combination of multiple asset portfolios into a single portfolio.,🔴 High - Splitting portfolios may disguise fund or asset movements.,true
+ASSET_PORTFOLIO_SPLIT,nan,Division of one asset portfolio into several distinct portfolios.,🟠 Medium - Change in control or oversight; potential ownership opacity.,true
+ASSET_ADVISOR_CHANGE,nan,Change of the advisor or manager responsible for an asset portfolio.,🟠 Medium - Full revaluation can manipulate asset value for laundering justification.,true
+ASSET_REVALUATION,nan,Comprehensive reassessment of a portfolio’s asset values to reflect current market conditions.,🔴 High - Liquidity event; may convert investments into cash—classic laundering stage.,true

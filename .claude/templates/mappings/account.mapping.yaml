@@ -1,0 +1,66 @@
+mapping:
+  name: "account-mapping"
+  version: "1.0"
+  description: "Maps client account data to REIS account entity"
+
+  source:
+    type: "csv"
+    encoding: "UTF-8"
+    delimiter: ","
+
+  target:
+    entity: "account"
+
+  fields:
+    - source: "ACCOUNT_ID"
+      target: "account_id"
+      type: "STRING"
+      required: true
+
+    - source: "CLIENT_ID"
+      target: "customer_id"
+      type: "STRING"
+      required: true
+
+    - source: "ACCOUNT_NUMBER"
+      target: "account_number"
+      type: "STRING"
+      required: true
+
+    - source: "ACCOUNT_TYPE"
+      target: "account_type"
+      type: "STRING"
+      required: true
+
+    - source: "CURRENCY"
+      target: "currency"
+      type: "STRING"
+      required: true
+      transform: "CURRENCY_TO_ISO(source)"
+
+    - source: "OPENING_DATE"
+      target: "opening_date"
+      type: "DATE"
+      required: true
+      transform: "DATE_FORMAT(source, 'dd/MM/yyyy', 'yyyy-MM-dd')"
+
+    - source: "STATUS"
+      target: "status"
+      type: "STRING"
+      required: true
+      default: "ACTIVE"
+
+    - source: "BALANCE"
+      target: "balance"
+      type: "DECIMAL"
+      required: false
+      default: "0.00"
+
+    - source: "BRANCH"
+      target: "branch_code"
+      type: "STRING"
+      required: false
+
+  deduplication:
+    key: ["account_id"]
+    strategy: "UPDATE"

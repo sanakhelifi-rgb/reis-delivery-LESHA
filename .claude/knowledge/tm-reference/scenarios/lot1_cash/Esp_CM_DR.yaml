@@ -1,0 +1,46 @@
+metadata:
+  code: Esp_CM_DR
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Cumul mensuel des dépôts ou retraits d'espèces supérieur à un seuil fixe
+  description_fr: Client ayant effectué des versements  ou  retraits d'espèces au-delà d'un seuil sur le dernier mois
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: MaxTotalAmount_Esp_CM_DR
+  default_value: 2000000
+  type: AMOUNT
+indicators:
+- name: Sum_Control_Esp_CM_DR
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('MONTH', 1)
+        .where(
+            equal('transaction.is_cash', true)
+        )
+    )
+rule:
+  condition: |-
+    (#MaxTotalAmount_Esp_CM_DR != null) and (#MaxTotalAmount_Esp_CM_DR > 0)
+        and (#Sum_Control_Esp_CM_DR != null) and (#Sum_Control_Esp_CM_DR > 0)
+        and (#Sum_Control_Esp_CM_DR >= #MaxTotalAmount_Esp_CM_DR)
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+            .backTo('MONTH',1)
+            .where (
+                equal('transaction.is_cash', true)
+                )
+alert:
+  severity: MEDIUM
+  message_template: Client ayant effectué des versements  ou  retraits d'espèces au-delà de ${MaxTotalAmount_Esp_CM_DR} pendant le mois précèdent.
+testing:
+  test_customer_ids:
+  - 1012
+  - 1013

@@ -1,0 +1,50 @@
+# manifest.yaml — `aml-spec-checker`
+id: aml-spec-checker
+name: AML SFD Conformity
+description: >
+  Verifies an AML SFD Config Excel against the official Config_Template_AML_V1.2
+  template (C1–C6) and the DPS10-DEF-AML-F quality criteria (CQ1–CQ6). Produces
+  a structured Excel report with a Summary sheet + per-criterion detail, plus
+  the canonical JSON / HTML verdict.
+
+phase:   DEF                   # DPS-CQ phase
+modules: [AML]                 # KYC, AML, TFS, or ALL
+version: 0.1.0
+
+# DPS-CQ checklist refs this tool automates parts of.
+# See reference/process-model.json for the full criterion list per ref.
+covers:
+  - DPS10-DEF-AML-F            # AML SFD review (Quality Cell) — 23 criteria
+
+# Inputs accepted by run(ctx). Mirrors the standalone CLI argument names
+# so `python tools/aml-spec-checker/runner_hook.py --help` works too.
+inputs:
+  sfd:
+    type:         file
+    extensions:   [.xlsx]
+    required:     true
+    module_input: aml_sfd      # auto-fill from project.yaml:inputs.aml_sfd
+    description:  Path to the AML SFD file to verify.
+    extract:
+      profile: aml_sfd
+      as:      sfd_data
+  output:
+    type:        string
+    extensions:  [.xlsx]
+    required:    false
+    description: >
+      Path of the Excel report to generate. Default:
+      outputs/<tool-id>/Rapport_Conformite_AML_<sfd-stem>.xlsx
+  mode:
+    type:        choice
+    choices:     [full, dry, quality]
+    default:     full
+    description: >
+      `full`    = C1–C6 + CQ1–CQ6 (full verification, default)
+      `dry`     = C1–C6 only (template conformity)
+      `quality` = CQ1–CQ6 only (DPS10-DEF-AML-F business-quality criteria)
+
+# Side-effect artifacts produced alongside the canonical JSON verdict.
+output_kinds:
+  - json_verdict   # outputs/<project>/run_<ts>.json (canonical)
+  - excel_report   # detailed Excel report

@@ -1,0 +1,78 @@
+# manifest.yaml — `kyc-spec-checker`
+id: kyc-spec-checker
+name: KYC Spec Checker V1.1 (template conformity + LOV/risk-entity cohesion)
+description: >
+  Unified KYC SFD checker — physical merge of `kyc-sfd-xlsx-checker` and
+  `kyc-lov-risk-checker` into one tool reading ONE SFD xlsx (the annex is
+  embedded in the SFD since template V1.1) and emitting ONE JSON verdict +
+  ONE Excel workbook. Suite 1 verifies the 12 template-conformity criteria
+  C1–C12 of the official template (`Config_Template_KYC_V1.1`) over 32
+  entities (the 17 historical ones + the 15 V1.1 additions: configuration
+  lists, screening actions, queues & rules, tags, scan / recertification /
+  initiation workflows and their form fields, recertification rules &
+  triggers, report fields & forms) and updates the Checklist Excel.
+  Suite 2 verifies LOV /
+  risk-entity cohesion: A0–A7 (catalogue + `R<n>-<Label>` sheets internal
+  coherence) then B1/C1a/C1b/C2/C3/D1–D3 (cross-check vs `3.1 RiskLevels`,
+  `3.2 RiskEntities`, KYC/WF FormFields) — its findings land as a
+  "LOV & Risk Entities" sheet inside the same Checklist workbook. LOV check
+  ids are prefixed `LOV:` to avoid colliding with the template criteria.
+  The two legacy tools remain available and unchanged.
+
+phase:   DEF
+modules: [KYC]
+version: 1.1.0          # tracks the V1.1 SFD template generation it targets
+
+# DPS-CQ checklist refs this tool automates parts of.
+covers:
+  - DPS03-DEF-KYC-F            # KYC SFD review — template part + LOV / risk-entity section
+
+inputs:
+  sfd:
+    type:         file
+    extensions:   [.xlsx]
+    required:     true
+    description:  KYC SFD to verify (carries entities, LOVs and R<n>-<Label> sheets).
+    module_input: kyc_sfd      # auto-fill from project.yaml:inputs.kyc_sfd
+    extract:
+      profile: kyc_sfd
+      as:      sfd_data
+  template:
+    type:        file
+    extensions:  [.xlsx]
+    required:    false
+    description: >
+      KYC Config Template. Default: highest-version
+      `data/Config_Template_KYC_V*.xlsx` shipped with the tool.
+  checklist:
+    type:        file
+    extensions:  [.xlsx]
+    required:    false
+    description: >
+      Source Checklist to update. Default: `data/Checklist_Conformite_SFD_KYC.xlsx`
+      (never modified — copied to `output` before writing).
+  output:
+    type:        string
+    extensions:  [.xlsx]
+    required:    false
+    description: >
+      Path of the SINGLE Excel output: the updated Checklist (modes
+      full/template; full mode also appends the "LOV & Risk Entities"
+      findings sheet) or a standalone findings workbook (lov modes).
+      Auto-generated under outputs/<tool-id>/ when omitted.
+  mode:
+    type:        choice
+    choices:     [full, template, lov, lov-step1, lov-step2]
+    default:     full
+    description: >
+      `full` = both suites (default). `template` = C1–C12 only.
+      `lov` = A0–A7 + cross-check. `lov-step1` = A0–A7 only.
+      `lov-step2` = cross-check only.
+  dry-run:
+    type:        boolean
+    default:     false
+    description: Print the results without writing the Excel workbook.
+
+output_kinds:
+  - json_verdict      # one merged verdict (C*:<entity> + LOV:* + VERDICT)
+  - excel_workbook    # one file — Checklist grid + "LOV & Risk Entities" sheet

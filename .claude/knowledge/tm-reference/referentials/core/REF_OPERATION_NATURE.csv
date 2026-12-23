@@ -1,0 +1,6 @@
+# REF_OPERATION_NATURE.csv
+# Version: 1.0.0
+# Generated: 2025-12-19
+code,label,description,risk_level,is_active
+DOMESTIC,DOMESTIC,Transaction effectuée à l'intérieur du territoire national.,Faible,true
+INTERNATIONAL,INTERNATIONAL,Transaction transfrontalière.,Élevé,true

@@ -1,0 +1,92 @@
+# REIS Config — global settings
+#
+# Defaults and limits only. Anything client-specific lives in PROJECT.yaml or the
+# SFD; anything part-specific lives in _index.yaml.
+
+version: "2.0"
+
+# -----------------------------------------------------------------------------
+# Input
+# -----------------------------------------------------------------------------
+sfd:
+  # The Olfa declarative SFD template is the ONLY supported input.
+  # v1.x accepted PDF and DOCX and listed XLSX as "planned" — that is inverted
+  # now: the SFD is XLSX, and narrative documents are not read at all.
+  formats: [xlsx, xlsm]
+  reader: scripts/sfd_read.py
+  must_be_qcheck_clean: true          # produced and validated by /to-sfd-template
+  search_paths:
+    - "docs/deliverables/03-specifications/{module}/"
+  # A sheet holding data that no part reads is reported, never ignored:
+  #   python scripts/sfd_read.py <SFD> --sheets
+  report_unread_sheets: true
+
+# -----------------------------------------------------------------------------
+# Output
+# -----------------------------------------------------------------------------
+output:
+  # {CLIENT} is PROJECT.yaml project.short_code — see _index.yaml paths.
+  generated: "modules/{module}/generated/{CLIENT}"
+  formats: [csv, json, jrxml, bpmn20.xml]
+  # NO YAML DATA ARTIFACTS. The SFD is already structured; a YAML intermediate
+  # was pure copying and drifted from the CSVs the injectors actually read.
+  forbid_yaml_data_artifacts: true
+  provenance_sidecar: "_provenance.{part}.json"
+  overwrite_existing: true            # regenerating a part is normal; git is the safety net
+
+# -----------------------------------------------------------------------------
+# Database
+# -----------------------------------------------------------------------------
+database:
+  url_env: DATABASE_URL
+  schema: public                      # REIS config lives here; `kyc` holds editor snapshots
+  query_timeout_seconds: 30
+  # Grounding is mandatory, not advisory. See _index.yaml -> grounding.
+  verify_schema_before_generating: true
+  stop_on_schema_divergence: true
+
+# -----------------------------------------------------------------------------
+# Injection safety. These are the consultant guardrails; do not relax them.
+# -----------------------------------------------------------------------------
+injection:
+  dry_run_first: true                 # always, and always show the diff
+  require_explicit_confirmation: true
+  allow_auto_approve: false           # no unattended path in the consultant flow
+  hard_stop_on_precheck_failure: true # no override flag
+  hard_stop_on_review_discrepancy: true
+  never_hand_write_sql: true          # if an injector cannot express it, fix the injector
+  blank_means_preserve: true          # a blank CSV field must not overwrite live data
+
+# -----------------------------------------------------------------------------
+# Documentation lookups
+# -----------------------------------------------------------------------------
+confluence:
+  version_map: config/reis-versions.yaml
+  # Version comes from PROJECT.yaml -> reis.version. One space per module PER
+  # VERSION, so an unmapped version must fall back to search_all and SAY SO.
+  require_version_scope: true
+  record_pages_in_provenance: true
+
+# -----------------------------------------------------------------------------
+# Jasper output defaults (used when the SFD does not state them)
+# -----------------------------------------------------------------------------
+jasper:
+  template_version: "6.20.0"
+  page_format: A4
+  orientation: Portrait
+  margins: {top: 20, bottom: 20, left: 20, right: 20}
+  fonts: {header: "DejaVu Sans", body: "DejaVu Sans", size_header: 14, size_body: 10}
+  # JRXML is stored as a Postgres LARGE OBJECT (report.binary_content = oid).
+  storage: large_object
+
+# -----------------------------------------------------------------------------
+# Validation
+# -----------------------------------------------------------------------------
+validation:
+  # Artifact headers and the cross-part invariants are declared in _index.yaml
+  # (artifacts[].header, invariants) and enforced by scripts/config_check.py.
+  # They are NOT restated here — a second copy would drift.
+  contract: _index.yaml
+  checker: scripts/config_check.py
+  syntax_validators_dir: .claude/validators/
+  run_after_every_part: true

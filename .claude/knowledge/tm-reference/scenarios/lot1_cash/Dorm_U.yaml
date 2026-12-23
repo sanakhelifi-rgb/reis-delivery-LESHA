@@ -1,0 +1,31 @@
+metadata:
+  code: Dorm_U
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Compte sans mouvement depuis N mois faisant l’objet d’une opération créditrice de montant dépassant un seuil
+  description_fr: Compte a été inactif (aucun flux externe) pendant N mois puis reçoit une opération créditrice unitaire au-delà d'un  seuil fixe
+  entity_type: CONTRACT
+  product_scope: All
+thresholds:
+- name: MaxUnitAmount_Dorm_U
+  default_value: 500000
+  type: AMOUNT
+- name: LookBackMonths_Dorm_U
+  default_value: 6
+  type: PERIOD
+rule:
+  condition: "(#MaxUnitAmount_Dorm_U != null) and (#MaxUnitAmount_Dorm_U >0) \nand\n(#LookBackMonths_Dorm_U != null) and (#LookBackMonths_Dorm_U>0) \nand\nage(#today,contract.openedDate,'MONTH')>= #LookBackMonths_Dorm_U\n\
+    and\naggregate(\n        query('transaction.amountNationalCurrency')\n        .count()\n        .backTo('DAY',1)\n        .where(\n          equal(upper('transaction.field0'),'CREDIT')\n        .and(greater('transaction.amountNationalCurrency',#MaxUnitAmount_Dorm_U))\n\
+    \        )\n        )\n>0\nand \naggregate(\n        query('transaction.amountNationalCurrency')\n        .count()\n        .from(minusDays(#today,1) )\n        .backTo('MONTH',#LookBackMonths_Dorm_U)\n\
+    \        \n        )\n==0"
+alert:
+  severity: MEDIUM
+  message_template: Compte a été inactif (aucun flux externe) pendant ${LookBackMonths_Dorm_U} mois puis reçoit une opération créditrice unitaire au-delà du seuil ${MaxUnitAmount_Dorm_U}
+testing:
+  test_customer_ids:
+  - 99
+  - 100

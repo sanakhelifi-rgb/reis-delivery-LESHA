@@ -1,0 +1,67 @@
+# REF_TRANSACTION_TYPE.csv
+# Version: 1.0.0
+# Generated: 2025-12-19
+code,label,description,category,is_active
+EXCEPTIONAL_PAYMENT,EXCEPTIONAL_PAYMENT,Paiement exceptionnel hors catégories standards,TRANSACTIONS SPÉCIALES,true
+DIVIDEND_CREDIT,DIVIDEND_CREDIT,Crédit d'intérêts sur compte/investissement (Versement de dividendes d'actions/parts),TRANSACTIONS BANCAIRES STANDARDS / TRANSACTIONS INVESTISSEMENT,true
+INTEREST_CREDIT,INTEREST_CREDIT,Crédit d'intérêts sur compte/investissement,TRANSACTIONS BANCAIRES STANDARDS / TRANSACTIONS INVESTISSEMENT,true
+CONTRACT_CANCELLATION_REFUND,CONTRACT_CANCELLATION_REFUND,Remboursement/ristourne suite à résiliation anticipée de contrat,,true
+CASH_DEPOSIT,CASH_DEPOSIT,Dépôt d'espèces au guichet ou distributeur automatique,TRANSACTIONS BANCAIRES STANDARDS,true
+CASH_WITHDRAWAL,CASH_WITHDRAWAL,Retrait d'espèces au guichet ou distributeur automatique,TRANSACTIONS BANCAIRES STANDARDS,true
+INTERNATIONAL_TRANSFER,INTERNATIONAL_TRANSFER,Virement transfrontalier vers/depuis l'étranger,TRANSACTIONS BANCAIRES STANDARDS,true
+DOMESTIC_TRANSFER,DOMESTIC_TRANSFER,Virement bancaire national entre clients différents,TRANSACTIONS BANCAIRES STANDARDS,true
+WIRE_TRANSFER,WIRE_TRANSFER,Transfert électronique de fonds (générique),TRANSACTIONS BANCAIRES STANDARDS,true
+INTER_ACCOUNT_TRANSFER,INTER_ACCOUNT_TRANSFER,Virement entre comptes d'un même client au sein de la même institution,TRANSACTIONS BANCAIRES STANDARDS,true
+CARD_PAYMENT,CARD_PAYMENT,Paiement par carte bancaire (débit/crédit),TRANSACTIONS CARTES ET PAIEMENTS,true
+CARD_REFUND,CARD_REFUND,Remboursement suite à annulation de paiement carte,TRANSACTIONS CARTES ET PAIEMENTS,true
+ATM_TRANSACTION,ATM_TRANSACTION,Opération au distributeur automatique,TRANSACTIONS CARTES ET PAIEMENTS,true
+STANDING_ORDER,STANDING_ORDER,Virement permanent programmé,TRANSACTIONS CARTES ET PAIEMENTS,true
+DIRECT_DEBIT,DIRECT_DEBIT,Prélèvement automatique autorisé,TRANSACTIONS CARTES ET PAIEMENTS,true
+WALLET_RECHARGE,WALLET_RECHARGE,Alimentation d'un portefeuille électronique/mobile,TRANSACTIONS NUMÉRIQUES ET FINTECH,true
+WALLET_TRANSFER,WALLET_TRANSFER,Transfert entre portefeuilles électroniques,TRANSACTIONS NUMÉRIQUES ET FINTECH,true
+MOBILE_PAYMENT,MOBILE_PAYMENT,Paiement via application mobile,TRANSACTIONS NUMÉRIQUES ET FINTECH,true
+PEER_TO_PEER_TRANSFER,PEER_TO_PEER_TRANSFER,Transfert direct entre particuliers (P2P),TRANSACTIONS NUMÉRIQUES ET FINTECH,true
+LOAN_DISBURSEMENT,LOAN_DISBURSEMENT,Décaissement d'un prêt octroyé,TRANSACTIONS PRÊTS ET CRÉDITS,true
+LOAN_REPAYMENT,LOAN_REPAYMENT,Remboursement d'échéance de prêt,TRANSACTIONS PRÊTS ET CRÉDITS,true
+LOAN_PREPAYMENT,LOAN_PREPAYMENT,,,true
+LOAN_INTEREST_PAYMENT,LOAN_INTEREST_PAYMENT,,,true
+FUND_PURCHASE,FUND_PURCHASE,Souscription/achat de parts de fonds d'investissement (OPCVM; SICAV; FCP),TRANSACTIONS BANQUE D'AFFAIRES,true
+FUND_SALE,FUND_SALE,Vente/cession de parts de fonds d'investissement,TRANSACTIONS BANQUE D'AFFAIRES,true
+FUND_TRANSFER_IN,FUND_TRANSFER_IN,Réception de parts de fonds par transfert depuis un autre compte,TRANSACTIONS BANQUE D'AFFAIRES,true
+FUND_TRANSFER_OUT,FUND_TRANSFER_OUT,Envoi de parts de fonds par transfert vers un autre compte,TRANSACTIONS BANQUE D'AFFAIRES,true
+ESCROW_DEPOSIT,ESCROW_DEPOSIT,Dépôt de fonds sur compte séquestre (garantie; transaction sécurisée),TRANSACTIONS COMPTES SEQUESTRES,true
+ESCROW_RELEASE,ESCROW_RELEASE,Libération de fonds depuis le compte séquestre vers le bénéficiaire,TRANSACTIONS COMPTES SEQUESTRES,true
+INVESTMENT_PURCHASE,INVESTMENT_PURCHASE,Achat de produits d'investissement (actions; obligations; ETF; etc.),TRANSACTIONS INVESTISSEMENT,true
+INVESTMENT_SALE,INVESTMENT_SALE,Vente de produits d'investissement,TRANSACTIONS INVESTISSEMENT,true
+CAPITAL_GAIN_DISTRIBUTION,CAPITAL_GAIN_DISTRIBUTION,Distribution de plus-values réalisées,TRANSACTIONS INVESTISSEMENT,true
+INVESTMENT_REDEMPTION,INVESTMENT_REDEMPTION,Remboursement anticipé ou à échéance de produits d'investissement,TRANSACTIONS INVESTISSEMENT,true
+CAPITAL_INJECTION,CAPITAL_INJECTION,Apport de capital sur le compte d'investissement,TRANSACTIONS INVESTISSEMENT,true
+CAPITAL_WITHDRAWAL,CAPITAL_WITHDRAWAL,Retrait de capital du compte d'investissement,TRANSACTIONS INVESTISSEMENT,true
+ESCROW_REFUND,ESCROW_REFUND,Restitution de fonds séquestrés au déposant,TRANSACTIONS COMPTES SEQUESTRES,true
+DIVIDEND_PAYMENT,DIVIDEND_PAYMENT,Versement de dividendes provenant d'actions ou parts sociales,,true
+INTEREST_PAYMENT,INTEREST_PAYMENT,Paiement d'intérêts sur obligations; dépôts ou produits de taux,,true
+COUPON_PAYMENT,COUPON_PAYMENT,Encaissement de coupons obligataires détachés,,true
+CAPITAL_GAIN_DISTRIBUTION,CAPITAL_GAIN_DISTRIBUTION,Distribution de plus-values réalisées par le fonds,,true
+INCOME_DISTRIBUTION,INCOME_DISTRIBUTION,Distribution de revenus générés par le fonds (loyers; etc.),,true
+INVESTMENT_SUBSCRIPTION,INVESTMENT_SUBSCRIPTION,Souscription à une nouvelle émission (IPO; augmentation de capital),,true
+FUND_REDEMPTION,FUND_REDEMPTION,Rachat de parts de fonds par l'émetteur,TRANSACTIONS BANQUE D'AFFAIRES,true
+INVESTMENT_BONUS,INVESTMENT_BONUS,Prime ou bonus perçu lié à un investissement,,true
+PERFORMANCE_BONUS,PERFORMANCE_BONUS,Prime de performance,,true
+REFERRAL_BONUS,REFERRAL_BONUS,Prime de parrainage,,true
+CASHBACK_INVESTMENT,CASHBACK_INVESTMENT,Remboursement de frais,,true
+CLAIM_SETTLEMENT,CLAIM_SETTLEMENT,Règlement d'un sinistre déclaré,TRANSACTIONS ASSURANCE,true
+PREMIUM_PAYMENT,PREMIUM_PAYMENT,Paiement de prime d'assurance,TRANSACTIONS ASSURANCE,true
+POLICY_SETTLEMENT,POLICY_SETTLEMENT,Versement suite à réclamation approuvée,TRANSACTIONS ASSURANCE,true
+CLAIM_PAYOUT,CLAIM_PAYOUT,Versement suite à réclamation approuvée,TRANSACTIONS ASSURANCE,true
+PREMIUM_REFUND,PREMIUM_REFUND,Remboursement de prime non acquise,TRANSACTIONS ASSURANCE,true
+SURRENDER_VALUE_PAYMENT,SURRENDER_VALUE_PAYMENT,Versement de la valeur de rachat d'un contrat,TRANSACTIONS ASSURANCE,true
+PARTIAL_WITHDRAWAL,nan,Versement de la valeur de rachat partiel d'un contrat,,true
+POLICY_LOAN_DISBURSEMENT,nan,,,true
+POLICY_LOAN,nan,,,true
+POLICY_LOAN_REPAYMENT,nan,,,true
+ANNUITY_PAYMENT,nan,,,true
+MATURITY_BENEFIT_PAYOUT,nan,,,true
+DEATH_BENEFIT_PAYOUT,nan,,,true
+PARTIAL REDEMPTION,PARTIAL REDEMPTION,,,true
+TOTAL REDEMPTION,TOTAL REDEMPTION,,,true
+FEE_PAYMENT,FEE_PAYMENT,Paiement de frais bancaires ou de services,,true

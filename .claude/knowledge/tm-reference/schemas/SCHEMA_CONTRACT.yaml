@@ -1,0 +1,171 @@
+schema:
+  name: Contract
+  version: 1.0.0
+  entity_type: AmlContract
+  table_name: aml_contract
+  description:
+    fr: Schéma des contrats pour le monitoring AML
+    en: Contract schema for AML monitoring
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx - Data_Mapping_Contrats
+  generated_date: '2025-12-19'
+fields:
+- name: num_contract
+  original_name: num_contract
+  type: string
+  referential: ''
+  nullable: true
+- name: contract_value
+  original_name: contract_value
+  type: number
+  referential: ''
+  nullable: true
+- name: contract_balance
+  original_name: contract_balance
+  type: number
+  referential: ''
+  nullable: true
+- name: currency
+  original_name: currency
+  type: string
+  referential: Currencies
+  nullable: true
+- name: customer_id
+  original_name: customer_id
+  type: string
+  referential: ''
+  nullable: true
+- name: due_date
+  original_name: due_date
+  type: datetime
+  referential: ''
+  nullable: true
+- name: effective_date
+  original_name: effective_date
+  type: datetime
+  referential: ''
+  nullable: true
+- name: product_type_-__a_changer_dans_field1_
+  original_name: product_type (--> a changer dans Field1 ?)
+  type: string
+  referential: Product Type
+  nullable: true
+- name: gross_premiums
+  original_name: gross_premiums
+  type: number
+  referential: ''
+  nullable: true
+- name: insured_capital
+  original_name: insured_capital
+  type: number
+  referential: ''
+  nullable: true
+- name: insured_id
+  original_name: insured_id
+  type: string
+  referential: ''
+  nullable: true
+- name: is_dormant
+  original_name: is_dormant
+  type: boolean
+  referential: '[TRUE / FALSE]'
+  nullable: true
+- name: loan_amount
+  original_name: loan_amount
+  type: number
+  referential: ''
+  nullable: true
+- name: loan_repayment
+  original_name: loan_repayment
+  type: number
+  referential: ''
+  nullable: true
+- name: maturity_date
+  original_name: maturity_date
+  type: datetime
+  referential: ''
+  nullable: true
+- name: opened_date
+  original_name: opened_date
+  type: datetime
+  referential: ''
+  nullable: true
+- name: periodicity
+  original_name: periodicity
+  type: string
+  referential: Periodicity
+  nullable: true
+- name: premium_type
+  original_name: premium_type
+  type: string
+  referential: '[UNIQUE / PERIODIC]'
+  nullable: true
+- name: product_nb
+  original_name: product_nb
+  type: string
+  referential: ''
+  nullable: true
+- name: subscription_date
+  original_name: subscription_date
+  type: datetime
+  referential: ''
+  nullable: true
+- name: termination_date
+  original_name: termination_date
+  type: datetime
+  referential: ''
+  nullable: true
+- name: parent_contract_id
+  original_name: parent_contract_id
+  type: string
+  referential: ''
+  nullable: true
+- name: account_status
+  original_name: account_status
+  type: string
+  referential: Account Status
+  nullable: true
+- name: field0_-__contract_status_ou_synder_avec_account_status
+  original_name: field0 --> contract_status (ou synder avec account_status)
+  type: string
+  referential: Contract Status
+  nullable: true
+- name: branch_id
+  original_name: branch_id
+  type: number
+  referential: aml_dm_branch
+  nullable: true
+- name: contract_uses
+  original_name: contract_uses
+  type: string
+  referential: Usage [PERSONAL,BUSINESS]
+  nullable: true
+- name: contract_type_:_field2
+  original_name: 'contract_type : Field2'
+  type: string
+  referential: Contract Type
+  nullable: true
+- name: contract_limit
+  original_name: contract_limit
+  type: number
+  referential: ''
+  nullable: true
+- name: beneficiary_id
+  original_name: beneficiary_id
+  type: string
+  referential: ''
+  nullable: true
+- name: beneficiary_relation
+  original_name: beneficiary_relation
+  type: string
+  referential: ''
+  nullable: true
+- name: premium_amount:_field3
+  original_name: 'premium_amount: Field3'
+  type: number
+  referential: ''
+  nullable: true
+- name: self_financing_amount
+  original_name: self_financing_amount
+  type: number
+  referential: ''
+  nullable: true

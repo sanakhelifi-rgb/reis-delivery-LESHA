@@ -1,0 +1,27 @@
+metadata:
+  code: SuiviS
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Suivi des clients sous surveillance AML
+  description_fr: Toute transaction effectuée par un client sous surveillance AML, de montant depassant un seuil fixe.
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: MaxUnitAmount_SuiviS
+  default_value: 100000
+  type: AMOUNT
+rule:
+  condition: "(\n(getVariable('monitoring')!= NULL  and getVariable('monitoring') == 'oui')\n)\nand\naggregate(\n        query('transaction.amountNationalCurrency')\n        .count()       \n        .backTo('DAY',1)\n\
+    \        .where(\n           (greater('transaction.amountNationalCurrency',#MaxUnitAmount_SuiviS))\n            \n        )\n    ) > 0"
+  assignment_rule: "query('transaction.amountNationalCurrency')  \n        .backTo('DAY',1)\n        .where(\n      (greater('transaction.amountNationalCurrency',#MaxUnitAmount_SuiviS)))"
+alert:
+  severity: MEDIUM
+  message_template: Toute transaction effectuée par un client sous surveillance AML superieure au seuil ${MaxUnitAmount_SuiviS}
+testing:
+  test_customer_ids:
+  - 1042
+  - 1043

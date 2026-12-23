@@ -1,0 +1,92 @@
+# manifest.yaml — `aml-indicators-config-checker`
+id: aml-indicators-config-checker
+name: AML Indicators — config vs SFD
+description: >
+  Compares the AML configuration deployed in the Reis database (tables `rules`,
+  `threshold_entity`, `threshold_entity_value`, `scoring_level`) against the
+  extracted AML SFD. Evaluates 6 criteria (C1–C6) covering segmentation,
+  indicators and their assignment rules, exclusivity, thresholds, scores, and
+  selection rules for aggregation indicators. Produces a 7-sheet Excel report
+  (Summary + per-criterion C1–C6 detail).
+
+phase:   BUILD
+modules: [AML]
+version: 0.1.0
+
+# DPS-CQ checklist refs this tool automates parts of.
+covers:
+  - DPS11-CONST-AML-T          # AML Indicators Config + Workflow Config — 11 criteria
+
+# Type-mapping convention in the `rules` table:
+#   type=2 -> segmentation rules
+#   type=3 -> AML indicators
+#   type=5 -> assignment rules
+inputs:
+  db-mode:
+    type:        choice
+    choices:     [db, csv]
+    required:    true
+    description: Source of the deployed configuration — live DB or CSV exports.
+  db-url:
+    type:        string
+    required:    false
+    description: PostgreSQL URL (`db` mode). The password is read from DATABASE_PASSWORD.
+  db-schema:
+    type:        string
+    default:     public
+    required:    false
+    required_if: { db-mode: db }
+  sfd:
+    type:         file
+    extensions:   [.xlsx]
+    required:     true
+    module_input: aml_sfd      # auto-fill from project.yaml:inputs.aml_sfd
+    description:  AML SFD (xlsx). Auto-extracted and converted into the internal spec.
+    extract:
+      profile: aml_sfd
+      as:      sfd_data
+  spec-json:
+    type:        file
+    extensions:  [.json]
+    required:    false
+    description: >
+      (Legacy) Pre-extracted JSON spec. Optional — overrides --sfd when supplied.
+      Kept for backward compatibility with older flows; new usage relies on
+      --sfd via the aml_sfd extractor.
+  csv-rules:
+    type:        file
+    extensions:  [.csv]
+    required:    false
+    required_if: { db-mode: csv }
+    description: CSV export of `rules` (required in `csv` mode).
+  csv-threshold:
+    type:        file
+    extensions:  [.csv]
+    required:    false
+    required_if: { db-mode: csv }
+    description: CSV export of `threshold_entity` (required in `csv` mode).
+  csv-threshold-val:
+    type:        file
+    extensions:  [.csv]
+    required:    false
+    required_if: { db-mode: csv }
+    description: CSV export of `threshold_entity_value` (required in `csv` mode).
+  csv-scoring:
+    type:        file
+    extensions:  [.csv]
+    required:    false
+    required_if: { db-mode: csv }
+    description: CSV export of `scoring_level` (required in `csv` mode).
+  out:
+    type:        string
+    extensions:  [.xlsx]
+    required:    false
+    description: Excel report path (default outputs/<tool-id>/aml_indicators_<ts>.xlsx).
+  client-name:
+    type:        string
+    required:    false
+    description: Client name (extracted from the SFD when omitted).
+
+output_kinds:
+  - json_verdict
+  - excel_report

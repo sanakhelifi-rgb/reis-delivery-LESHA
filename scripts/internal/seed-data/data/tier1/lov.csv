@@ -1,0 +1,83 @@
+tag,name,value
+pays,Tunisie,TN
+pays,France,FR
+pays,Maroc,MA
+pays,Algérie,DZ
+pays,Sénégal,SN
+pays,Côte d'Ivoire,CI
+pays,Mali,ML
+pays,Burkina Faso,BF
+pays,Togo,TG
+pays,Bénin,BJ
+pays,Niger,NE
+pays,Guinée,GN
+pays,Cameroun,CM
+pays,Gabon,GA
+pays,Congo,CG
+pays,Ghana,GH
+pays,Nigeria,NG
+pays,États-Unis,US
+pays,Royaume-Uni,GB
+pays,Belgique,BE
+pays,Canada,CA
+pays,Suisse,CH
+pays,Allemagne,DE
+pays,Espagne,ES
+pays,Italie,IT
+civilite,Monsieur,M.
+civilite,Madame,MME
+civilite,Mademoiselle,MLE
+profession,Employé,EMP
+profession,Commerçant,COM
+profession,Profession libérale,LIB
+profession,Fonctionnaire,FON
+profession,Retraité,RET
+profession,Étudiant,ETU
+profession,Agriculteur,AGR
+profession,Artisan,ART
+profession,Sans emploi,SEM
+profession,Autre,AUT
+forme_juridique,Société Anonyme,SA
+forme_juridique,SARL,SARL
+forme_juridique,SAS,SAS
+forme_juridique,Entreprise Individuelle,EI
+forme_juridique,Association,ASSO
+forme_juridique,Coopérative,COOP
+forme_juridique,GIE,GIE
+statut_mat,Célibataire,C
+statut_mat,Marié(e),M
+statut_mat,Divorcé(e),D
+statut_mat,Veuf/Veuve,V
+statut_mat,Autre,O
+document_type,Carte d'identité nationale,CIN
+document_type,Passeport,PASSPORT
+document_type,Permis de conduire,DRIVING
+document_type,Carte de séjour,RESIDENCE
+document_type,Registre de commerce,RC
+document_type,Statuts de société,STATUTS
+document_type,Justificatif de domicile,ADDRESS
+product,Compte courant,CHECKING
+product,Compte épargne,SAVINGS
+product,Prêt personnel,LOAN
+product,Crédit immobilier,MORTGAGE
+product,Produit d'investissement,INVESTMENT
+product,Assurance,INSURANCE
+segment,Particulier,RETAIL
+segment,Entreprise,CORPORATE
+segment,PME,SME
+segment,VIP,VIP
+currency,Dinar Tunisien,TND
+currency,Franc CFA (BCEAO),XOF
+currency,Franc CFA (BEAC),XAF
+currency,Euro,EUR
+currency,Dollar US,USD
+currency,Dirham Marocain,MAD
+currency,Livre Sterling,GBP
+eco_origin_of_funds,Salaire,SAL
+eco_origin_of_funds,Revenus d'activité,ACT
+eco_origin_of_funds,Épargne,EPR
+eco_origin_of_funds,Héritage,HER
+eco_origin_of_funds,Donation,DON
+eco_origin_of_funds,Pension/Retraite,PEN
+eco_origin_of_funds,Vente de biens,VEN
+eco_origin_of_funds,Autre,AUT

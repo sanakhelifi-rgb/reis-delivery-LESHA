@@ -1,0 +1,67 @@
+#!/bin/bash
+# ============================================================
+# Git Pre-Commit Hook: Validate Config Files Before Commit
+# ============================================================
+# Runs the appropriate validator on staged config files.
+# Prevents commits with invalid configuration artifacts.
+# ============================================================
+
+VALIDATOR_DIR="$(git rev-parse --show-toplevel)/.claude/validators"
+EXIT_CODE=0
+
+# Get list of staged files (added or modified)
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
+
+for FILE_PATH in $STAGED_FILES; do
+  # Only validate files under modules/*/config/
+  if [[ "$FILE_PATH" != modules/*/config/* ]]; then
+    continue
+  fi
+
+  case "$FILE_PATH" in
+    *.formio.json)
+      if [ -x "$VALIDATOR_DIR/validate-formio.sh" ]; then
+        echo "Validating FormIO: $FILE_PATH"
+        "$VALIDATOR_DIR/validate-formio.sh" "$FILE_PATH" || EXIT_CODE=1
+      fi
+      ;;
+    *.bpmn20.xml)
+      if [ -x "$VALIDATOR_DIR/validate-bpmn.sh" ]; then
+        echo "Validating BPMN: $FILE_PATH"
+        "$VALIDATOR_DIR/validate-bpmn.sh" "$FILE_PATH" || EXIT_CODE=1
+      fi
+      ;;
+    *.dsl|*.scenario.dsl|*.rule.dsl)
+      if [ -x "$VALIDATOR_DIR/validate-dsl.sh" ]; then
+        echo "Validating DSL: $FILE_PATH"
+        "$VALIDATOR_DIR/validate-dsl.sh" "$FILE_PATH" || EXIT_CODE=1
+      fi
+      ;;
+    *.jrxml)
+      if [ -x "$VALIDATOR_DIR/validate-jrxml.sh" ]; then
+        echo "Validating JRXML: $FILE_PATH"
+        "$VALIDATOR_DIR/validate-jrxml.sh" "$FILE_PATH" || EXIT_CODE=1
+      fi
+      ;;
+    *.mapping.yaml)
+      if [ -x "$VALIDATOR_DIR/validate-mapping.sh" ]; then
+        echo "Validating Mapping: $FILE_PATH"
+        "$VALIDATOR_DIR/validate-mapping.sh" "$FILE_PATH" || EXIT_CODE=1
+      fi
+      ;;
+    *.yaml|*.yml)
+      if [ -x "$VALIDATOR_DIR/validate-yaml.sh" ]; then
+        echo "Validating YAML: $FILE_PATH"
+        "$VALIDATOR_DIR/validate-yaml.sh" "$FILE_PATH" || EXIT_CODE=1
+      fi
+      ;;
+  esac
+done
+
+if [ $EXIT_CODE -ne 0 ]; then
+  echo ""
+  echo "COMMIT BLOCKED: Fix validation errors above before committing."
+  exit 1
+fi
+
+exit 0

@@ -1,0 +1,6 @@
+name,threshold_min,threshold_max,color
+Minimal,0,10,#77B879
+Low,11,30,#FFF507
+Moderate,31,60,#FFAB07
+High,61,85,#FF1A2F
+Critical,86,100,#C60215

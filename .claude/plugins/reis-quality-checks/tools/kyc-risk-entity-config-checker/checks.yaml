@@ -1,0 +1,92 @@
+# checks.yaml — expected values and criticality for `kyc-risk-entity-config-checker`
+# Per-project overrides live in `projects/<client>/expected-values.yaml`.
+phase: BUILD
+
+checks:
+  # ── Critères entité (CQ-1 + CQ-2) ───────────────────────────────────────
+  - id:          C1
+    label:       Union des entités SFD vs DB
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Toute entité dans le SFD doit exister en DB et inversement. Liste les
+      entités manquantes de chaque côté.
+
+  - id:          C2
+    label:       Pondération SFD = `risk_entity.coef`
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C3
+    label:       Label SFD = `risk_entity.label` (normalisation trim/casse)
+    criticality: majeur
+    expected:    OK
+
+  - id:          C4
+    label:       Aucune entité active avec coef=0 ou NULL (CQ-2)
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Une entité avec `is_enabled=true` et `coef=0` (ou NULL) cause un score
+      neutre — interdit par CQ-2 du DPS.
+
+  # ── Critères valeur (matching 2-passes code → label) ────────────────────
+  - id:          C5a
+    label:       Valeur réellement absente de la DB (ni code ni label)
+    criticality: majeur
+    expected:    OK
+    description: >
+      Action correctrice type : insérer la valeur en DB.
+
+  - id:          C5b
+    label:       Valeur DB hors SFD (ni code ni label apparié dans la spec)
+    criticality: mineur
+    expected:    OK
+    description: >
+      Action correctrice type : supprimer côté DB OU documenter côté SFD.
+
+  - id:          C5c
+    label:       Code divergent — labels matchent, codes différents
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Casse l'interopérabilité clé DB↔SFD. Renommer le code DB.
+
+  - id:          C5d
+    label:       Label divergent — codes matchent, labels différents (post-norm)
+    criticality: mineur
+    expected:    OK
+
+  - id:          C6
+    label:       Niveau de risque divergent (alias FR/EN tolérés)
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Pour une paire appariée (par code ou label), le `risk_level` doit
+      coïncider. Aliases équivalents : RF↔LR, RM↔MR, RE↔HR, RI↔IR.
+      Le mapping risk_level_id↔code SFD est déterministe : d'abord par code
+      (alias FR/EN), puis par mots-clés du nom du niveau ("High risk",
+      "Risque Élevé" — couvre les tables risk_level à codes numériques),
+      puis par valeur numérique ; l'alignement par ordre n'est qu'un dernier
+      recours signalé par un [WARN].
+
+  - id:          C7
+    label:       Annex présent pour évaluation des valeurs (couverture)
+    criticality: mineur
+    expected:    OK
+    description: >
+      Si l'annex (mode xlsx) ou les tableaux PDF (mode pdf) sont absents,
+      C5a/b/c/d et C6 reportent `NA`. Cette ligne signale la couverture
+      effective à la revue.
+
+  - id:          C8
+    label:       Valeur DB désactivée (is_enabled=false) — réserve de nettoyage
+    criticality: mineur
+    expected:    OK
+    description: >
+      Les valeurs `risk_value` désactivées sont écartées de la comparaison
+      stricte (elles ne génèrent plus de NIVEAU KO ni de EN DB HORS SFD) et
+      reportées « DÉSACTIVÉE EN DB » en réserve mineure. Action correctrice
+      type : nettoyer la configuration (supprimer ou réactiver selon le SFD).
+      Si le SFD attend une valeur dont la seule occurrence DB est désactivée,
+      C5a (MANQUANT EN DB) reste levé avec une note explicite.

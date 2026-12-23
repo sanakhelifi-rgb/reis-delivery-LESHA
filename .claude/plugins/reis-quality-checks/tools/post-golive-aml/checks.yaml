@@ -1,0 +1,62 @@
+# checks.yaml — expected values and criticality for `post-golive-aml`
+# Per-project overrides live in `projects/<client>/expected-values.yaml`.
+# Note: 10 contrôles regroupés en 4 critères (C1–C5). Sub-IDs (b/c) couvrent
+# transactions et opérations séparément.
+phase: POST
+
+checks:
+  - id:          C1
+    label:       Imports — contrats post-MEP
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Le nombre de contrats importés depuis la MEP doit correspondre aux flux
+      attendus.
+
+  - id:          C2
+    label:       Imports — transactions post-MEP
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C2b
+    label:       Imports — opérations post-MEP
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C3
+    label:       Profondeur historique transactions ≥ PTH
+    criticality: bloquant
+    expected:    OK
+    description: >
+      MIN(operation_date) ≤ MEP - PTH_max_days. Stock trop court = KO.
+
+  - id:          C3b
+    label:       Profondeur historique opérations ≥ PTH
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C4a
+    label:       MONITORED=TRUE sur les contrats
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Tous les contrats doivent avoir `monitored = TRUE`. NULL est traité
+      comme distinct de TRUE.
+
+  - id:          C4b
+    label:       MONITORED=TRUE sur les transactions
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C4c
+    label:       MONITORED=TRUE sur les opérations
+    criticality: bloquant
+    expected:    OK
+
+  - id:          C5
+    label:       Balayage AML exécuté + alertes clôturées
+    criticality: bloquant
+    expected:    OK
+    description: >
+      Au moins 1 alerte présente (preuve que le balayage a tourné) ET toutes
+      les alertes ont `alert_status = 4` (clôturé).

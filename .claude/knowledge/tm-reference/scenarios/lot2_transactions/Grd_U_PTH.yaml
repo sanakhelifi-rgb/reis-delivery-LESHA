@@ -1,0 +1,34 @@
+metadata:
+  code: Grd_U_PTH
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Opération unitaire de montant supérieur à un pourcentage de  la la moyenne habituelle des mouvements (PTH)
+  description_fr: Opération unitaire de montant  dépassant un seuil fixe et dépassant un pourcentage de  la moyenne habituelle des montants des opérations du client, calculée sur un historique prédéfini
+    de N mois
+  entity_type: TRANSACTION
+  product_scope: All
+thresholds:
+- name: Rate_Grd_U_PTH
+  default_value: 1
+  type: RATIO
+- name: MaxUnitAmount_Grd_U_PTH
+  default_value: 2000000
+  type: AMOUNT
+- name: LookBackMonths_Grd_U_PTH
+  default_value: 3
+  type: PERIOD
+rule:
+  condition: "#Rate_Grd_U_PTH != null and #Rate_Grd_U_PTH >0\nand\n#LookBackMonths_Grd_U_PTH != null and #LookBackMonths_Grd_U_PTH >0\nand\nabs(transaction.amountNationalCurrency) != null and abs(transaction.amountNationalCurrency)\
+    \ > #MaxUnitAmount_Grd_U_PTH\nand \n(abs(transaction.amountNationalCurrency)) > ((aggregate(\n        query('transaction.amountNationalCurrency')\n        .abs()\n        .avg()\n        .from(minusDays(#today,\
+    \ 1))\n        .backTo('MONTH', #LookBackMonths_Grd_U_PTH)        \n)) * #Rate_Grd_U_PTH)"
+alert:
+  severity: MEDIUM
+  message_template: Opération unitaire de montant dépassant la moyenne habituelle des montants des opérations du client calculé sur un historique de ${LookBackMonths_Grd_U_PTH} mois
+testing:
+  test_customer_ids:
+  - 397
+  - 398

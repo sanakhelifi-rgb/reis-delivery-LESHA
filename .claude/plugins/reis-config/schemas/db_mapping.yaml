@@ -1,0 +1,512 @@
+# REIS database mapping — the tables reis-config writes to
+# =============================================================================
+# VERIFIED LIVE against a reference REIS install on 2026-07-28
+#   information_schema.columns, schema_version = 5.22 (migrations from "6.0/")
+#
+# THIS FILE IS A CACHE, NOT THE AUTHORITY.
+# The live database is the authority. Every agent must still call
+#   mcp__delivery-db__get_table_schema / get_foreign_keys
+# on its own tables before generating, and STOP + report if reality differs from
+# what is written here. This file exists so divergence is *detectable*, not so
+# it can be trusted blindly.
+#
+# WHY THAT MATTERS — this file was wrong twice, and both errors shipped:
+#   * `entity_type: 0=PP, 1=PM`  -> actually 0=non-customer, 1=individual,
+#     2=organization. Confirmed by querying forms: 12 rows at 0 (task/report
+#     forms), 1 at 1 (<individual onboarding code>), 1 at 2 (<organization onboarding code>).
+#   * `denied_roles(role_id, denied_role_id)` -> actually (composite, child_role).
+#     inject-roles.py carried the same error and would have raised
+#     "column role_id does not exist" on the first non-empty denied CSV.
+#
+# NO SQL TEMPLATES HERE ANY MORE. The old version carried INSERT templates for a
+# pipeline that generated .sql files. SQL now lives in exactly one place per
+# part: scripts/inject-<part>.py. Never hand-write an INSERT.
+# =============================================================================
+
+meta:
+  verified_on: "2026-07-28"
+  verified_against: "reference install (local), schema_version 5.22"
+  schema: public          # REIS config lives in `public`; `kyc` holds editor snapshots
+
+# =============================================================================
+# FORMS
+# =============================================================================
+forms:
+  table: forms
+  injector: inject-forms.py
+  columns:
+    id: bigint
+    created_on: timestamp
+    is_enabled: boolean
+    code: varchar(255)            # stable identifier, from the manifest
+    content: text                 # FormIO JSON as text
+    jsonbcontent: jsonb           # SAME JSON as content — populate BOTH
+    description: text
+    entity_type: integer          # SEE enums.entity_type
+    name: varchar(255)
+    restricted_values: varchar(255)
+    status: integer               # 1 = active/visible in the UI. 0 stays hidden.
+    type: integer                 # SEE enums.form_type
+    user_id: bigint
+  rules:
+    - "content AND jsonbcontent must both hold the same JSON — a mismatch renders a stale form"
+    - "status = 1 or the form does not appear in the UI"
+    - "publishing forms -> form_def (the runtime copy) is a SEPARATE REIS action, not injection"
+
+calculated_form_value:
+  table: calculated_form_value
+  injector: inject-forms.py
+  purpose: |
+    Bridges a PHYSICAL `customers` COLUMN to the LOGICAL name the risk engine
+    scores. Verified live 2026-07-28 against a reference install and sheet 4.3.
+
+      customers column  --calculated_form_value-->  logical name
+      (physical storage)                            == FormIO field key
+                                                    == risk_entity.name (if scored)
+
+    `name` is a column on `customers` — NOT a FormIO field key. Confirmed: every
+    `name` in use (nation, citizenship, profession, nid, tin, eai_id,
+    additional_countries, fields0..3, fax1, fax2) exists on `customers`, while
+    the logical values (country_of_residence, party_subtype, ...) do not.
+
+    WHY IT IS PER-FORM: the same column means different things per entity type.
+    `nation` -> country_of_residence on the individual form, but
+    `nation` -> country_of_registration on the corporate one. A global mapping
+    could not express that.
+
+    WHEN NO ROW IS NEEDED: if the customers column is already named the same as
+    the logical name, the mapping is the identity and no row exists. `nationality`
+    is a real customers column, which is exactly why it is absent from the 19.
+
+    REPURPOSED SLOTS: REIS spare columns are reused for custom factors —
+    fields0..3 carry party_subtype/category/status/branch, and fax1/fax2 carry
+    residence_status/residence_state. Do not assume a column's original meaning.
+  columns:
+    id: bigint
+    created_on: timestamp NOT NULL
+    is_enabled: boolean
+    name: varchar(255) NOT NULL   # a column on `customers` (physical storage)
+    calculated_value: text        # logical name; == risk_entity.name when scored
+    priority: bigint
+    form_id: bigint               # FK -> forms.id
+  rules:
+    - "SOURCE: sheet 4.3 CustomerFieldMapping —
+       'Customer Column' -> name, 'Source Field (API)' -> calculated_value"
+    - "not every calculated_value is a risk entity: party_id, document_number and
+       commercial_register_number are logical aliases that are never scored.
+       Invariant 1 applies to SCORED fields only."
+    - "REACHABILITY (what actually matters): for every risk entity E bound to a
+       form, either `customers` has a column named E, or a row maps some column
+       to E for that form. If neither, E is never populated and silently scores
+       nothing — no error is raised anywhere."
+    - "runs at onboarding"
+
+# =============================================================================
+# RISK
+# =============================================================================
+risk_level:
+  table: risk_level
+  injector: inject-risk.py
+  columns:
+    id: bigint
+    created_on: timestamp
+    is_enabled: boolean
+    name: varchar(255)            # identifier — NOT `code`
+    label: varchar(255)
+    risk_level_start: integer     # band start — NOT `min_rate`
+    risk_level_end: integer       # band end   — NOT `max_rate`
+    risk_level_value: integer
+    color: varchar(255)
+    comment: varchar(10000)
+    effort_weight: float8
+  rules:
+    - "UNIQUE (label) — on LABEL, not name. Two levels may not share a label.
+       Added 2026-07-30; previously undocumented."
+    - "bands are CONTIGUOUS half-open: level[N].risk_level_end == level[N+1].risk_level_start"
+    - "a forcing-only level may have start == end (e.g. an 'undefined risk' band at 100)"
+    - "a band EXCLUDES its end value, and risk_level_value must lie WITHIN its own
+       band (start <= value < end). Confluence RK6UG 1466992831 v3. A level whose
+       value equals its end pushes a max-scoring customer into the NEXT band."
+
+risk_entity:
+  table: risk_entity
+  injector: inject-risk.py
+  columns:
+    id: bigint
+    name: varchar(255)            # identifier — NOT `code`
+    label: text
+    coef: float8                  # COEFFICIENT, not a percentage
+    format: varchar(255)          # enumerated | interval
+    min_interval: float8
+    max_interval: float8
+    is_enabled: boolean
+  rules:
+    - "UNIQUE (name) — a duplicate entity name is rejected by the database.
+       Added 2026-07-30; previously undocumented."
+    - "name MUST equal the bound form field key (cross-part invariant 1)"
+    - "score = SUM(coef_i * value_score_i) / SUM(coef_i) — a weighted average.
+       coefs are NOT percentages; never force them to sum to 100. Default 1.0."
+    - "RETIRE a factor with is_enabled=false, never DELETE while referenced —
+       disable -> recalculate -> purge -> only then delete the matrix rows"
+
+risk_value:
+  table: risk_value
+  injector: inject-risk.py
+  columns:
+    id: bigint
+    risk_entity_type: varchar(31)
+    name: varchar(255)            # display name
+    value: varchar(255)           # code — NOT `code`
+    risk_name: varchar(255)
+    risk_score: numeric
+    risk_formula: text
+    has_risk_score: boolean
+    start_interval: float8
+    end_interval: float8
+    risk_entity_id: bigint        # FK -> risk_entity.id
+    risk_entity_category_id: bigint
+    risk_level_id: bigint         # FK -> risk_level.id
+    is_enabled: boolean
+  rules:
+    - "enumerated entities bind risk_level_id; interval entities use start/end_interval + risk_score"
+    - "for an enumeration that is ALSO a LOV, value codes must match lov.value exactly (invariant 2)"
+    - "UNIQUE (value, risk_entity_id) — constraint ukg3kaws4p9ipjll49n0rjybdvs.
+       CORRECTED 2026-07-30: this file previously claimed there was NO unique
+       constraint here, and config-risk.md repeated it as 'a re-run inserts
+       duplicates unless --reset'. Both were wrong. inject-risk.py inserts with
+       ON CONFLICT DO NOTHING, and it is that constraint which makes a re-run a
+       no-op. Verified against a live 5.22 install: injecting 1332 rows twice
+       gave '0 to apply, 1332 unchanged' on the second pass.
+       Do NOT reach for --reset to avoid duplicates; it is for repairing levels
+       renamed in the UI, nothing else."
+
+# =============================================================================
+# LIST OF VALUES
+# =============================================================================
+lov_tags:
+  table: lov_tags
+  injector: inject-lov.py
+  columns: {id: bigint, created_on: timestamp, is_enabled: boolean, name: varchar(255)}
+  rules:
+    - "name MUST match the <tag> a form fetches via /lov/fetch/<tag> (invariant 3)"
+
+lov:
+  table: lov
+  injector: inject-lov.py
+  columns:
+    id: bigint
+    created_on: timestamp
+    is_enabled: boolean
+    name: varchar(255)            # display label — NOT `label`
+    value: varchar(255)           # code — NOT `code`
+    translate: varchar(255)       # optional second language
+  rules:
+    - "there is no parent/child hierarchy in LOV — do not model one"
+
+lov_in_tag:
+  table: lov_in_tag
+  injector: inject-lov.py
+  columns: {lov_id: bigint NOT NULL, tags_id: bigint NOT NULL}   # tags_id, NOT lov_tag_id
+  rules: ["composite key, no id column — the injector links get-or-create style"]
+
+# =============================================================================
+# ROLES
+# =============================================================================
+roles:
+  table: roles
+  injector: inject-roles.py
+  columns:
+    id: bigint
+    created_on: timestamp
+    is_enabled: boolean
+    name: varchar(255)
+    type: varchar(10)             # 'Default' | 'Custom'
+    technical: boolean
+    data_admin: boolean
+    home_page: varchar(255)
+    priorite: integer             # French spelling in the schema
+    application_type: varchar(255)
+  rules:
+    - "REIS ships HUNDREDS of type='Default' roles (RCS_*, SUBMENU_*, TECHNICAL_*,
+       AgentKYC, ...). These are NOT client configuration — never recreate or export them."
+    - "client config = the Custom roles + which Default roles they aggregate"
+
+composite_roles:
+  table: composite_roles
+  injector: inject-roles.py
+  purpose: "role hierarchy — `composite` aggregates the privileges of `child_role`"
+  columns: {composite: bigint NOT NULL, child_role: bigint NOT NULL}
+  rules:
+    - "both resolved BY NAME; skip with a warning if the child is absent (invariant 6)"
+    - "roles must be injected before composites"
+
+denied_roles:
+  table: denied_roles
+  injector: inject-roles.py
+  purpose: "separation of duties — `composite` may not be combined with `child_role`"
+  columns: {composite: bigint NOT NULL, child_role: bigint NOT NULL}
+  rules:
+    - "SAME column names as composite_roles. NOT (role_id, denied_role_id) —
+       that was the documented shape and it does not exist. Verified 2026-07-28."
+
+# =============================================================================
+# WORKFLOWS & RECERTIFICATION
+# =============================================================================
+workflows_def:
+  table: workflows_def
+  injector: inject-workflows.py bpmn  (appends a version; DEPLOY is manual in REIS)
+  columns: {id: bigint, name: varchar(128), tenancy_id: varchar(128), workflow: text}
+  rules:
+    - "tenancy_id = THE MODULE being configured: kyc -> 'kyc', tm -> 'aml', ts -> 'tfs'.
+       NOT 'public' — documented wrong here for a long time, corrected 2026-07-29."
+    - "every save is a NEW ROW named WF_<process>_<YYYY-MM-DD>_<HH:MM:SS>, and THE LATEST
+       ROW IS THE WORKING DEFINITION. Older rows are history — never compare against one."
+    - "the injector APPENDS a version, never rewrites a row: rewriting would neither take
+       effect nor preserve history."
+    - "injecting stores the definition; DEPLOYING in the REIS editor is what makes the
+       engine run it. Never report an injected workflow as live."
+    - "never compare BPMN by SIZE — the deployed process is usually hand-built in the
+       editor while the generated file comes from the SFD, so a byte delta means nothing."
+
+rules:
+  table: rules
+  injector: inject-rules.py  (seeds DRAFT rows; the consultant COMPILES in REIS)
+  # Structure read from a live 5.x install on 2026-07-31. NOT yet re-verified
+  # against the reference install that the rest of this file was checked on, so
+  # the grounding step must confirm it like any other table. It was MISSING here
+  # entirely until then, which left the rules part with nothing to ground against.
+  columns:
+    id: bigint
+    name: text                    # the resolution key — other config refers to rules BY NAME
+    code: text                    # the DSL formula as written
+    type: integer                 # THE FAMILY discriminator — SEE enums / _index parts[rules]
+    status: varchar               # DRAFT until compiled in the REIS editor
+    parsed_rule: bytea            # compiled form; NULL until REIS compiles it
+    branch_id: bigint             # baseline branch; NULL until compiled
+    rule_priority: integer        # NOTE: `rule_priority`, not `priority`
+    score: float8
+    description: text
+    comment: text
+    is_enabled: boolean           # seeded false: an enabled rule with no parsed_rule cannot run
+    is_validated: boolean
+    is_expression_language: boolean
+    is_customer_independent: boolean
+    is_gramar_function_migrated: boolean   # sic — the column really is spelled this way
+    save_aggregated_entities: boolean
+    builder_type: integer
+    is_historic_evaluation: boolean
+    aml_entity_type: varchar      # AML only
+    window_aml_entity_type: varchar
+    window_code: text
+    selection_code: text
+    grammar_version: float8
+    graph_version: float8
+    scoring_level_id: bigint
+    categorie_type: bigint
+    indicator: bigint
+    validation_date: timestamp
+    validation_start_date: date
+    validation_end_date: date
+    created_on: timestamp
+    created_by: bigint
+    last_modified_by: bigint
+    validated_by: bigint
+  rules:
+    - "INJECTION IS HALF THE JOB: rows land status=DRAFT, is_enabled=false, with
+       parsed_rule and branch_id NULL. REIS compiles the formula when the consultant
+       opens the rule IN ITS FAMILY's editor and saves. Until then the rule does nothing."
+    - "`type` is the family and a wrong value means the rule NEVER FIRES with nothing
+       reported: business=0, scan_during=11, scan_post=12, queue=13."
+    - "never rewrite `code` on an already-compiled rule: the engine would keep running the
+       old parsed_rule while the UI shows the new text. --force also clears parsed_rule."
+    - "the CSV column is `priority`; the DB column is `rule_priority`."
+
+branch_version:
+  table: branch_version
+  injector: NONE — written by REIS when it compiles a rule
+  # Same provenance caveat as `rules` above.
+  columns:
+    id: bigint
+    object_id: bigint             # the rule
+    branch_id: bigint
+    version_number: integer
+    content: text
+    created_on: timestamp
+    created_by: bigint
+    is_enabled: boolean
+  rules:
+    - "a rule with no branch_version row has never been compiled — that is the signal
+       `config_check.py drift --check-db` reports as awaiting compilation."
+
+workflow_config:
+  table: workflow_config
+  injector: NONE (optional; frequently empty)
+  columns:
+    id: bigint
+    created_on: timestamp NOT NULL
+    is_enabled: boolean
+    workflow_name: varchar(255)
+    workflow_key: varchar(255)
+    wf_type: smallint             # SEE enums.wf_type
+    tenant: varchar(255)
+    default_config: boolean
+    default_config_created_on: timestamp
+    default_config_created_by: bigint
+    form_id: bigint
+  rules:
+    - "an Onboarding-type workflow launched by a business rule has NO row here"
+
+recertification_frequency:
+  table: recertification_frequency
+  injector: inject-recertification.py
+  columns:
+    id: bigint
+    created_on: timestamp NOT NULL
+    is_enabled: boolean
+    name: varchar(255) NOT NULL
+    description: text
+    first_recertification: integer NOT NULL
+    first_recertification_unit: smallint        # SEE enums.time_unit
+    periodic_recertification: integer NOT NULL
+    periodic_recertification_unit: smallint
+    reconciliation_time: integer NOT NULL
+    reconciliation_time_unit: smallint
+    client_type: smallint
+    last_modified_on: timestamp
+    created_by: bigint
+    last_modified_by: bigint
+    is_constant: boolean
+  rules:
+    - "units come FROM THE CSV — never hardcode months (the old config-loader did)"
+    - "a frequency applies only to the risk levels linked in recertification_frequency_risk_levels"
+
+recertification_frequency_risk_levels:
+  table: recertification_frequency_risk_levels
+  injector: inject-recertification.py
+  columns:
+    recertification_frequency_id: bigint NOT NULL
+    risk_levels_id: bigint NOT NULL
+  rules:
+    - "no row for a frequency = it applies to no customer, and REIS reports nothing"
+
+# =============================================================================
+# QUEUES
+# =============================================================================
+batch_queues:
+  table: batch_queues
+  injector: inject-queues.py
+  columns:
+    id: bigint
+    created_on: timestamp
+    last_modified_on: timestamp
+    is_enabled: boolean
+    name: varchar(255)
+    description: varchar(255)
+    case_type: varchar(255)
+    type: integer
+    next_queue: varchar(255)      # the next queue's NAME (text), not an id
+    exit_rule: bigint             # FK -> rules.id
+    expiration_rule: bigint       # FK -> rules.id
+    exit_access_mode: bigint
+    exiting_alert_status: integer
+    exiting_alert_sub_status: integer
+    finish_button_mode: integer
+    finish_action_confirmation: integer
+    exclude_user: boolean
+    user_can_move_to_any_queue: boolean
+    user_can_choose_any_sub_status: boolean
+    user_can_move_to_any_access_mode: boolean
+    validity: integer
+    created_by: bigint
+    last_modified_by: bigint
+  rules:
+    - "REIS seeds one 'Default' queue per case_type — never recreate it; only custom chain queues are config"
+    - "next_queue / exit_rule resolve by NAME; unresolved exit_rule -> NULL (invariant 5)"
+    - "upsert key is (name, case_type)"
+
+batch_queue_in_roles:
+  table: batch_queue_in_roles
+  injector: inject-queues.py
+  columns: {queue_id: bigint NOT NULL, role_id: bigint NOT NULL}
+  rules: ["queue and role both resolved by name; queues injected before links"]
+
+# =============================================================================
+# REPORTS
+# =============================================================================
+report:
+  table: report
+  injector: inject-reports.py
+  columns:
+    id: bigint
+    created_on: timestamp NOT NULL
+    is_enabled: boolean
+    name: varchar(255)
+    type: varchar(255)
+    extension: varchar(255)
+    binary_content: oid           # LARGE OBJECT oid — NOT the JRXML text
+    content: text
+    form_id: bigint               # input form, e.g. a date-range form
+  rules:
+    - "binary_content is a POSTGRES LARGE OBJECT oid. The injector creates a new
+       LO, repoints binary_content, and UNLINKS the old one — otherwise orphan
+       large objects accumulate in pg_largeobject."
+    - "upsert by name"
+    - "report SQL must reference only real tables — see report_sql_conventions below"
+
+report_in_roles:
+  table: report_in_roles
+  injector: inject-reports.py
+  # Added 2026-07-31: `config_check.py mapping` found it missing while the reports
+  # part already wrote to it. Structure from a live 5.x install.
+  columns: {report_id: bigint, role_id: bigint}
+  rules:
+    - "composite key, no id column — the injector links get-or-create style"
+    - "A REPORT WITH NO ROW HERE IS INVISIBLE TO EVERY USER, however correctly its
+       body was injected, and REIS does not warn. The reports dry run names them."
+
+# =============================================================================
+# ENUMS — the values that have been gotten wrong before
+# =============================================================================
+enums:
+  entity_type:
+    0: "non-customer form (workflow task form, report input form)"
+    1: "INDIVIDUAL (personne physique)"
+    2: "ORGANIZATION (personne morale)"
+    note: |
+      DO NOT use the old "0=PP, 1=PM". Verified 2026-07-28 by grouping forms:
+      0 -> 12 rows (<opinion task form code>, <decision task form code>, <date-range input form code>, ...)
+      1 -> the individual onboarding form (whatever THAT install calls it)
+      2 -> <organization onboarding code>
+  form_type:
+    0: onboarding
+    1: workflow task
+    2: report input
+    8: analyst / opinion (alert-queue form)
+    note: |
+      8 vs 1 is a SILENT failure. An opinion form attached to a screening queue
+      is type 8, NOT a workflow task form. Filed as 1 it sits where the queue
+      never looks for it, and nothing reports the mismatch. Verify against the
+      live `forms` table rather than inferring from the SFD's wording.
+  wf_type:
+    3: Recertification
+    note: "smallint. BPMN itself lives in workflows_def, not here."
+  time_unit:
+    note: "smallint on recertification_frequency.*_unit — read the value from the
+           SFD/CSV; do not assume months."
+
+# =============================================================================
+# Report SQL conventions — learned against the live schema
+# =============================================================================
+report_sql_conventions:
+  customer_display_name: |
+    COALESCE(NULLIF(TRIM(CONCAT_WS(' ', first_name, last_name)),''),
+             NULLIF(business_name,''), whole_name, '')
+  current_risk_level: "join the LATEST risk_calculation_result -> risk_level.
+                       There is NO customers.risk_level_id."
+  post_scan_filter: "search_query.search_query_source = 'BATCH'"
+  match_score: "search_query_result.score"
+  block_reason: "subquery on watchlist_matches"
+  do_not_invent: |
+    These tables DO NOT EXIST in this schema — earlier report drafts referenced
+    them and failed: customer_relations, relation_type, watchlist, search_history.
+    Verify every table with the delivery-db MCP before writing report SQL.

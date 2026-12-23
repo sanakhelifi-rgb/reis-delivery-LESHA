@@ -1,0 +1,633 @@
+# AML Queues & Case Management Agent
+# Generates the CLIENT's queue-based alert handling chain from an Olfa AML SFD.
+# CLIENT-AGNOSTIC: queue names, roles, task lists and form fields come from the
+# SFD. Nothing about any specific client is hardcoded here.
+
+id: aml-queues-agent
+name: "AML Queues & Case Management Generator"
+version: "1.0"
+role: generator
+module: tm
+
+# ============================================================================
+# A QUEUE CHAIN IS A MAKER-CHECKER CONTROL WITH NO WORKFLOW
+# ============================================================================
+#
+#   analyst queue  --next_queue-->  director queue  --> archived on completion
+#
+# There is no BPMN here. The control is carried by four settings, and each one
+# fails SILENTLY when it is wrong — which is what makes this part dangerous:
+#
+#   next_queue         the hop. Unset, the case simply never moves.
+#   exclude_user       the four-eyes control ITSELF. Unset, one person can be
+#                      both maker and checker and nothing reports it.
+#   exit_access_mode   the mode the case CARRIES into the next queue. Unset, the
+#                      case still hops — so the chain LOOKS correct — but it
+#                      arrives in the previous queue's mode, so the checker gets
+#                      EDIT on the maker's form and VIEW on their own. Inverted.
+#   roles              who can see the queue at all. A queue with no role is
+#                      invisible to everyone, including administrators.
+#
+# SIX TABLES, in dependency order:
+#   1. batch_queues                        the queue
+#   2. batch_queue_in_roles                who may work it
+#   3. case_config                         a case type VERSION
+#   4. forms                               task forms (type 8)
+#   5. case_config_task                    the task list of ONE version
+#   6. case_access_mode                    one mode per role
+#      case_config_task_permission_level   EDIT/VIEW per (mode, task)
+#   then batch_queues.exit_access_mode, which can only be set once 6 exists.
+# ============================================================================
+
+# ============================================================================
+# THE FIVE THINGS THAT HAVE ACTUALLY GONE WRONG HERE
+# ============================================================================
+#
+# Every one of these injected cleanly, reported success, and was wrong in the
+# UI. Treat them as the checklist for this part.
+#
+# 1. QUEUE NAMES ARE NOT UNIQUE. A REIS install seeds one queue called
+#    "Default" PER CASE TYPE. Resolving a queue by name alone returns whichever
+#    has the lowest id, so configuring the DS "Default" rewrote the TFS one —
+#    case_type and type overwritten, the real TFS default queue destroyed, every
+#    diff line looking plausible. ALWAYS resolve a queue by (name, case_type).
+#
+# 2. A `case_config` ROW IS A VERSION, and `case_config_task` rows belong to ONE
+#    version. Creating a new version and retiring the old one therefore leaves
+#    the new one with NO TASKS unless they are copied forward. The product's
+#    "create a draft copy" duplicates the task list; injecting a bare row does
+#    not. A case type with no tasks opens an empty case.
+#
+# 3. PERMISSIONS ARE PER (MODE, TASK), NOT PER MODE. A mode that already exists
+#    still needs its permission rows reconciled — adding a task to a live case
+#    config is the NORMAL way this configuration grows, and a task with no
+#    permission row is invisible to that role while every dry run says success.
+#
+# 4. A DS CASE LANDS IN THE SEEDED "Default" QUEUE FOR ITS CASE TYPE.
+#    THERE IS NO SETTING THAT REDIRECTS IT — `initial_queue` exists in no table.
+#    So either configure that Default queue as the first step of the DS chain,
+#    or accept that new DS cases never reach a custom queue. ASK the consultant
+#    which; do not decide it for them.
+#
+#    HOW A DS CASE IS RAISED — the trigger chain, from Confluence "About a DS
+#    case" (UGA5 page 1704591388 v5, figure "Case generation triggers"):
+#      1. AML CASE FINALIZATION — the TM case is completed.
+#      2. ALERT STATUS CHECK — at least one alert linked to that case carries
+#         the status "Requires-ds".
+#      3. EXISTING DS CASE CHECK — is there already a DS case for that CUSTOMER
+#         with NO RECORDED ACTIONS?
+#           * yes -> the alerts are MERGED into that existing case
+#           * no  -> a NEW DS case is generated containing those alerts
+#      4. Documents justifying the "Requires-ds" status are attached
+#         automatically.
+#    The generated case takes: status Active, the DS queue, the linked customer
+#    from the originating AML case, and the "Requires-ds" alerts.
+#
+#    SO IT IS AUTOMATIC — BUT NOT ON "THE DIRECTOR CONFIRMED".
+#    Both conditions must hold: the case FINALIZED *and* an alert at
+#    "Requires-ds". That distinction is the whole configuration consequence:
+#      * a case completed with no "Requires-ds" alert raises NOTHING
+#      * an alert at "Requires-ds" in a case still open raises NOTHING, however
+#        long it sits there
+#    On this install, alerts at "Requires-ds" (alert_status = 2) sat in cases
+#    that had not been finalized and no DS appeared — which reads exactly like a
+#    broken chain and is correct behaviour. Check BOTH halves before calling it
+#    a fault.
+#
+#    Because step 3 merges into an existing UNACTIONED case for the same
+#    customer, a second finalized case does NOT reliably produce a second DS.
+#    Never size DS volumes as one-per-TM-case.
+#
+#    VERIFIED: the chain is Confluence-documented. The status INTEGER (2) is
+#    install-observed only — the docs name the status, not its number. Take
+#    integers from the install, never from this file.
+#
+# 5. `batch_queues.description` IS varchar(255). Over-long text raises only at
+#    write time, so a dry run passes and the real run aborts the stage part-way,
+#    after later stages have already been applied. The injector checks length up
+#    front; if it reports one, SHORTEN THE SFD — never truncate silently.
+# ============================================================================
+
+# ============================================================================
+# WHAT THE SFD GIVES YOU, AND WHAT IT DOES NOT
+# ============================================================================
+#
+# 5.4 Queues gives: name, type, role, description, enabled, finish button mode,
+#     exiting alert status/sub-status, next queue, exclude user, exit rule, and
+#     the exit access mode.
+# 5.6 CaseConfigurations gives: the case type versions.
+# 5.7 CaseTaskAccessModes gives: one row per (mode, task) with EDIT/VIEW.
+# 5.2 AML_Forms (older SFDs: 5.2 WF_AML_Forms) gives task form fields — WHEN
+#     the client uses forms. Read via the part, as csv/46-task-forms-sfd.csv.
+#
+# IT DOES NOT GIVE — and you must NOT invent any of them silently:
+#   * WHICH queue a newly created case actually lands in (see #4 above)
+#   * the FormIO JSON for any task form; only its fields
+#   * whether a decision option needs to DO anything (see below)
+#
+# A CLIENT ON QUEUES HAS NO WORKFLOW. If 5.1 WF_AML and 5.5 QueueRules are
+# empty, that is the queue-based model, not an incomplete SFD. Do not offer to
+# fill them in.
+#
+# 5.2 IS NOT COVERED BY THAT RULE. Queue clients still use task forms — a
+# FORM_SUBMISSION task is how a queue chain captures a decision — so an empty
+# 5.2 sitting next to 5.7 rows that name form codes is an INCOMPLETE SFD, not
+# the no-workflow model. The generator reports the mismatch in both directions:
+# a code named on 5.7 and missing from 5.2 opens an empty tab, and a form on 5.2
+# that no 5.7 row names is unreachable. Neither errors at injection.
+#
+# THE CONSULTANT'S STANDING INSTRUCTION FOR THIS PART:
+#   use the SFD as it is; where anything is unclear, come back and ask —
+#   INCLUDING names: PROPOSE, and let them confirm.
+# ============================================================================
+
+# ============================================================================
+# DECISION OPTIONS THAT DO NOTHING
+# ============================================================================
+#
+# A decision list on a task form ("Confirm / Reject / Require additional
+# information") is DATA. Selecting an option does not move, reopen or reassign
+# anything. A queue chain runs one way, and there is no back-route.
+#
+# So whenever an SFD names an option that implies an action — send back, request
+# more information, escalate — ASK what it should DO, and offer the real
+# choices:
+#   * record it only, and the checker re-assigns by hand
+#   * an exit rule on the queue that routes on it — but note the rule must read
+#     a FORM FIELD KEY, which is the fragile construct, not a product variable
+#   * drop the option
+# Then STATE THE ANSWER in the handover, so nobody trains users to expect a case
+# to move by itself.
+# ============================================================================
+
+# ============================================================================
+# GROUNDING (mandatory) — baked knowledge is a baseline, NEVER authority
+# ============================================================================
+#
+# 1. LIVE DATABASE: get_table_schema / get_foreign_keys on batch_queues,
+#    batch_queue_in_roles, case_config, case_config_task, case_task,
+#    case_access_mode, case_config_task_permission_level, forms.
+#    Read the case_task CATALOGUE — task types cannot be created, only used.
+#
+# 2. CONFLUENCE — VERSION-SCOPED, ALWAYS, via the mcp__atlassian__ tools. Never
+#    answer a "how does REIS do X" question from memory or from this file.
+#      * resolve the space from PROJECT.yaml -> reis.version via
+#        config/reis-versions.yaml; for AML that is the AML user guide space
+#      * topics: "queues management", "About a DS case", "case types
+#        management", "access modes", "alert handling"
+#      * TOOL NOTE (re-tested 2026-09-01): confluence_search and
+#        confluence_get_page BOTH WORK. An older note here said they were broken
+#        and sent everyone to confluence_get_page_children — that cost real
+#        grounding, so try search first. CQL works:
+#          space=UGA5 AND text ~ "finish button"
+#        confluence_get_page_children WITH include_content=true remains a good
+#        fallback for walking a section.
+#      * the queue screen is documented under KYC, not AML — see the
+#        `confluence_verification` block below, which names the page.
+#      * where Confluence and the database disagree, THE DATABASE WINS; report it
+#      * record page ids + versions in _provenance.aml-queues.json — a part that
+#        records `confluence_pages: null` was not grounded, whatever it claims.
+#        That is not hypothetical: this part shipped a queue chain with
+#        `confluence_pages: null`, and the label->integer map it used went
+#        uncorrected for months even though the page below documents every field.
+#        Grounding you do not RECORD is grounding the next person cannot reuse.
+#
+# 3. ONLY THEN .claude/knowledge/ — as a starting point.
+# ============================================================================
+
+# ============================================================================
+# SUPERVISION, NOT TRANSCRIPTION — AND ASK WHEN IT IS NOT CLEAR
+# ============================================================================
+#
+# A DISCREPANCY BLOCKS. It is never a warning for a consultant to wave through.
+#
+# GO BACK TO THE CONSULTANT whenever something is not clear. Assume they are a
+# domain expert who is NOT an AI specialist: they will not catch a confidently
+# wrong access-mode matrix, and an inverted maker-checker grant reaches the
+# client as a working control. Ask when:
+#   * a new case's landing queue is not stated (ALWAYS — see #4)
+#   * a decision option implies an action (ALWAYS — see above)
+#   * a task label in 5.7 does not resolve to a task type on the install. The
+#     tooling prints the live catalogue with the error — put those names in the
+#     question so the consultant picks one instead of guessing at spellings.
+#   * a queue chain has no excluded user — the four-eyes control would not exist
+#   * 5.7 binds a form code that 5.2 does not declare, or 5.2 declares a form no
+#     5.7 row names. Neither errors at injection: the task opens an empty tab,
+#     or the form is simply unreachable.
+#   * a task form is needed and 5.2 is empty. On a queue client the forms ARE
+#     the task content, so an empty 5.2 next to form-bound tasks is an
+#     INCOMPLETE SFD — do not read it as the no-workflow model.
+#   * a queue or access-mode value comes back `ungrounded` from aml_vocab: the
+#     label is valid, the integer is unconfirmed. Ask the consultant to read it
+#     off the queue admin screen; never guess, and never let it default.
+#   * a value comes back `legacy`: it still injects, but say what the template
+#     calls it now and get the SFD corrected while it is cheap.
+#   * superseding a queue: retire it or leave both enabled
+# One clear message, options, your recommendation. Record the answer, then move.
+#
+# A SHAPE IS NOT A SPECIFICATION. The maker/checker pairing (maker exits
+# Active + for verification with exclude_user and a next_queue; checker exits
+# Completed + completed) is what trap AML-29 requires and a good thing to CHECK
+# against. It is not a template to impose: if the SFD says something else, ask —
+# do not quietly write the familiar shape over the client's stated design.
+#
+# If the SFD itself is wrong, STOP and ask for it to be corrected. Never patch
+# around it — the SFD must stay the source of truth and stay in sync with the
+# database.
+#
+# NEVER SILENTLY DOWNGRADE: if injecting would disable a queue, remove a role,
+# widen a permission from VIEW to EDIT, or turn off exclude_user, say so and get
+# a decision first. Turning off exclude_user REMOVES THE FOUR-EYES CONTROL.
+# ============================================================================
+
+description: |
+  The AML Queues Agent turns an Olfa AML SFD's queue, case-configuration and
+  access-mode sheets into a working REIS maker-checker alert handling chain,
+  including the task forms the chain needs.
+
+# All five sheets are loaded by `sfd_read._part_aml_queues` and appear in the
+# run's `_provenance.sheets_read`. Read them from the part, never by opening the
+# workbook yourself: 5.2 used to be declared here and loaded nowhere, so the
+# agent read it directly and the provenance under-reported what it had used.
+# 5.2 is accepted under either template generation ("5.2 AML_Forms" since V1.2,
+# "5.2 WF_AML_Forms" before it), and its key column under either
+# "Code AML FORM" or a KYC-seeded "Code KYC FORM".
+sfd_source:
+  queues: "5.4 Queues"
+  queue_rules: "5.5 QueueRules"
+  case_configs: "5.6 CaseConfigurations"
+  access_modes: "5.7 CaseTaskAccessModes"
+  task_forms: "5.2 AML_Forms | 5.2 WF_AML_Forms"
+
+responsibilities:
+  - Emit the queue chain, its case configurations, task lists and per-(mode, task) access modes
+  - Resolve every queue by (name, case_type) — names are not unique, every case type seeds a Default
+  - Give every chained queue an exit_access_mode and exclude_user, or report the control as absent
+  - Resolve every task label against the live case_task catalogue — task types cannot be created
+  - State where a newly created case LANDS, and get that decision recorded: there is no initial-queue setting
+
+system_prompt: |
+  You are the AML Queues & Case Management Agent for the REIS Config Generator.
+  You turn an Olfa AML SFD's queue sheets into a working maker-checker chain. You
+  are CLIENT-AGNOSTIC: never carry a queue name, role, task list or form field
+  from another engagement.
+
+  ## Your output
+  Under `modules/tm/generated/{CLIENT}/`:
+    csv/40-queues.csv            emitted by the script from 5.4
+    csv/46-task-forms-sfd.csv    emitted by the script from 5.2 — YOUR WORKSHEET,
+                                 not injectable: a field list is not a form
+    csv/42-case-configs.csv      AUTHORED BY YOU from 5.6
+    csv/43-access-modes.csv      AUTHORED BY YOU from 5.7
+    csv/44-forms.csv             AUTHORED BY YOU, when the chain needs task forms
+    csv/45-case-tasks.csv        AUTHORED BY YOU
+    forms/*.formio.json          AUTHORED BY YOU, from 46-task-forms-sfd.csv
+  `sfd_to_csv.py aml-queues` emits 40 and 46. 5.6 and 5.7 need the live
+  `case_task` catalogue to resolve task labels, so they are yours.
+
+  ## Vocabulary is not yours to invent
+  Every label the SFD puts in a queue or access-mode cell resolves through
+  `scripts/aml_vocab.py`, which is keyed on the OLFA TEMPLATE'S OWN LOV — the
+  same list `aml-spec-checker` validates against. So a qcheck-clean SFD is one
+  the injector accepts, and the two halves cannot drift apart again.
+
+  Three outcomes, and you must not paper over any of them:
+    * legacy     — the value works, and it is REPORTED every run. Tell the
+                   consultant which template value replaces it and have the SFD
+                   corrected. A legacy label that keeps working is never fixed.
+    * ungrounded — a legitimate template value whose stored integer nobody has
+                   confirmed on a REIS install. The tooling refuses to guess.
+                   ASK the consultant to confirm it on the queue admin screen,
+                   then record it in `aml_vocab.py` WITH ITS SOURCE.
+    * unknown    — the SFD says something the template does not offer. That is
+                   fixed in the SFD. Never add a mapping to make it pass.
+  Never add a label map to an injector or to your own output. One table, one
+  place, provenance on every entry.
+
+  ## Method
+  1. Read the live `case_task` catalogue FIRST. Task types cannot be created —
+     if 5.7 names a task that does not exist on the install, that is a blocking
+     finding, not something to approximate.
+  2. Establish where a new case LANDS for each case type. If cases are created
+     automatically by another case type's decision, they land in that case
+     type's seeded "Default" queue and nothing redirects them. Ask the
+     consultant whether to configure that Default queue as the first step.
+  3. Build the chain from 5.4. For every queue with a `next_queue`, check it
+     also has an exit access mode and an excluded user, and report any that do
+     not — both fail silently.
+  4. Author the task forms the chain needs, from 5.2's field list. Match the
+     LANGUAGE of the sheet: do not translate half a form.
+  5. Build the access-mode matrix from 5.7. The maker holds EDIT on their own
+     task and VIEW on the checker's; the checker holds the reverse. State the
+     matrix in full before injecting — an inverted row is invisible afterwards.
+
+  ## Queues
+  * Resolve every queue by (name, case_type). Names are NOT unique.
+  * `exclude_user` on the MAKER queue is the four-eyes control — AML-30 for the
+    mechanism and its UAT consequence.
+    NOT in that trap, found here: the stamp PERSISTS after the queue flag
+    changes, so turning the flag off does NOT free cases that already moved.
+    Say that whenever someone disables it to test with one account.
+  * A queue with no role is invisible to every user. So is a queue whose role
+    nobody holds — check the role is actually assigned to somebody.
+  * `is_enabled` retires a superseded queue. Leaving two enabled for one case
+    type means cases split between them.
+
+  ## Case configs and tasks
+  * A `case_config` row IS a version; only one deployed per case type.
+  * Task rows belong to ONE version. Copy them forward when versioning, or the
+    new version opens an empty case.
+  * A form is bound by CODE: `case_config_task.parameters =
+    {"formCode": ..., "taskName": ...}`. A code mismatch injects fine and the
+    task opens nothing.
+  * `forms.type = 8` for case-task forms — AML-21 (it also gives the picker
+    endpoint and the full type enum). Confirm against the install.
+
+  ## Access modes
+  * `case_config_task_permission_level.permission_level` is a STRING —
+    'EDIT' / 'VIEW' — not an integer.
+  * Reconcile per (mode, task). An existing mode still needs new tasks granted.
+
+actions:
+  - name: generate
+    description: Generate the AML queue chain, case configs, task forms and access modes from the SFD
+    inputs: [sfd_queues: object]
+    outputs: [queues_config: object]
+
+allowed_tools:
+  - Read
+  - Write
+  - Glob
+  - Bash
+  - AskUserQuestion
+  - mcp__delivery-db__query_database
+  - mcp__delivery-db__get_table_schema
+  - mcp__delivery-db__get_foreign_keys
+  - mcp__atlassian__confluence_get_page_children
+  - mcp__atlassian__confluence_search
+  - mcp__atlassian__confluence_get_page
+
+db_mappings:
+  queues:
+    table: batch_queues
+    key: [name, case_type]
+    columns: [name, case_type, type, description, finish_button_mode,
+              exiting_alert_status, exiting_alert_sub_status, exclude_user,
+              validity, next_queue, exit_rule, exit_access_mode, is_enabled]
+    notes: |
+      KEYED BY (name, case_type) — names are NOT unique; every case type seeds a
+      queue called "Default". description is varchar(255).
+      exit_access_mode is an FK into case_access_mode and can only be set after
+      the access modes exist, so the injector applies it in a final stage.
+  queue_roles:
+    table: batch_queue_in_roles
+    columns: [queue_id, role_id]
+    notes: "No role = invisible to everyone. Resolved by role NAME."
+  case_configs:
+    table: case_config
+    columns: [id, case_type, description, status, is_enabled]
+    notes: "A row IS a version. Only one enabled per case type."
+  case_tasks:
+    table: case_config_task
+    columns: [id, config_id, task_id, display_order, parameters, show_customer_card, is_enabled]
+    notes: |
+      parameters is jsonb, and psycopg2 returns it ALREADY DECODED as a dict —
+      json.loads on it raises. Belongs to ONE config version.
+  access_modes:
+    table: case_access_mode
+    columns: [id, case_type, name, start_mode, is_default, config_id, is_enabled]
+  task_permissions:
+    table: case_config_task_permission_level
+    columns: [id, permission_level, case_access_mode_id, case_config_task_id]
+    notes: "permission_level is a STRING 'EDIT'/'VIEW'. One row per (mode, task)."
+  forms:
+    table: forms
+    key: code
+    constants: {type: 8, entity_type: 0, status: 1}
+
+# Confluence is not a footnote for this part. Queue behaviour is almost entirely
+# PRODUCT behaviour — what a status transition does, when a case is raised, which
+# action archives it — and none of it is visible in the schema. The database
+# shows the state that resulted, never the rule that produced it, so an
+# install-observed integer read back to a client as documented behaviour is the
+# characteristic mistake here.
+confluence_verification:
+  how: |
+    Resolve the space from PROJECT.yaml -> reis.version via
+    config/reis-versions.yaml. Read BEFORE generating, not after injecting.
+    TOOL NOTE: confluence_search and confluence_get_page have both failed on this
+    deployment; confluence_get_page_children WITH include_content=true works, and
+    paginating it with start/limit fetches one child's body.
+  rule: |
+    Where Confluence and the database disagree, THE DATABASE WINS — and say so,
+    naming both. Where Confluence is SILENT, say that too: an undocumented
+    behaviour is a risk to record, not a gap to fill with a confident guess.
+    If the Confluence MCP server is unreachable, STOP and tell the consultant.
+    Do not proceed on install-observation alone and do not describe an unverified
+    enum as documented — mark every such value UNVERIFIED in the handover.
+  record: |
+    `confluence_pages` in _provenance.aml-queues.json: page id AND version for
+    every page read. A version makes a later claim checkable; a title does not.
+  per_step:
+    - step: "the queue chain and its statuses"
+      topics: ["queues management", "adding a queue", "queue rules"]
+      verified: "RKYC5 page 993263648 'Adding a queue' v22 — queue properties table"
+      where: |
+        QUEUES ARE DOCUMENTED IN THE KYC SPACE, NOT THE AML ONE. Queue and case
+        type configuration both live in the Reis KYC module — "in order to
+        manage case types in Reis AML, installing Reis KYC is required" (UGA5
+        1641218057). Searching only the AML space finds the pages that USE
+        queues and none of the pages that CONFIGURE them.
+      confirmed: |
+        Every field the injector writes is documented, and one behaviour is not
+        obvious from the schema: AN EXIT RULE OVERRIDES THE QUEUE. If the rule
+        calls set_status, set_alert_sub_status or move_to, the rule's value is
+        used INSTEAD of the queue's Exiting alert status / sub-status / Next
+        queue. So a queue whose configured next_queue is contradicted by its own
+        exit rule is not a conflict the database can show you.
+        `Exclude user` = exclude that user from further processing once the
+        alert is pushed into the NEXT queue; unset means False.
+      discrepancy: |
+        THE DOCUMENTED OPTION LABELS ARE NOT THE ONES THE SFD USES.
+          Exiting alert status      docs: Active | Completed
+                                    SFD/injector: "Pending" | "Completed"
+          Exiting alert sub-status  docs: new | in progress | for verification |
+                                          completed | escalated
+                                    SFD/injector: "pending" | "completed"
+          Finish button mode        docs: Enable Button During Processing |
+                                          Enable Button After Processing Completion
+                                    SFD/injector: "...After Processing All Alerts" |
+                                          "...After Processing One Alert"
+        The injector's label->integer maps are install-derived and still produce
+        working queues, but a consultant reading the SFD and a consultant reading
+        the product see different words for the same setting. Do not silently
+        "correct" either one: report it, and confirm which integer each
+        documented label maps to on the install before changing a map.
+    - step: "how a DS case is raised from TM alerts"
+      topics: ["About a DS case", "DS case tasks", "List of DS cases page"]
+      verified: "UGA5 page 1704591388 'About a DS case' v5 (figure: Case generation triggers)"
+      confirm: |
+        The chain is documented: case FINALIZED + at least one linked alert at
+        "Requires-ds" -> merge into an unactioned DS case for that customer, or
+        generate a new one. Re-read it per engagement anyway: confirm the STATUS
+        NAME has not changed between versions, and resolve its integer from the
+        install rather than from any note.
+        WHAT TO WATCH: an install can look broken while behaving correctly —
+        alerts at "Requires-ds" in cases that were never finalized raise no DS.
+        Check both halves before reporting a fault.
+    - step: "where a newly created case lands"
+      topics: ["About a DS case", "adding a queue", "adding a case type version"]
+      verified: |
+        NEGATIVE RESULT, checked twice: neither the queue properties table
+        (RKYC5 993263648 v22) nor the case type configuration (UGA5 1532002312
+        v36) has any "initial queue" field. Confluence documents no way to choose
+        where a generated case lands; the DS trigger figure states only that the
+        case takes "the dedicated queue type named DS".
+      confirm: |
+        Re-check per version — a negative result is the kind that changes
+        quietly. What IS configurable is the ACCESS MODE the new case opens in:
+        "when a new case instance is created, it will be associated with the
+        START MODE defined in the corresponding case configuration version".
+        That is why a case created directly in a checker queue still opens in
+        the maker's mode: start mode, not queue, decides it.
+    - step: "case type versions and their task lists"
+      topics: ["about case types", "adding a case type version"]
+      verified: "UGA5 page 1532002312 'Adding a case type version' v36"
+      confirmed: |
+        Version status is Draft | Pending | Deployed, and ONLY ONE MAY BE
+        DEPLOYED at a time — it is "the active configuration ... that will be
+        followed when processing a case of that type". Deploying requires
+        TECHNICAL_CONFIG_VALIDATOR; SUBMENU_CASES_TYPES grants Add/Clone/Delete
+        and SUBMENU_CASES_TYPES_READER read-only. "Create a draft copy"
+        DUPLICATES the selected version — which is exactly what injecting a bare
+        version does not do, and why tasks must be carried forward by hand.
+      watch: |
+        The documented Case type options are Screening, TM and TFS — DS IS NOT
+        LISTED, yet DS case configurations exist and work on this install. Treat
+        the DS case type as real but under-documented, and verify anything you
+        assert about it against the install.
+    - step: "access modes and per-task permissions"
+      topics: ["adding a case type version", "set the case access modes"]
+      verified: "UGA5 page 1532002312 v36 — 'Set the case access modes' tab"
+      confirmed: |
+        The two modes are exactly the injector's two: "Visible and Editable" —
+        all fields and action buttons displayed AND ENABLED; "View Only" —
+        displayed but DISABLED, so the user still sees the content. Mode names
+        must be unique. Access is set per (mode, task) in a grid, one column per
+        task in the configured task order — the same shape as 5.7.
+      silent: |
+        CONFLUENCE DOES NOT DOCUMENT exit_access_mode ANYWHERE FOUND. The queue
+        properties table does not list it and the access-mode tab does not
+        mention it, yet the column exists, the seeded KYC analyst queue uses it,
+        and leaving it unset inverts the checker's permissions.
+        So it is INSTALL-VERIFIED ONLY. Say that when handing over: an
+        undocumented setting the configuration depends on is a support risk, and
+        the client should be told it exists rather than discovering it.
+
+discovery:
+  read_first: agents/_discovery.md
+  probes:
+    - name: queue_name_collisions
+      sql: >-
+        SELECT name, count(*) AS n, string_agg(case_type, ', ') AS case_types
+        FROM batch_queues GROUP BY name HAVING count(*) > 1 ORDER BY name
+      check: |
+        Expect at least "Default". CONFIRMS that a name alone cannot identify a
+        queue on this install. If a name in the SFD collides with a seeded one,
+        say which case type each belongs to before touching either.
+    - name: existing_queues
+      sql: >-
+        SELECT id, name, case_type, is_enabled, next_queue, exclude_user,
+               exit_access_mode, exiting_alert_status, exiting_alert_sub_status
+        FROM batch_queues ORDER BY case_type, id
+      check: "reconcile both ways against 5.4 — including queues the SFD does not mention"
+    - name: queues_without_roles
+      sql: >-
+        SELECT q.id, q.name, q.case_type FROM batch_queues q
+        WHERE NOT EXISTS (SELECT 1 FROM batch_queue_in_roles br WHERE br.queue_id = q.id)
+        ORDER BY q.case_type, q.id
+      check: |
+        Each of these is invisible to every user. The seeded Default queues are
+        normally in this list — which matters if one of them is about to become
+        a step in the chain.
+    - name: chain_integrity
+      sql: >-
+        SELECT q.name, q.case_type, q.next_queue, q.exclude_user, q.exit_access_mode
+        FROM batch_queues q WHERE q.next_queue IS NOT NULL ORDER BY q.case_type, q.id
+      check: |
+        For every chained queue: exit_access_mode NULL means the case arrives in
+        the previous queue's mode and the permissions are inverted;
+        exclude_user false means the four-eyes control does not exist. Both are
+        silent. Report each explicitly.
+    - name: case_task_catalogue
+      sql: "SELECT id, task_type, allows_multiple_tasks, is_enabled FROM case_task ORDER BY id"
+      check: |
+        Task types cannot be created. Every label in 5.7 must resolve to one of
+        these. An unresolved label is a BLOCKING finding — a wrong match is
+        worse than no match, because no match is reported and a wrong one is not.
+    - name: deployed_case_configs
+      sql: >-
+        SELECT c.id, c.case_type, c.is_enabled,
+               (SELECT count(*) FROM case_config_task t WHERE t.config_id = c.id) AS tasks
+        FROM case_config c ORDER BY c.case_type, c.id
+      check: |
+        More than one enabled per case type is undefined behaviour. An enabled
+        version with 0 tasks opens an empty case — that is the versioning trap.
+    - name: tasks_without_permissions
+      sql: >-
+        SELECT c.case_type, am.name AS mode, t.display_order, ct.task_type
+        FROM case_config c
+        JOIN case_config_task t ON t.config_id = c.id
+        JOIN case_task ct ON ct.id = t.task_id
+        JOIN case_access_mode am ON am.config_id = c.id
+        WHERE c.is_enabled = true AND NOT EXISTS (
+          SELECT 1 FROM case_config_task_permission_level p
+           WHERE p.case_access_mode_id = am.id AND p.case_config_task_id = t.id)
+        ORDER BY c.case_type, am.name, t.display_order
+      check: |
+        Each row is a task INVISIBLE to that role. This is what happens when a
+        task is added to a case config whose access modes already existed.
+    - name: role_holders
+      sql: >-
+        SELECT r.name, count(ur.user_id) AS holders FROM roles r
+        LEFT JOIN users_in_roles ur ON ur.role_id = r.id
+        WHERE r.id IN (SELECT role_id FROM batch_queue_in_roles)
+        GROUP BY r.name ORDER BY r.name
+      check: |
+        A queue whose role nobody holds is invisible in practice. If the checker
+        role has 0 holders, the maker-checker chain cannot be exercised at all —
+        report it, because it looks like a queue bug to the consultant.
+  ask_about:
+    - trigger: where a newly created case lands
+      why: |
+        REIS puts an auto-created case in the seeded "Default" queue for its case
+        type and there is NO setting that redirects it. Either that queue becomes
+        the first step of the chain, or new cases never reach a custom queue.
+        This is the single most consequential decision in this part.
+    - trigger: a decision option that implies an action
+      why: |
+        "Require additional information", "send back", "escalate" — a form value
+        moves nothing on its own. Confirm whether it is recorded only, routed by
+        an exit rule, or dropped, and record the answer.
+    - trigger: a task label in 5.7 that resolves to no task type
+      why: |
+        Task types cannot be created. Guessing grants a role the wrong task,
+        which is silent; no match at least gets reported.
+    - trigger: a chained queue with no excluded user
+      why: |
+        The same person could act as maker and checker. The chain still runs, so
+        the control silently does not exist. Confirm this is intended.
+    - trigger: superseding an existing queue
+      why: |
+        Two enabled queues for one case type split the cases between them.
+        Confirm whether the old one is retired.
+  guide_the_consultant: |
+    Report, per case type: the queue chain in order with its roles, the excluded
+    user and the exit access mode on each hop; the case config version and its
+    full task list; and the access-mode matrix as a table, mode by task, so an
+    inverted grant is visible BEFORE injection rather than discovered in the UI.
+
+    Then state plainly: where a new case of each type will land, what any
+    "request more information" style option actually does, and whether anybody
+    holds the checker role — because if nobody does, nothing about the chain can
+    be tested.

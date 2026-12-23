@@ -1,0 +1,234 @@
+metadata:
+  version: 1.0.0
+  generated_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+  total_thresholds: 45
+thresholds: {}
+cash_thresholds:
+  MaxTotalAmount_Esp_CM:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Esp_CM
+  Rate_Esp_CM:
+    default_value: 0.8
+    type: RATIO
+    used_by:
+    - Esp_CM
+  MaxTotalAmount_Esp_CH_DR:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Esp_CH_DR
+  MaxTotalAmount_Esp_CH_D:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Esp_CH_D
+  MaxTotalAmount_Esp_CH_R:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Esp_CH_R
+  MaxTotalAmount_Esp_CH_DR_PTH:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Esp_CH_DR_PTH
+  Rate_Esp_CH_DR_PTH:
+    default_value: 1.5
+    type: RATIO
+    used_by:
+    - Esp_CH_DR_PTH
+  LookBackWeeks_Esp_CH_DR_PTH:
+    default_value: 4
+    type: PERIOD
+    used_by:
+    - Esp_CH_DR_PTH
+  MaxTotalAmount_Esp_CJ_DR:
+    default_value: 1000000
+    type: AMOUNT
+    used_by:
+    - Esp_CJ_DR
+  MaxTotalAmount_Esp_CJ_D:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Esp_CJ_DR_D
+  MaxTotalAmount_Esp_CJ_R:
+    default_value: 1000000
+    type: AMOUNT
+    used_by:
+    - Esp_CJ_DR_R
+  MaxTotalAmount_Esp_CJ_DR_Agences:
+    default_value: 1000000
+    type: AMOUNT
+    used_by:
+    - Esp_CJ_DR_agences
+  MaxTotalCount_Esp_CJ_DR_Agences:
+    default_value: 2
+    type: COUNT
+    used_by:
+    - Esp_CJ_DR_agences
+  MaxTotalAmount_Esp_CH_DR_Reg:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Esp_CH_DR_Reg
+  MaxTotalAmount_Esp_CH_D_Reg:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Esp_CH_D_Reg
+  MaxTotalAmount_Esp_CH_R_Reg:
+    default_value: 2000000
+    type: AMOUNT
+    used_by:
+    - Esp_CH_R_Reg
+  MaxTotalAmount_Esp_CM_DR:
+    default_value: 2000000
+    type: AMOUNT
+    used_by:
+    - Esp_CM_DR
+  MaxUnitAmount_Esp_U_DR:
+    default_value: 1000000
+    type: AMOUNT
+    used_by:
+    - Esp_U_DR
+  MaxTotalAmount_Esp_CM_DR_New:
+    default_value: 3000000
+    type: AMOUNT
+    used_by:
+    - Esp_CM_DR_New
+  MinPeriodMonths_Esp_CM_DR_New:
+    default_value: 6
+    type: PERIOD
+    used_by:
+    - Esp_CM_DR_New
+  MaxTotalAmount_Esp_CM_DR_Agences:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Esp_CM_DR_agences
+  MaxTotalCount_Esp_CM_Agences:
+    default_value: 3
+    type: COUNT
+    used_by:
+    - Esp_CM_DR_agences
+transaction_thresholds:
+  MaxTotalAmount_Grd_CH_CD:
+    default_value: 2000000
+    type: AMOUNT
+    used_by:
+    - Grd_CH_CD
+  MaxTotalAmount_Grd_CM_CD:
+    default_value: 2000000
+    type: AMOUNT
+    used_by:
+    - Grd_CM_CD
+  MaxUnitAmount_Grd_U_CD:
+    default_value: 1000000
+    type: AMOUNT
+    used_by:
+    - Grd_U_CD
+  Rate_Grd_CM_C:
+    default_value: 8
+    type: RATIO
+    used_by:
+    - Grd_CM_C
+  MinPeriodMonths_Grd_CM_C:
+    default_value: 12
+    type: PERIOD
+    used_by:
+    - Grd_CM_C
+  MaxUnitAmount_Grd_U_NewCustomer:
+    default_value: 1000000
+    type: AMOUNT
+    used_by:
+    - Grd_U_NewCustomer
+  MinPeriodMonths_Grd_U_NewCustomer:
+    default_value: 2
+    type: PERIOD
+    used_by:
+    - Grd_U_NewCustomer
+  MaxUnitAmount_Grd_U_NewAccount:
+    default_value: 1000000
+    type: AMOUNT
+    used_by:
+    - Grd_U_NewAccount
+  MinPeriodMonths_Grd_U_NewAccount:
+    default_value: 3
+    type: PERIOD
+    used_by:
+    - Grd_U_NewAccount
+  MaxUnitAmount_Grd_U_FluxCD:
+    default_value: 100000
+    type: AMOUNT
+    used_by:
+    - Grd_U_FluxCD
+  MinPeriodMonths_Grd_U_FluxCD:
+    default_value: 4
+    type: PERIOD
+    used_by:
+    - Grd_U_FluxCD
+  Rate_Grd_U_PTH:
+    default_value: 1
+    type: RATIO
+    used_by:
+    - Grd_U_PTH
+  MaxUnitAmount_Grd_U_PTH:
+    default_value: 2000000
+    type: AMOUNT
+    used_by:
+    - Grd_U_PTH
+  LookBackMonths_Grd_U_PTH:
+    default_value: 3
+    type: PERIOD
+    used_by:
+    - Grd_U_PTH
+  Rate_MvmtRapidGrd_Depot_C:
+    default_value: 0.5
+    type: RATIO
+    used_by:
+    - MvmtRapidGrd_Depot_C
+  MaxTotalAmount_MvmtRapidGrd_Depot_C:
+    default_value: 1000000
+    type: AMOUNT
+    used_by:
+    - MvmtRapidGrd_Depot_C
+other_thresholds:
+  MaxUnitAmount_Int_U_PaysRE:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Int_U_PaysRE
+  MaxUnitAmount_Int_U_PaysGafi:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Int_U_PaysGAFI
+  MaxTotalAmount_Int_CM_Fract:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Int_CM_Fract
+  MaxTotalCount_Int_CM_Fract:
+    default_value: 5
+    type: COUNT
+    used_by:
+    - Int_CM_Fract
+  MaxUnitAmount_SuiviS:
+    default_value: 100000
+    type: AMOUNT
+    used_by:
+    - SuiviS
+  MaxUnitAmount_Dorm_U:
+    default_value: 500000
+    type: AMOUNT
+    used_by:
+    - Dorm_U
+  LookBackMonths_Dorm_U:
+    default_value: 6
+    type: PERIOD
+    used_by:
+    - Dorm_U

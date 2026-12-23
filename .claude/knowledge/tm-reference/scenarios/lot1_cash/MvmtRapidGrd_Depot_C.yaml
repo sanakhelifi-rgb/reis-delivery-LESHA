@@ -1,0 +1,63 @@
+metadata:
+  code: MvmtRapidGrd_Depot_C
+  version: 1.0.0
+  lot: 1
+  status: ACTIVE
+  created_date: '2025-12-19'
+  source: INDICATEURS_CATALOGUE_V3__Lot_1.xlsx
+definition:
+  name_fr: Mouvement rapide des transactions  sur des grands montants impliquant un dépôt cumulé dépassant un seuil fixe
+  description_fr: Montant cumulé hebdomadaire des transactions  débitrices dépassant un seuil fixe et  supérieur à un pourcentage des transactions créditrices cumulées
+  entity_type: CUSTOMER
+  product_scope: All
+thresholds:
+- name: Rate_MvmtRapidGrd_Depot_C
+  default_value: 0.5
+  type: RATIO
+- name: MaxTotalAmount_MvmtRapidGrd_Depot_C
+  default_value: 1000000
+  type: AMOUNT
+indicators:
+- name: Sum_Control_Debit_MvmtRapidGrd_Depot_C
+  dsl: |-
+    aggregate(
+        query('transaction.amountNationalCurrency')
+        .abs()
+        .sum()
+        .backTo('WEEK', 1)
+        .where(
+            equal(upper('transaction.field0'), 'DEBIT')
+        )
+    )
+- name: Sum_Control_Credit_MvmtRapidGrd_Depot_C
+  dsl: |-
+    aggregate(
+            query('transaction.amountNationalCurrency')
+            .abs()
+            .sum()
+            .backTo('WEEK', 1)
+            .where (
+                (equal(upper('transaction.field0'),'CREDIT'))
+                )
+    )
+rule:
+  condition: |-
+    (#MaxTotalAmount_MvmtRapidGrd_Depot_C != null) and (#MaxTotalAmount_MvmtRapidGrd_Depot_C > 0)
+        and (#Rate_MvmtRapidGrd_Depot_C != null) and (#Rate_MvmtRapidGrd_Depot_C > 0)
+        and (#Sum_Control_Credit_MvmtRapidGrd_Depot_C != null) and (#Sum_Control_Credit_MvmtRapidGrd_Depot_C > 0)
+        and (#Sum_Control_Debit_MvmtRapidGrd_Depot_C != null) and (#Sum_Control_Debit_MvmtRapidGrd_Depot_C > 0)
+        and (#Sum_Control_Debit_MvmtRapidGrd_Depot_C >= #MaxTotalAmount_MvmtRapidGrd_Depot_C )
+        and (#Sum_Control_Debit_MvmtRapidGrd_Depot_C >= #Sum_Control_Credit_MvmtRapidGrd_Depot_C * #Rate_MvmtRapidGrd_Depot_C)
+  assignment_rule: |-
+    query('transaction.amountNationalCurrency')
+            .backTo('WEEK', 1)
+            .where (
+             (equal(upper('transaction.field0'),'DEBIT'))
+                )
+alert:
+  severity: MEDIUM
+  message_template: Montant cumulé hebdomadaire des transactions  débitrices ${Sum_Control_Debit_MvmtRapidGrd_Depot_C} dépasse ${Rate_MvmtRapidGrd_Depot_C} des transactions créditrices cumulées ${Sum_Control_Credit_MvmtRapidGrd_Depot_C}
+testing:
+  test_customer_ids:
+  - 1044
+  - 1045

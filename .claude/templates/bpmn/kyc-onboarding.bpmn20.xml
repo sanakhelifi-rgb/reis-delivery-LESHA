@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:activiti="http://activiti.org/bpmn"
+             targetNamespace="http://vneuron.com/aml">
+
+  <process id="kyc-TYPE-onboarding" name="KYC TYPE Onboarding" isExecutable="true">
+
+    <startEvent id="start" name="Start"/>
+
+    <!-- Level 1: Analyst Review -->
+    <userTask id="analystReview" name="Analyst Review"
+              activiti:candidateGroups="KYC_OFFICER"
+              activiti:formKey="kyc-TYPE-review">
+      <documentation>Review KYC application and verify documents</documentation>
+    </userTask>
+
+    <!-- Risk Scoring -->
+    <serviceTask id="riskScoring" name="Calculate Risk Score"
+                 activiti:delegateExpression="${riskScoringService}"/>
+
+    <!-- Sanctions Screening -->
+    <serviceTask id="screening" name="Sanctions Screening"
+                 activiti:delegateExpression="${sanctionsScreeningService}"/>
+
+    <!-- Level 2: Senior Review -->
+    <userTask id="seniorReview" name="Senior Review"
+              activiti:candidateGroups="SENIOR_ANALYST"
+              activiti:formKey="kyc-senior-review">
+      <documentation>Review risk score and screening results, make decision</documentation>
+    </userTask>
+
+    <!-- Decision Gateway -->
+    <exclusiveGateway id="decisionGateway" name="Decision"/>
+
+    <endEvent id="approved" name="Approved"/>
+    <endEvent id="rejected" name="Rejected"/>
+
+    <!-- Sequence Flows -->
+    <sequenceFlow id="f1" sourceRef="start" targetRef="analystReview"/>
+    <sequenceFlow id="f2" sourceRef="analystReview" targetRef="riskScoring"/>
+    <sequenceFlow id="f3" sourceRef="riskScoring" targetRef="screening"/>
+    <sequenceFlow id="f4" sourceRef="screening" targetRef="seniorReview"/>
+    <sequenceFlow id="f5" sourceRef="seniorReview" targetRef="decisionGateway"/>
+    <sequenceFlow id="f6" sourceRef="decisionGateway" targetRef="approved">
+      <conditionExpression>${decision == 'APPROVE'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f7" sourceRef="decisionGateway" targetRef="analystReview">
+      <conditionExpression>${decision == 'RETURN'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f8" sourceRef="decisionGateway" targetRef="rejected">
+      <conditionExpression>${decision == 'REJECT'}</conditionExpression>
+    </sequenceFlow>
+
+    <!-- SLA Timer -->
+    <boundaryEvent id="slaTimer" attachedToRef="analystReview" cancelActivity="false">
+      <timerEventDefinition>
+        <timeDuration>P2D</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+
+  </process>
+</definitions>

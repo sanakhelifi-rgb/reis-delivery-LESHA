@@ -1,0 +1,15 @@
+# REF_INSTRUMENT_TYPE.csv
+# Version: 1.0.0
+# Generated: 2025-12-19
+code,label,description,risk_level,is_active
+WIRE,WIRE,Transfert électronique de fonds entre institutions financières.,Faible - Haut risque pour virements internationaux fragmentés; chaînes de virements complexes et tra,true
+CASH,CASH,Billets et pièces en devises physiques.,Élevé - Risque majeur de blanchiment par anonymat complet; dépôts structurés sous seuils réglementai,true
+CHEQUE,CHEQUE,Ordre de paiement écrit tiré sur un compte bancaire.,Faible - Risque de chèques circulaires; endossements multiples; chèques de complaisance et faux chèq,true
+CARD,CARD,Instrument de paiement électronique lié à un compte.,Faible - Surveillance des retraits ATM répétés; remboursements suspects; transactions inhabituelles ,true
+WALLET,WALLET,Compte de paiement numérique (PayPal; Venmo; etc.).,Moyen - Risque élevé par anonymat relatif; rechargements massifs; transferts P2P fragmentés et conve,true
+FOREIGN_EXCHANGE,FOREIGN_EXCHANGE,Conversion entre différentes monnaies.,Moyen - Point critique pour détecter smurfing; valorisation frauduleuse; transferts vers paradis fis,true
+CRYPTO,CRYPTO,Actif numérique décentralisé (Bitcoin; Ethereum; etc.).,Élevé - Risque maximal par pseudo-anonymat; transactions transfrontalières instantanées; mixers/tumb,true
+DRAFT,DRAFT,Chèque garanti émis par une banque sur ses propres fonds.,Faible - Utilisé pour montants élevés; risque de placement de fonds illicites via instruments pré-pa,true
+MONEY_ORDER,MONEY_ORDER,Ordre de paiement prépayé pour montant fixe.,Élevé - Haut risque par achat anonyme en cash; facilement négociable; utilisé pour structuration sou,true
+MONEY_TRANSFER,MONEY_TRANSFER,Service de remise de fonds (Western Union; MoneyGram; etc.).,Moyen - Surveillance accrue pour transferts fragmentés; destinations à risque; bénéficiaires multipl,true
+INTERNAL_TRANSFER,INTERNAL_TRANSFER,Mouvement entre comptes d'un même client dans la banque.,Faible - Utilisé pour layering : fragmentation entre comptes; multiplication artificielle de flux; e,true

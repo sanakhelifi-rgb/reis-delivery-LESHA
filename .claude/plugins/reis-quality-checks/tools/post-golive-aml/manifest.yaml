@@ -1,0 +1,52 @@
+# manifest.yaml — `post-golive-aml`
+id: post-golive-aml
+name: Post Go-Live AML (RP_KYC_8 monitoring)
+description: >
+  Verifies that the AML module operates correctly after go-live. Runs 10
+  SQL checks against the Reis PostgreSQL database, aligned with the
+  official monitoring report RP_KYC_8 ("Post Go-Live AML Monitoring").
+  Produces an Excel report with a per-check verdict. Read-only on the DB.
+
+phase:   POST
+modules: [AML]
+version: 0.1.0
+
+# DPS-CQ checklist refs this tool automates parts of.
+covers:
+  - FD02-AML                   # Post Go-Live AML Monitoring — 13 criteria
+  - FC02-AML                   # Post Go-Live AML Monitoring conformity — 9 criteria
+
+inputs:
+  db-url:
+    type:        string
+    required:    false
+    description: >
+      Full PostgreSQL URL. When omitted, the URL is built from the `db:`
+      block in project.yaml + `DATABASE_PASSWORD` from .env, or overridden
+      by the broken-down flags `--db-host/--db-port/--db-name/--db-user/
+      --db-password/--db-schema` (priority: CLI > URL > project.yaml).
+  db-schema:
+    type:        string
+    default:     public
+    required:    false
+    description: >
+      Target PostgreSQL schema. Templated directly into the SQL queries
+      (`{schema}.aml_dm_contract`, etc.). Overrides `db.schema` from
+      project.yaml.
+  start-date:
+    type:        string
+    required:    true
+    description: Go-Live date (YYYY-MM-DD). The analysis window starts from this date.
+  lookback-days:
+    type:        integer
+    required:    false
+    description: Alternative to `start-date` — number of past days to analyse.
+  out:
+    type:        file
+    extensions:  [.xlsx]
+    required:    false
+    description: Excel report path (default `post_golive_aml_report.xlsx`).
+
+output_kinds:
+  - json_verdict
+  - excel_report
